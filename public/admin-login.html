@@ -72,6 +72,20 @@ label{
  font-weight:600;
 }
 </style>
+<style>
+/* SHOPDROP VISUAL RESTART 02: administrator sign-in presentation only. */
+@media screen and (forced-colors:none) {
+ body {background-color:#e5eee5;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-destination-admin-v2.webp') center center/cover no-repeat;}
+ main.wrap {background:transparent;}
+ main.wrap > section.card {background:transparent;border:1px solid rgba(255,255,255,.95);box-shadow:none;}
+ main.wrap > h1,main.wrap > .notice,main.wrap > section.card > p.muted, #adminLoginForm > label {background:rgba(239,249,239,.88);color:#17202a;border-radius:9px;padding:8px 11px;}
+ main.wrap > a, #adminSubmit:not(:disabled) {background:linear-gradient(145deg,rgba(5,77,60,.86),rgba(0,48,38,.90));color:white;border:1px solid #a1caba;border-radius:10px;min-height:44px;padding:11px 14px;}
+ main.wrap > a {display:inline-block;text-decoration:none;}
+ main.wrap > a:hover,#adminSubmit:not(:disabled):hover {background:rgba(0,48,38,.96);}
+ main.wrap :is(a,button,input):focus-visible {outline:3px solid #075a49;outline-offset:2px;box-shadow:0 0 0 5px white;}
+}
+</style>
 </head>
 <body>
 
