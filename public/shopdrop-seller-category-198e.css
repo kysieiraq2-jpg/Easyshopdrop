@@ -64,3 +64,23 @@ body:has(#shopdropSellerOverview198i) #shopdropSellerOverview198i :is(p,ol) {bac
 body:has(#shopdropSellerOverview198i) #shopdropSellerOverview198i a.product-menu-194a {background:linear-gradient(#147e6c,#075a49);color:white;border:1px solid #80b6a4;}
 body:has(#shopdropSellerOverview198i) #itemForm .search-results198e {background:rgba(220,240,225,.94);}
 }
+
+/* SHOPDROP VISUAL RESTART 01 — approved reference 05, Sell an Item destination only. */
+@supports selector(body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i))) {
+ @media screen and (forced-colors:none) {
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) {background:#e5eee5!important;isolation:isolate;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i))::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-destination-sell-v1.webp') center/cover no-repeat;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) main :is(#shopdropSellerOverview198i > .panel,#shopdropSellerStart198i,#unfinishedSection,#itemForm > section) {background:transparent!important;border:1px solid rgba(255,255,255,.94);box-shadow:none;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) :is(main > h1,#shopdropSellerOverview198i h2,main section > h3) {background:rgba(245,252,244,.90);color:#17202a;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) #shopdropSellerOverview198i .shopdrop-steps-195e,
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) main > p,
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) main :is(#shopdropSellerOverview198i > .panel,#shopdropSellerStart198i,#unfinishedSection,#itemForm > section) > p:not([hidden]):not(.message),
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) #itemForm label:not([hidden]) {background:rgba(235,248,235,.84);color:#17202a;border-radius:9px;padding:7px 8px;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) main :is(#shopdropSellerOverview198i > .panel,#shopdropSellerStart198i,#unfinishedSection,#itemForm > section) > p:empty {background:transparent;padding:0;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) > main > a:first-child,
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) #shopdropSellerOverview198i a.product-menu-194a:not([hidden]),
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) #postButton:not(:disabled) {background:linear-gradient(145deg,rgba(5,77,60,.84),rgba(0,48,38,.88));color:#fff;border:1px solid #9cc6b8;}
+  body:has(> main #shopdropSellerOverview198i):is(:has(> main #itemForm),:has(> main #shopdropSellerOverview198i)) #shopdropSellerOverview198i a.product-menu-194a:not([hidden]):hover {background:rgba(0,48,38,.94);}
+  /* Preserve the previously approved powder-green category picker and all inputs/photos. */
+ }
+}
