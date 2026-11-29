@@ -121,3 +121,82 @@
   @media (forced-colors:active) { body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a::before { display:none; } }
   @media print { body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a::before { display:none; } }
 }
+
+/* SHOPDROP VISUAL 02C — photographic cards, not icon-sized images.
+   The previous Visual 02 rules have higher specificity than the Visual 02B
+   generic pseudo-element size. Explicitly override those sizes and use the
+   entire photo area. All destinations, DOM, and event handlers are unchanged. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) {
+    --sd-photo-transport: url('./shopdrop-tile-transport-v1.webp');
+    --sd-photo-services: url('./shopdrop-tile-services-v1.webp');
+    --sd-photo-products: url('./shopdrop-tile-products-v1.webp');
+    --sd-photo-sell: url('./shopdrop-tile-sell-v1.webp');
+    --sd-photo-categories: url('./shopdrop-tile-categories-v1.webp');
+    --sd-photo-account: url('./shopdrop-tile-account-v1.webp');
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock { background:rgba(255,255,255,.86)!important; }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a[href*="dispatching.html"] { --sd-card-photo:var(--sd-photo-transport); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a[href*="services.html"] { --sd-card-photo:var(--sd-photo-services); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a[href*="product-shopping-"] { --sd-card-photo:var(--sd-photo-products); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a[href*="sell-item.html"] { --sd-card-photo:var(--sd-photo-sell); }
+  /* Explicitly override the previous icon-specific rules. Use a full-width
+     photo above a readable green label area, as in the approved concept. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a:is([href*="dispatching.html"],[href*="services.html"],[href*="product-shopping-"],[href*="sell-item.html"])::before {
+    content:""!important; display:block!important; width:100%!important;
+    height:auto!important; aspect-ratio:16/10; min-height:66px!important;
+    flex:0 0 auto!important; margin:0 0 4px!important;
+    border:1px solid #ffffff80!important; border-radius:8px!important;
+    background:var(--sd-card-photo) center/cover no-repeat!important;
+    pointer-events:none!important; box-sizing:border-box!important;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a:is([href*="dispatching.html"],[href*="services.html"],[href*="product-shopping-"],[href*="sell-item.html"])::after {
+    box-shadow:inset 0 1px 0 #ffffff55!important;
+  }
+  /* Full-width category/account cards use the same real photographic panel. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeCategoryLink197a { --sd-card-photo:var(--sd-photo-categories); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeManage198j { --sd-card-photo:var(--sd-photo-account); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHomeCategoryLink197a,#shopdropHomeManage198j) {
+    background:linear-gradient(180deg,#147e6c,#075a49)!important;
+    padding:8px 8px 13px!important; gap:6px!important;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHomeCategoryLink197a,#shopdropHomeManage198j)::before {
+    content:""!important; display:block!important; width:100%!important;
+    height:clamp(88px,27vw,155px)!important; margin:0 0 4px!important;
+    border-radius:8px!important; border:1px solid #ffffff80!important;
+    background:var(--sd-card-photo) center/cover no-repeat!important;
+    pointer-events:none!important; box-sizing:border-box!important;
+  }
+  /* Compact functional buttons retain their size and readable wording.
+     Photos are now visible across their surfaces, not inside icons. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHeader .shopdrop-header-account { --sd-compact-photo:var(--sd-photo-account); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHeader :is(.shopdrop-header-browse,#searchButton) { --sd-compact-photo:var(--sd-photo-categories); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHeader .shopdrop-header-bag { --sd-compact-photo:var(--sd-photo-products); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #help .shopdrop-help198m { --sd-compact-photo:var(--sd-photo-products); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #contactAdmin .v264Actions>a { --sd-compact-photo:var(--sd-photo-account); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeSupport198k a { --sd-compact-photo:var(--sd-photo-account); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeSupport198k a[href*="returns"] { --sd-compact-photo:var(--sd-photo-products); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeSupport198k a[href*="feedback"] { --sd-compact-photo:var(--sd-photo-services); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) .shopdrop-browse-all-entry>a { --sd-compact-photo:var(--sd-photo-categories); }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHeader .shopdrop-header-account,#shopdropHeader .shopdrop-header-browse,#shopdropHeader .shopdrop-header-bag,#shopdropHeader #searchButton,#help .shopdrop-help198m,#contactAdmin .v264Actions>a,#shopdropHomeSupport198k a,#v264Homepage .shopdrop-browse-all-entry>a) {
+    background:linear-gradient(110deg,rgba(0,48,38,.79),rgba(0,55,43,.65)),var(--sd-compact-photo,var(--sd-photo-categories)) center/cover no-repeat!important;
+    color:#fff!important; text-shadow:0 1px 2px #002a23;
+    border:1px solid #9cc6b8!important; border-radius:12px!important;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHeader #menuButton {
+    background:linear-gradient(110deg,#fffffff0,#ffffffe0),var(--sd-photo-categories) center/cover no-repeat!important;
+    color:#17202a!important;
+  }
+  /* Existing menu links remain separate, focusable and fully readable. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu > :is(a,#productsCategoriesButton):not([hidden]) {
+    background:linear-gradient(90deg,#fffffffa 25%,#ffffffe0 75%),var(--sd-photo-categories) center/cover no-repeat;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#contactAdmin,#shopdropHomeSupport198k,#products) { background:rgba(255,255,255,.88); }
+  /* Do not apply background photography to customers' actual product images,
+     form inputs, or the dynamic seller/listing identities. */
+  @media print, (forced-colors:active) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v26HomeActionBlock .v26-home-action-grid > a:is([href*="dispatching.html"],[href*="services.html"],[href*="product-shopping-"],[href*="sell-item.html"])::before,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHomeCategoryLink197a,#shopdropHomeManage198j)::before { display:none!important; }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHeader .shopdrop-header-account,#shopdropHeader .shopdrop-header-browse,#shopdropHeader .shopdrop-header-bag,#shopdropHeader #searchButton,#help .shopdrop-help198m,#contactAdmin .v264Actions>a,#shopdropHomeSupport198k a,#v264Homepage .shopdrop-browse-all-entry>a) { background:#075a49!important; text-shadow:none; }
+  }
+}
