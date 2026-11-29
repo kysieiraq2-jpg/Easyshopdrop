@@ -20,6 +20,23 @@ button:disabled{opacity:.6;cursor:wait}
 a{color:#0f766e}
 .meta{margin:6px 0}
 </style>
+
+<style>
+/* SHOPDROP VISUAL ACCOUNT 04B-2C: Receipts & Transaction History only; presentation only. */
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-account-management-04b.webp') center/cover no-repeat;}
+ body > header {background:rgba(4,53,43,.91);}
+ body > header > a {background:rgba(4,77,61,.83);color:#fff;border:1px solid #a1c8b5;border-radius:9px;padding:7px 10px;text-decoration:none;}
+ main > .panel, #receiptHistory > .panel {background:transparent;border:1px solid rgba(255,255,255,.95);box-shadow:none;}
+ main > :is(h1,p), #receiptHistory > p, #receiptHistory > .panel > h2 {background-color:rgba(234,248,235,.86);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ #receiptHistory:not(:has(*)) {background-color:rgba(234,248,235,.86);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ #receiptHistory .item {background-color:rgba(234,248,235,.90);color:#17202a;border:1px solid rgba(255,255,255,.95);border-radius:9px;padding:12px;margin:8px 0;overflow-wrap:anywhere;}
+ #receiptHistory .item:last-child {border-bottom:1px solid rgba(255,255,255,.95);}
+ #receiptHistory button:not(:disabled):not([hidden]),#receiptHistory > a,main > p > a:only-child {background:linear-gradient(145deg,rgba(5,77,60,.85),rgba(0,48,38,.90));color:#fff;border:1px solid #a1c8b5;border-radius:9px;padding:8px 12px;}
+ main a:focus-visible,main button:focus-visible,header a:focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+}
+</style>
 </head>
 <body>
 <header>
