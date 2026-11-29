@@ -8,3 +8,59 @@
 .shopdrop-category-search198d input:focus-visible,.shopdrop-category-search198d button:focus-visible{outline:2px solid #0f766e;outline-offset:2px}
 .shopdrop-category-search198d p{font-size:13px;color:#475569;margin:6px 0 0;overflow-wrap:anywhere}
 .shopdrop-category-search198d p:empty{display:none}
+
+/* SHOPDROP VISUAL 01 — homepage only, presentation only.
+   All Fix 198D category search rules above remain byte-for-byte unchanged.
+   Scope requires both unique homepage landmarks. Unsupported browsers retain the existing theme. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) {
+    background-color: #f4f6f8;
+    isolation: isolate;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.23)),
+      url("./shopdrop-visual-home-v1.webp") center center / cover no-repeat;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) > #shopdropHeader {
+    background: linear-gradient(135deg,#101827,#123b39);
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#v26HomeActionBlock,#contactAdmin,#shopdropHomeSupport198k,#products) {
+    background: rgba(255,255,255,.94);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.88);
+    box-shadow: 0 5px 16px rgba(16,24,39,.12);
+    color: #17202a;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #products {
+    padding: 14px;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #products > h2 {
+    margin-top: 0;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {
+    background: rgba(255,255,255,.96);
+    border-radius: 12px;
+    color: #36475a;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .v264Section {
+    background: rgba(255,255,255,.96);
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p {
+    background: rgba(255,255,255,.96);
+    border-radius: 9px;
+    padding: 8px;
+  }
+  /* Keep the actual menu, controls, listing photographs and form surfaces opaque.
+     No opacity on containers, no backdrop blur, no layout or visibility overrides. */
+  @media print {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension)::before { background: none; }
+  }
+  @media (forced-colors: active) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension)::before { background: none; }
+  }
+}
