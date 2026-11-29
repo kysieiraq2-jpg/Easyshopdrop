@@ -11,3 +11,28 @@
 .shopdrop-purpose-195a .purpose-group-195a:last-of-type{border-bottom:0}
 .shopdrop-purpose-195a .purpose-note-195a p{margin:0 0 8px}
 .shopdrop-purpose-195a .purpose-note-195a p:last-child{margin:0}
+
+/* SHOPDROP VISUAL RESTART 03B — scoped presentation only; original code retained. */
+@supports selector(body:has(> main)) {
+ @media screen and (forced-colors:none) {
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) {background-color:#dcece1;isolation:isolate;--sd03b-photo:url('./shopdrop-destination-profile-03b.webp');}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a)::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--sd03b-photo) center center/cover no-repeat;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main {background:transparent;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > header {background:rgba(4,57,45,.9);}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel:not([hidden]) {background:transparent;border:1px solid rgba(255,255,255,.94);box-shadow:none;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > :is(h1,p:not(:empty)),
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel > :is(h2,h3,p:not(:empty),label),
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel form label,
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel :is(#newAddressFields,#savedAddressPicker) > :is(h3,label),
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel :is(#notifications,#orders,#items) > .item {background:rgba(235,248,235,.88);color:#17202a;border-radius:8px;padding:6px 9px;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel :is(button:not(:disabled):not([hidden]),a.purpose-action-195a) {background-color:rgba(4,76,59,.86);color:white;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel button:not(:disabled):not([hidden]):hover {background-color:rgba(3,54,43,.94);}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea):not(:disabled) {background-color:#fff;color:#17202a;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a):has(#shopdropPaymentPurpose195a:target), body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a):has(#seller-courier-pickup-panel:target) {--sd03b-photo:url('./shopdrop-destination-payment-03b.webp');}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > #who:not([hidden]), body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel :is(#notifications,#shopdropProfileSignIn199r,output:not(:empty)) {background-color:rgba(235,248,235,.90);color:#17202a;border-radius:8px;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) .shopdrop-purpose-195a .purpose-group-195a {background:transparent;border-color:rgba(255,255,255,.94);}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) .shopdrop-purpose-195a :is(.purpose-note-195a,h3,.purpose-heading-195a) {background:rgba(235,248,235,.88);color:#17202a;border-radius:8px;padding:8px;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) .shopdrop-purpose-195a .purpose-action-195a {background:rgba(4,76,59,.86);color:#fff;}
+  body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel form > p:not(:empty) {background:rgba(235,248,235,.88);color:#17202a;border-radius:8px;}
+ }
+}
