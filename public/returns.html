@@ -187,6 +187,20 @@
   main.shopdrop-returns-page .shopdrop-returns-submit:hover { background:#075344; }
 }
 </style>
+
+<style>
+/* SHOPDROP VISUAL 06A-1B — fully transparent outer containers, original inner surfaces retained. */
+@media screen and (forced-colors:none) {
+  main.shopdrop-returns-page > .shopdrop-returns-card { background:transparent; box-shadow:none; }
+  main.shopdrop-returns-page > .shopdrop-returns-card > :is(h2,p),
+  main.shopdrop-returns-page .shopdrop-returns-form > p:not(:empty),
+  main.shopdrop-returns-page .shopdrop-returns-field > label,
+  main.shopdrop-returns-page .shopdrop-returns-links > a {
+    background:rgba(245,255,247,.88); color:#17202a; border-radius:9px; padding:8px 10px;
+  }
+  main.shopdrop-returns-page .shopdrop-returns-links > a { color:#075a49; }
+}
+</style>
 </head>
 <body>
 
