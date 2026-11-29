@@ -256,3 +256,25 @@
     body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card > .shopdrop-public-identity {background:#fff;}
   }
 }
+
+/* SHOPDROP VISUAL 03D — lower homepage information surfaces only.
+   Match the approved translucent featured-card treatment. Do not alter
+   button backgrounds, links, visibility, layout or operational code. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #contactAdmin,
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeSupport198k {
+    background:rgba(255,255,255,.74);
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p {
+    background:rgba(255,255,255,.74);
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {
+    background:rgba(255,255,255,.78);
+  }
+  @media print,(forced-colors:active) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #contactAdmin,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeSupport198k,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {background:#fff;}
+  }
+}
