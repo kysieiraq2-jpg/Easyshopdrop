@@ -216,3 +216,43 @@
     --sd-card-photo:url('./shopdrop-tile-categories-v2.webp');
   }
 }
+
+/* SHOPDROP VISUAL 03C — approved homepage featured products only.
+   Transparent card surfaces, opaque actual listing photos, unchanged data and links. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #products {
+    background:rgba(255,255,255,.28);
+    border-color:rgba(255,255,255,.92);
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #products > h2 {
+    background:rgba(255,255,255,.88);
+    padding:10px 12px;border-radius:10px;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card {
+    background:rgba(255,255,255,.74);
+    border:1px solid rgba(255,255,255,.94);
+    box-shadow:0 3px 10px rgba(16,24,39,.12);
+    color:#17202a;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card > .shopdrop-public-identity {
+    background:rgba(224,250,243,.54);
+    border-color:#8bc9ba;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card > .body {
+    background:transparent;
+  }
+  /* Keep the photo, its sizing, the opaque photo surface, and its URL untouched. */
+  @media(max-width:699px) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card > .body {padding:10px 5px;}
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card .price {
+      font-size:clamp(13px,4.1vw,19px);line-height:1.35; font-variant-numeric:tabular-nums;
+      overflow-wrap:anywhere;word-break:normal;
+    }
+  }
+  @media print,(forced-colors:active) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #products,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #products > h2,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card > .shopdrop-public-identity {background:#fff;}
+  }
+}
