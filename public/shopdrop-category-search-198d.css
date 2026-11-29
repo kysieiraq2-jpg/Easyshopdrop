@@ -346,3 +346,27 @@ body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdr
 body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b #cats .subcat.selected {background:rgba(185,222,198,.94)!important;color:#064c3f;}
 body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items)::before {background:linear-gradient(#ffffff35,#ffffff45),url('./shopdrop-visual-categories-soft-v2.webp') center/cover no-repeat!important;}
 }
+
+/* SHOPDROP VISUAL RESTART 03C — opened main menu only; original code retained. */
+@supports selector(body:has(> header#shopdropHeader)) {
+ @media screen and (forced-colors:none) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu {
+   background:rgba(222,241,226,.86);
+   border-color:#b9d3cb;
+   color:#172b23;
+  }
+  /* Retain the existing row photograph, with a translucent light-green tint. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu > :is(a,#productsCategoriesButton):not([hidden]) {
+   background:linear-gradient(90deg,rgba(223,242,226,.86),rgba(223,242,226,.78)),var(--sd-photo-categories) center/cover no-repeat;
+   color:#172b23;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu .menu-heading198k {color:#304c3e;}
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu #productsCategoriesPanel {
+   background:rgba(220,240,225,.46);color:#172b23;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu #mainMenuCategories :is(details,summary,a,details>div) {
+   background-color:rgba(224,242,227,.52);color:#172b23;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu :is(a,#productsCategoriesButton,summary):hover {background-color:rgba(204,234,214,.90);}
+ }
+}
