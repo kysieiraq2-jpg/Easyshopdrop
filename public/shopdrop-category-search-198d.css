@@ -200,3 +200,19 @@
     body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#shopdropHeader .shopdrop-header-account,#shopdropHeader .shopdrop-header-browse,#shopdropHeader .shopdrop-header-bag,#shopdropHeader #searchButton,#help .shopdrop-help198m,#contactAdmin .v264Actions>a,#shopdropHomeSupport198k a,#v264Homepage .shopdrop-browse-all-entry>a) { background:#075a49!important; text-shadow:none; }
   }
 }
+
+/* SHOPDROP VISUAL 03A - My Account photograph only. Keep all other existing
+   homepage images, styles, and functional links exactly as approved. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeManage198j {
+    --sd-card-photo:url('./shopdrop-tile-my-account-v2.webp');
+  }
+}
+
+/* SHOPDROP VISUAL 03B — broader Products & Categories banner only.
+   Other uses of the existing categories image and all links remain unchanged. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropHomeCategoryLink197a {
+    --sd-card-photo:url('./shopdrop-tile-categories-v2.webp');
+  }
+}
