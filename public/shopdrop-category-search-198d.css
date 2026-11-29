@@ -333,3 +333,16 @@
     }
   }
 }
+
+/* Visual 05B: readable powder-green category rows; homepage untouched. */
+@media screen and (forced-colors:none) {
+#shopdropCategoryList198b #cats .cat:not(.open)>button,
+#shopdropCategoryList198b #cats .subcat:not(.selected) {background:rgba(220,240,225,.88)!important;color:#17202a!important;text-shadow:none!important;}
+#shopdropCategoryList198b #cats .cat.open>button,
+#shopdropCategoryList198b #cats .subcat.selected {background:rgba(185,222,198,.94)!important;color:#064c3f!important;}
+body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b #cats .cat:not(.open)>button,
+body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b #cats .subcat:not(.selected) {background:rgba(220,240,225,.88)!important;color:#17202a;text-shadow:none;}
+body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b #cats .cat.open>button,
+body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b #cats .subcat.selected {background:rgba(185,222,198,.94)!important;color:#064c3f;}
+body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items)::before {background:linear-gradient(#ffffff35,#ffffff45),url('./shopdrop-visual-categories-soft-v2.webp') center/cover no-repeat!important;}
+}

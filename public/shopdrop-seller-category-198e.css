@@ -53,3 +53,14 @@
     body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm .search-results198e button:is(:hover,:focus-visible,[aria-selected="true"]) {background:rgba(209,250,229,.85);color:#064c3f;}
   }
 }
+
+/* Visual 05B: seller page scope uses the existing overview, independently of form placement. */
+@media screen and (forced-colors:none) {
+body:has(#shopdropSellerOverview198i) {background: url('./shopdrop-visual-sell-v1.webp') center/cover fixed no-repeat!important;}
+body:has(#shopdropSellerOverview198i) main {background:transparent;}
+body:has(#shopdropSellerOverview198i) #shopdropSellerOverview198i .panel {background:rgba(255,255,255,.28)!important;border-color:#ffffffeb;}
+body:has(#shopdropSellerOverview198i) :is(main>h1,#shopdropSellerOverview198i h2) {background:rgba(255,255,255,.88);border-radius:9px;padding:6px 8px;}
+body:has(#shopdropSellerOverview198i) #shopdropSellerOverview198i :is(p,ol) {background:rgba(255,255,255,.74);border-radius:8px;}
+body:has(#shopdropSellerOverview198i) #shopdropSellerOverview198i a.product-menu-194a {background:linear-gradient(#147e6c,#075a49);color:white;border:1px solid #80b6a4;}
+body:has(#shopdropSellerOverview198i) #itemForm .search-results198e {background:rgba(220,240,225,.94);}
+}
