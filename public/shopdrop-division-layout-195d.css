@@ -12,3 +12,67 @@ body>main>.panel p{line-height:1.5}
 body>main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):not([hidden]){display:flex;align-items:center;justify-content:center;min-height:56px;padding:14px;margin-top:14px;border-radius:8px;background:#0f766e;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 body>main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):focus-visible{outline:3px solid #17202a;outline-offset:3px}
 @media(max-width:480px){body>main{padding:10px 12px 24px}body>main>.panel{padding:14px}body>main>.panel h1{font-size:24px}body>main>.panel h2{font-size:20px}body>header{gap:4px 12px;padding:12px}}
+
+/* SHOPDROP VISUAL 03A — three existing division pages.
+   Scope by unique existing page landmarks. Styles only; no layout/visibility,
+   form validation, URL, event, listing, booking or payment changes. */
+@supports selector(body:has(> main)) {
+  body:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]) {
+    --sd-division-photo:url('./shopdrop-division-products-v1.webp');
+    --sd-division-tile:url('./shopdrop-tile-products-v1.webp');
+  }
+  body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) {
+    --sd-division-photo:url('./shopdrop-division-services-v1.webp');
+    --sd-division-tile:url('./shopdrop-tile-services-v1.webp');
+  }
+  body:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B) {
+    --sd-division-photo:url('./shopdrop-division-transport-v1.webp');
+    --sd-division-tile:url('./shopdrop-tile-transport-v1.webp');
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) {
+    background-color:#f4f6f8;
+    isolation:isolate;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B))::before {
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.21)),var(--sd-division-photo) center/cover no-repeat;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > header {
+    background:linear-gradient(135deg,rgba(12,29,35,.96),rgba(5,67,55,.94));
+    border-bottom:1px solid #8db6a5;box-shadow:0 3px 10px #102b2426;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > header a {
+    color:#fff;background:linear-gradient(180deg,#147e6c,#075a49);border:1px solid #80b6a4;
+    border-radius:9px;padding:8px 12px;box-shadow:inset 0 1px 0 #ffffff35;
+    text-decoration:none;text-shadow:0 1px 1px #00382d;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel {
+    background:rgba(255,255,255,.91);border:1px solid #fffffff0;border-radius:15px;
+    box-shadow:0 5px 16px #123b3933;color:#17202a;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel.notice {
+    background:rgba(255,255,255,.87);
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):not([hidden]) {
+    background:linear-gradient(110deg,rgba(0,48,38,.80),rgba(0,55,43,.69)),var(--sd-division-tile) center/cover no-repeat;
+    color:#fff;border:1px solid #9cc6b8;border-radius:12px;text-shadow:0 1px 2px #002a23;
+    box-shadow:0 3px 8px #123b3926,inset 0 1px 0 #ffffff35;
+  }
+  body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):hover {
+    background-color:#075a49;
+  }
+  body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) > main button.service-card:not(.selected):not(:disabled) {
+    background:rgba(255,255,255,.95);border-color:#b9d3cb;border-radius:12px;color:#17202a;
+    box-shadow:0 2px 6px #123b391a;
+  }
+  body:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B) > :is(#v26DispatchExtension,.v26DraftControls,.v26AvailabilityLink,.v26ReportListing) {
+    background:rgba(255,255,255,.94);color:#17202a;border:1px solid #fffffff0;border-radius:12px;
+  }
+  /* No opacity on containers and no overlay over actual listings or photos.
+     Preserve the existing hidden/selected/disabled controls, search fields and
+     all form elements. No animation, new JavaScript or external assets. */
+  @media print,(forced-colors:active) {
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B))::before {background:none;}
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):not([hidden]) {background:#075a49;text-shadow:none;}
+  }
+}
