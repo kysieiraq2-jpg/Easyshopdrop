@@ -370,3 +370,39 @@ body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items)::before
   body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu.shopdrop-main-menu :is(a,#productsCategoriesButton,summary):hover {background-color:rgba(204,234,214,.90);}
  }
 }
+
+/* SHOPDROP VISUAL RESTART 03C-1 — opened main menu only.
+   Override opaque legacy menu surfaces; retain photos, controls and all original rules. */
+@media screen and (forced-colors:none) {
+  header#shopdropHeader nav#menu.shopdrop-main-menu {
+    background:rgba(213,238,220,.82)!important;
+    color:#172b23!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu > a:not([hidden]),
+  header#shopdropHeader nav#menu.shopdrop-main-menu > #productsCategoriesButton:not([hidden]) {
+    background:linear-gradient(90deg,rgba(220,240,225,.78),rgba(220,240,225,.60)),url('./shopdrop-tile-categories-v1.webp') center/cover no-repeat!important;
+    color:#172b23!important;
+    border-color:rgba(122,175,143,.65)!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu #productsCategoriesPanel,
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories,
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories details,
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories details > div,
+  header#shopdropHeader nav#menu.shopdrop-main-menu .shopdrop-category-search198d {
+    background:transparent!important;
+    color:#172b23!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories summary,
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories a {
+    background:rgba(202,232,210,.40)!important;
+    color:#172b23!important;
+    text-shadow:none!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories details[open] > summary,
+  header#shopdropHeader nav#menu.shopdrop-main-menu #mainMenuCategories a:hover {
+    background:rgba(183,220,195,.64)!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu .menu-heading198k {
+    color:#304c3e!important;
+  }
+}
