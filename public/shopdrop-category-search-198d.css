@@ -278,3 +278,30 @@
     body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {background:#fff;}
   }
 }
+
+/* SHOPDROP VISUAL 03E — match the approved featured-products outer panel.
+   28% white outer surfaces; locally readable headings and text. Existing green
+   action blocks, photographs, links, spacing, heading wording and behaviour stay unchanged. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#v26HomeActionBlock,#contactAdmin,#shopdropHomeSupport198k) {
+    background:rgba(255,255,255,.28)!important;
+    border-color:rgba(255,255,255,.92);
+  }
+  /* Keep existing heading sizes and alignment; light backing matches the
+     approved featured-products heading without whitening the whole container. */
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help > h1,#v26HomeActionBlock > h2,#contactAdmin > h2,#shopdropHomeSupport198k > h2) {
+    background:rgba(255,255,255,.88);
+    border-radius:9px;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #help .shopdrop-keypoints198m {
+    background:rgba(255,255,255,.66);
+    border-radius:9px;
+  }
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p,
+  body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {background:rgba(255,255,255,.66);}
+  @media print,(forced-colors:active) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#v26HomeActionBlock,#contactAdmin,#shopdropHomeSupport198k) {background:#fff!important;}
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help > h1,#v26HomeActionBlock > h2,#contactAdmin > h2,#shopdropHomeSupport198k > h2,#help .shopdrop-keypoints198m,#shopdropFooter198l),
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p {background:#fff;}
+  }
+}
