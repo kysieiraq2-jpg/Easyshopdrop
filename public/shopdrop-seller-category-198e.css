@@ -11,3 +11,45 @@
 .shopdrop-seller-search198e .search-results198e button:hover,.shopdrop-seller-search198e .search-results198e button:focus-visible{background:#ecfdf5}
 .shopdrop-seller-search198e p{font-size:14px;color:#526273;margin:5px 0}
 .shopdrop-seller-search198e p:empty{display:none}
+
+/* SHOPDROP VISUAL 05A — Sell an Item, appearance only.
+   Use the final approved homepage treatment; never apply opacity to text,
+   real uploaded photographs, input contents, hidden controls or the form. */
+@supports selector(body:has(> main)) {
+  @media screen and (forced-colors:none) {
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) { isolation:isolate;background-color:#f4f6f8; }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm)::before {
+      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.22)),url('./shopdrop-visual-sell-v1.webp') center/cover no-repeat;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) > main > a:first-child {
+      color:#fff;background:linear-gradient(180deg,#147e6c,#075a49);border:1px solid #80b6a4;
+      border-radius:9px;padding:8px 12px;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;text-decoration:none;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) > main > h1,
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) main section > :is(h1,h2,h3) {
+      background:rgba(255,255,255,.88);border-radius:9px;padding:6px 8px;color:#17202a;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) main :is(#shopdropSellerOverview198i > .panel,#shopdropSellerStart198i,#unfinishedSection,#itemForm > section) {
+      background:rgba(255,255,255,.28)!important;border:1px solid rgba(255,255,255,.92);border-radius:14px;box-shadow:0 4px 14px #123b3926;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) main :is(#shopdropSellerOverview198i > .panel,#shopdropSellerStart198i,#unfinishedSection,#itemForm > section) > p:not([hidden]):not(.message),
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) main > p,
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #shopdropSellerOverview198i .shopdrop-steps-195e {
+      background:rgba(255,255,255,.66);border-radius:9px;padding:7px 8px;color:#17202a;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm label {
+      background:rgba(255,255,255,.66);border-radius:7px;padding:4px 6px;color:#17202a;
+    }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm :is(input,select,textarea):not(:disabled) { color:#17202a;background-color:#fff; }
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #shopdropSellerOverview198i a.product-menu-194a,
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #postButton:not(:disabled) {
+      background:linear-gradient(110deg,rgba(0,48,38,.83),rgba(0,55,43,.72)),url('./shopdrop-tile-sell-v1.webp') center/cover no-repeat;
+      border:1px solid #9cc6b8;border-radius:12px;color:#fff;text-shadow:0 1px 2px #002a23;box-shadow:0 3px 8px #123b3926;
+    }
+    /* The picker stays readable, with a single translucent surface rather than stacked white rows. */
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm .search-results198e {background:rgba(255,255,255,.65);border-color:#8bc9ba;}
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm .search-results198e button:not(:hover):not(:focus-visible):not([aria-selected="true"]) {background:transparent;color:#17202a;}
+    body:has(> main #shopdropSellerOverview198i):has(> main #itemForm) #itemForm .search-results198e button:is(:hover,:focus-visible,[aria-selected="true"]) {background:rgba(209,250,229,.85);color:#064c3f;}
+  }
+}
