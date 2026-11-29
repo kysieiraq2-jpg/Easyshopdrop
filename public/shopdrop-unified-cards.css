@@ -101,3 +101,21 @@
     }
   }
 }
+
+/* SHOPDROP VISUAL 04A — remove stacked white layers in the existing category list.
+   Match the approved .28 outer-panel treatment; keep text, search, selection,
+   expansion, hidden filtering and category/subcategory destinations intact. */
+@supports selector(body:has(> main)) {
+  @media screen and (forced-colors:none) {
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .cat { background:transparent; border-bottom-color:rgba(255,255,255,.68); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .cat:not(.open) > button,
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .subcat:not(.selected) { background:rgba(255,255,255,.28); color:#17202a; text-shadow:0 1px 2px rgba(255,255,255,.94); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .subcats { background:transparent; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .subcat { border-top-color:rgba(255,255,255,.65); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .cat.open > button,
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .subcat.selected { background:rgba(224,250,243,.66); color:#075a49; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b .shopdrop-category-search198d { background:rgba(255,255,255,.28); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCategoryList198b .shopdrop-category-search198d label { color:#17202a; text-shadow:0 1px 2px rgba(255,255,255,.94); }
+    /* Keep the original opaque input, keyboard focus and filter visibility. */
+  }
+}
