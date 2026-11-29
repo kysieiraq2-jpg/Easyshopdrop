@@ -43,6 +43,21 @@ table{font-size:12px}
 th,td{padding:7px}
 }
 </style>
+
+<style>
+/* SHOPDROP VISUAL ACCOUNT 04B-2A: Track My Order only; presentation only. */
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-destination-tracking-04b.webp') center/cover no-repeat;}
+ main.wrap > .card {background:transparent;border:1px solid rgba(255,255,255,.95);box-shadow:none;}
+ main.wrap > :is(h1,p,.notice),main.wrap > .card > :is(h2,h3,p,label),main.wrap > .card > #deliverySummary:not(:empty) {background-color:rgba(234,248,235,.86);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ main.wrap > .card > p:empty {background:transparent;padding:0;}
+ main.wrap > .card :is(.seller,.parcel,.table-wrap,#orderInformation) {background-color:rgba(234,248,235,.91);border-radius:9px;}
+ main.wrap > .card .step:not(.done):not(.current) {background-color:rgba(234,248,235,.90);color:#17202a;}
+ main.wrap > a:first-child, main.wrap .actions > a, main.wrap #track:not(:disabled) {background:linear-gradient(145deg,rgba(5,77,60,.85),rgba(0,48,38,.90));color:white;border:1px solid #a1c8b5;border-radius:9px;padding:8px 12px;}
+ main.wrap a:focus-visible,main.wrap button:focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+}
+</style>
 </head>
 <body>
 <main class="wrap">
