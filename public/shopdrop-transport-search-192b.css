@@ -18,3 +18,24 @@ article img{width:100%;height:190px;object-fit:contain;background:#f4f6f8;border
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .empty{padding:24px;background:#f1f5f9;border-radius:10px;grid-column:1/-1;line-height:1.6}
 .error{color:#991b1b;background:#fef2f2}
+
+/* SHOPDROP VISUAL ACCOUNT 04A — seven existing account destination pages only.
+   Presentation only. Original CSS and all HTML/JS are retained. */
+@supports selector(body:has(> main)) {
+ @media screen and (forced-colors:none) {
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) {background-color:#dcece1;isolation:isolate;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b))::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-account-shared-04.webp') center/cover no-repeat;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > header {background:rgba(4,53,43,.91);}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > header > a {background:rgba(4,77,61,.83);color:#fff;border:1px solid #a1c8b5;border-radius:9px;padding:7px 10px;text-decoration:none;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel {background:transparent;border:1px solid rgba(255,255,255,.95);box-shadow:none;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel > :is(h1,h2,h3,p,label),
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel form :is(label,legend,p:not(:empty)) {background-color:rgba(234,248,235,.86);color:#17202a;border-radius:8px;padding:7px 9px;overflow-wrap:anywhere;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel > :is(p,div)[role="status"]:not(:empty) {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:8px;padding:7px 9px;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel > :is(p,div)[role="status"]:empty {background:transparent;padding:0;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel :is(article,.empty,.appointment-form) {background-color:rgba(238,249,239,.91);}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel :is(button,.btn):not([hidden]):not(:disabled):not(.secondary):not(.danger):not(.error) {background:linear-gradient(145deg,rgba(5,77,60,.85),rgba(0,48,38,.90));color:#fff;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel :is(button,.btn):not([hidden]):not(:disabled):not(.secondary):not(.danger):not(.error):hover {background:rgba(0,48,38,.95);}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel :is(input,select,textarea) {max-width:100%;}
+ body:has(> main > .panel :is(#orderRole194f,#sellerAdsFilter194d,#serviceBagReload193c,#serviceAppointmentRole193d,#dispatchBagReload192dc,#appointmentRole192dd,#shopdropSupportForm199b)) > main > .panel :is(.error,[role="alert"]) {background-color:#fef2f2;color:#991b1b;}
+ }
+}
