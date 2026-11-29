@@ -162,3 +162,18 @@ body:has(.wrap #shopdropSellerAliasPanel){
   }
 }
 
+
+/* SHOPDROP VISUAL ACCOUNT 04B-1 — seller destination presentation only. */
+@supports selector(body:has(> .wrap)) {
+ @media screen and (forced-colors:none) {
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) {background-color:#dcece1;isolation:isolate;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service)::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-account-management-04b.webp') center center/cover no-repeat;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > a[href="./index.html"] {background:linear-gradient(145deg,rgba(5,77,60,.86),rgba(0,48,38,.91));color:#fff;border-color:#8ab6a4;display:inline-block;border:1px solid #8ab6a4;border-radius:9px;padding:8px 12px;text-decoration:none;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > :is(h1,p), body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box > :is(h2,h3,p:not(.message):not([role="alert"]):not(.error)), body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box .field > span, body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box > label:not(:has(input[type="checkbox"])), body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box .purpose-note-195a {background-color:rgba(234,248,235,.88);color:#17202a;border-radius:8px;padding:7px 9px;overflow-wrap:anywhere;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box {background:transparent;border:1px solid rgba(255,255,255,.95);box-shadow:none;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap .stat {background-color:rgba(234,248,235,.88);}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box :is(.btn.primary,.purpose-action-195a):not([hidden]):not(:disabled) {background:linear-gradient(145deg,rgba(5,77,60,.86),rgba(0,48,38,.91));color:#fff;border-color:#8ab6a4;}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > .box :is(.btn.primary,.purpose-action-195a):not([hidden]):not(:disabled):hover {background:rgba(0,48,38,.95);}
+ body:has(> .wrap > #shopdropSellerAliasPanel):has(> .wrap > #list-service) > .wrap > p > a {color:#075a49;}
+ }
+}
