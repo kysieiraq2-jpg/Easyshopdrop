@@ -44,3 +44,60 @@
   font-weight:600;
   color:#0f766e;
 }
+
+/* SHOPDROP VISUAL 04 — approved homepage treatment on four product browsing pages.
+   All original card rules above are retained byte-for-byte. Existing DOM, links,
+   image contents and sizing, selection/hidden state, booking and payment logic remain unchanged.
+   Match 03E outer-panel alpha (.28), readable card alpha (.74), title backing (.88). */
+@supports selector(body:has(> main)) {
+  @media screen and (forced-colors:none) {
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) { --sd-browse-photo:url("./shopdrop-visual-categories-v1.webp"); }
+    body:has(> main #items.grid):has(> main #crumb):has(> main #heading) { --sd-browse-photo:url("./shopdrop-visual-subcategory-v1.webp"); }
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) { --sd-browse-photo:url("./shopdrop-visual-search-v1.webp"); }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) { --sd-browse-photo:url("./shopdrop-visual-product-detail-v1.webp"); }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) { isolation:isolate;background-color:#f4f6f8; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews))::before { content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.22)),var(--sd-browse-photo) center/cover no-repeat; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > header { background:linear-gradient(135deg,rgba(12,29,35,.96),rgba(5,67,55,.94));border-bottom:1px solid #8db6a5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > header a { color:#fff;background:linear-gradient(180deg,#147e6c,#075a49);border:1px solid #80b6a4;border-radius:9px;padding:7px 10px;line-height:1.5;margin:0;min-height:44px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;margin:0;min-height:44px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > main > .panel { background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.92);border-radius:14px;box-shadow:0 5px 16px #123b3933;color:#17202a; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > main > .panel > :is(h1,h2,h3) { background:rgba(255,255,255,.88);border-radius:9px;padding:6px 8px; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > main > .panel > p { background:rgba(255,255,255,.74);border-radius:8px;padding:5px 7px;color:#17202a; }
+    body:is(:has(> main #shopdropCategoryList198b):has(> main #browse-all-items),:has(> main #items.grid):has(> main #crumb):has(> main #heading),:has(> main #productSearch194b):has(> main #shopdropSearchResults197a),:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews)) > main > .panel > p:empty { padding:0;background:transparent; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) > main > .panel.notice { background:rgba(255,255,255,.74); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) > main > .panel > .panel { background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.92); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) .shopdrop-category-search198d { background:rgba(255,255,255,.74);border-radius:9px;padding:8px; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .cat { background:rgba(255,255,255,.74); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .cat:not(.open) > button { background:rgba(255,255,255,.75); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #cats .subcat:not(.selected) { background:rgba(255,255,255,.74); }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) > main > .panel > .grid > a.card { background:rgba(255,255,255,.74);border-color:rgba(255,255,255,.94);box-shadow:0 3px 10px #102b2420; }
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) #productSearch194b { background:rgba(255,255,255,.74);border-radius:10px;padding:10px; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropPublicProductResults > a.card,
+    body:has(> main #items.grid):has(> main #crumb):has(> main #heading) #items > a.item,
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) #shopdropPublicProductResults > a.card,
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCombinedServices > :is(article,a.card,.result),
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropVehicleBrowseResults > :is(article,a.card,.result) { background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.94);border-radius:12px;box-shadow:0 3px 10px #102b2420;color:#17202a; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropPublicProductResults > a.card .shopdrop-public-identity,
+    body:has(> main #items.grid):has(> main #crumb):has(> main #heading) #items > a.item .shopdrop-public-identity,
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) #shopdropPublicProductResults > a.card .shopdrop-public-identity,
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropCombinedServices > :is(article,a.card,.result) .shopdrop-public-identity,
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropVehicleBrowseResults > :is(article,a.card,.result) .shopdrop-public-identity,
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #detail .shopdrop-public-identity,
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #shopdropSellerAliasPanel .shopdrop-public-identity { background:rgba(224,250,243,.54);border-color:#8bc9ba; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) :is(#shopdropCombinedServicesPanel,#shopdropVehicleBrowsePanel) > h2 { background:rgba(255,255,255,.88);padding:6px 8px;border-radius:9px; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) :is(#shopdropCombinedServicesPanel,#shopdropVehicleBrowsePanel) > p { background:rgba(255,255,255,.74);padding:5px 7px;border-radius:8px;color:#17202a; }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #detail:not(:has(h1)) { background:rgba(255,255,255,.74); }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #detail > section:not(:has(img)) { background:rgba(255,255,255,.74);border-radius:9px;padding:8px; }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #detail > div:not(.shopdrop-public-identity):not(:has(img)) { background:rgba(255,255,255,.74);border-radius:9px;padding:8px; }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #reviews { background:rgba(255,255,255,.74);border-radius:9px;padding:8px; }
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) > :is(#v26ProductExtension,.v26ReportListing) { background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.92);border-radius:12px;color:#17202a; }
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) :is(#go,#shopdropLoadMore,.btn):not(:disabled),
+    body:has(> main #items.grid):has(> main #crumb):has(> main #heading) #more:not(:disabled),
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) :is(#search194b,#more194b,.btn):not(:disabled),
+    body:has(> main #detail):has(> main #shopdropSellerAliasPanel):has(> main #reviews) #detail button:not(:disabled) { background:linear-gradient(180deg,#147e6c,#075a49);color:#fff;border:1px solid #80b6a4;border-radius:10px;box-shadow:inset 0 1px 0 #ffffff35; }
+    @media(max-width:699px) {
+    body:has(> main #shopdropCategoryList198b):has(> main #browse-all-items) #shopdropPublicProductResults > a.card > strong,
+    body:has(> main #items.grid):has(> main #crumb):has(> main #heading) #items > a.item > .price,
+    body:has(> main #productSearch194b):has(> main #shopdropSearchResults197a) #shopdropPublicProductResults > a.card > .price { font-size:clamp(13px,4.1vw,19px);line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:normal; }
+    }
+  }
+}

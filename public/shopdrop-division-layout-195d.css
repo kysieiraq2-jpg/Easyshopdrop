@@ -76,3 +76,21 @@ body>main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider
     body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main a:is(.product-menu-194a,.shopdrop-service-menu-193b,.shopdrop-provider-advert-link):not([hidden]) {background:#075a49;text-shadow:none;}
   }
 }
+
+/* SHOPDROP VISUAL 04 — synchronize existing division outer panels with
+   the approved 03E homepage. Preserve the three distinct photographs,
+   green link treatment and every existing control and visibility rule. */
+@supports selector(body:has(> main)) {
+  @media screen and (forced-colors:none) {
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel { background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.92); }
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel.notice { background:rgba(255,255,255,.74); }
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel > :is(h1,h2,h3) { background:rgba(255,255,255,.88);border-radius:9px;padding:6px 8px; }
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel > :is(p,.shopdrop-steps-195e,.flow) { background:rgba(255,255,255,.74);border-radius:9px;padding:6px 8px;color:#17202a; }
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel > p:empty { padding:0;background:transparent; }
+    body:is(:has(> main .product-menu-194a[href*="product-search-194b.html?view=handmade"]),:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b),:has(> main #shopdropDispatchAdvertise):has(> main #shopdropTransportSearch192B)) > main > .panel > :is(.grid,label):has(:is(input,select,textarea)) { background:rgba(255,255,255,.74);border-radius:9px;padding:6px; }
+    body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) > main :is(#shopdropServiceCategory193a,#shopdropServiceLocationPanel) { background:rgba(255,255,255,.74);border-radius:9px;padding:8px; }
+    body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) > main button.service-card:not(.selected):not(:disabled) { background:rgba(255,255,255,.74); }
+    body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) #results > .result { background:rgba(255,255,255,.74);border-color:rgba(255,255,255,.94); }
+    body:has(> main #shopdropServiceAdvertise193b):has(> main #shopdropServiceSearch193b) #results > .result .shopdrop-public-identity { background:rgba(224,250,243,.54);border-color:#8bc9ba; }
+  }
+}
