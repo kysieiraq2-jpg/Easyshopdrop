@@ -151,6 +151,20 @@
   }
 }
 </style>
+<style>
+/* SHOPDROP VISUAL 06A-1 — presentation only. Original code retained. */
+@media screen and (forced-colors:none) {
+  body { background-color:#dcece1; isolation:isolate; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(145deg,rgba(224,241,228,.18),rgba(224,241,228,.24)),url('./shopdrop-visual-feedback-06a.webp') center center / cover no-repeat; }
+  main.shopdrop-feedback-page > .shopdrop-feedback-back { background:rgba(247,255,249,.94); border-radius:8px; padding:8px 12px; color:#075a49; }
+  main.shopdrop-feedback-page > .shopdrop-feedback-heading { background:rgba(235,248,238,.90); border-radius:12px; padding:10px 12px; }
+  main.shopdrop-feedback-page > .shopdrop-feedback-card { background:rgba(245,255,247,.88); border-color:rgba(255,255,255,.96); }
+  main.shopdrop-feedback-page .shopdrop-feedback-submit { background:linear-gradient(145deg,#137360,#075a49); }
+  main.shopdrop-feedback-page .shopdrop-feedback-submit:hover { background:#075344; }
+  main.shopdrop-feedback-page > .shopdrop-feedback-description { background:rgba(247,255,249,.90); color:#24382e; border-radius:9px; padding:8px 10px; }
+}
+</style>
 </head>
 
 <body>
