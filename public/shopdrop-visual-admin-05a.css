@@ -1,0 +1,24 @@
+/* SHOPDROP VISUAL ADMIN 05A — shared presentation only. */
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-marketplace-shared-05a.webp') center center/cover no-repeat;}
+ main > :is(h1,h2,p:not(.warning):not(.pending):not(.error)),
+ #protected > :is(h2,p:not(.warning):not(.pending):not(.error)):not(:empty),
+ main :is(.box,.panel) :is(h2,h3,p:not(.warning):not(.pending):not(.error):not(.success)):not(:empty),
+ main label, main .stat, main .tablewrap,
+ main #reviews:not(:has(*)):not(:empty), main #cases:not(:has(*)):not(:empty) {
+  background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;
+ }
+ main :is(.box,.panel):not(.warning):not(.pending):not(.error):not(.success):not(.notice) {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main .box.notice {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main #accessMessage,main #access {background-color:rgba(234,248,235,.95);color:#17202a;border-radius:9px;padding:12px;overflow-wrap:anywhere;}
+ main .stat {border:1px solid rgba(255,255,255,.95);}
+ main :is(.tablewrap,table) {background-color:rgba(234,248,235,.94);color:#17202a;}
+ main th {background-color:rgba(205,233,211,.96);color:#17202a;}
+ main > a:first-child,main a.portal,main button:not(:disabled):not([hidden]) {background:linear-gradient(145deg,rgba(5,77,60,.88),rgba(0,48,38,.94));color:white;border:1px solid #a1c8b5;border-radius:9px;padding:9px 12px;text-decoration:none;}
+ main a.portal:hover,main button:not(:disabled):hover {background:#075a49;color:white;border-color:#c1dfcd;}
+ main a:focus-visible,main button:focus-visible,main :is(input,select,textarea):focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+ main .muted:not(.warning):not(.pending):not(.error):not(.success) {color:#33493e;}
+ main .error {background-color:rgba(254,242,242,.96);color:#991b1b;border-radius:9px;padding:8px 10px;}
+ main :is(#reviews,#cases) article.panel > strong,main :is(#reviews,#cases) .panel > strong {background-color:rgba(234,248,235,.92);color:#17202a;border-radius:6px;padding:3px 6px;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+}
