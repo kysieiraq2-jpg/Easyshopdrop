@@ -18,6 +18,24 @@ button:disabled{opacity:.6;cursor:wait}
 .item{border-bottom:1px solid #eee;padding:12px 0}
 a{color:#0f766e}
 </style>
+<!-- SHOPDROP VISUAL CUSTOMER 06A-1: presentation only -->
+<style>
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-marketplace-shared-05a.webp') center/cover no-repeat;}
+ body > header {background:rgba(4,53,43,.91);}
+ body > header > a {background:rgba(4,77,61,.85);color:white;border:1px solid #a1c8b5;border-radius:9px;padding:6px 9px;display:inline-block;margin:3px 6px 3px 0;text-decoration:none;}
+ main > .panel {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main > h1,main .panel :is(h2,p,label) {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ main .panel > label {display:inline-block;}
+ main #summary:not(:has(*)),main .panel .item {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:10px;overflow-wrap:anywhere;}
+ main .panel .item {border:1px solid rgba(255,255,255,.96);margin:8px 0;}
+ main #summary > a,main .item > a,main .panel p > a,main button:not(:disabled):not([hidden]) {background:linear-gradient(145deg,rgba(5,77,60,.88),rgba(0,48,38,.94));color:white;border:1px solid #a1c8b5;border-radius:9px;padding:8px 12px;text-decoration:none;}
+ main #summary > a,main .item > a,main .panel p > a {display:inline-block;margin:3px 2px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+ main #orderLookup {max-width:100%;box-sizing:border-box;}
+ main a:focus-visible,main button:focus-visible,header a:focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+}
+</style>
 </head>
 <body>
 <header>
