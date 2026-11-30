@@ -25,6 +25,20 @@ button.secondary{background:#334155}
 #message{overflow-wrap:anywhere;font-weight:600}
 [hidden]{display:none!important}
 </style>
+<!-- SHOPDROP VISUAL CUSTOMER 06D-1: presentation only -->
+<style>
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-marketplace-shared-05a.webp') center/cover no-repeat;}
+ body > main {background:transparent;}
+ main > .panel {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main > :is(h1,p,.notice),main > .panel :is(h2,p,label):not(:empty) {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ main > a:first-child,main .panel p > a,main button:not(:disabled):not([hidden]):not(.secondary) {background:linear-gradient(145deg,rgba(5,77,60,.88),rgba(0,48,38,.94));color:white;border:1px solid #a1c8b5;border-radius:9px;text-decoration:none;padding:8px 12px;}
+ main > a:first-child,main .panel p > a {display:inline-block;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+ main button.secondary:not(:disabled):not([hidden]) {background:rgba(39,79,66,.91);color:white;border:1px solid #a1c8b5;}
+ main :is(a,button,input,select):focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+}
+</style>
 </head>
 <body>
 <main>
