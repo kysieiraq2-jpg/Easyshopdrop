@@ -13,5 +13,21 @@
 #sellerLoadMore[hidden]{display:none}
 @media(max-width:699px){.shopdrop-seller-product-card{padding:9px}}
 </style><link rel="stylesheet" href="./shopdrop-unified-cards.css?v=59">
+<!-- SHOPDROP VISUAL CUSTOMER 06A-2: presentation only -->
+<style>
+@media screen and (forced-colors:none) {
+ body {background-color:#dcece1;isolation:isolate;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-marketplace-shared-05a.webp') center/cover no-repeat;}
+ body > header {background:rgba(4,53,43,.91);}
+ body > header > a {background:rgba(4,77,61,.85);color:#fff;border:1px solid #a1c8b5;border-radius:9px;padding:6px 9px;display:inline-block;margin:3px 6px 3px 0;text-decoration:none;}
+ main > .panel {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main > .panel > :is(h1,p),main #sellerStatus:not(:empty) {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+ main #sellerProducts > .shopdrop-seller-product-card {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+ main #sellerProducts .shopdrop-seller-title,main #sellerProducts .shopdrop-seller-price,main #sellerProducts .shopdrop-seller-reference {background-color:rgba(234,248,235,.90);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere;}
+ main #sellerProducts .shopdrop-seller-reference {color:#33493e;}
+ main #sellerLoadMore:not([hidden]):not(:disabled) {background:linear-gradient(145deg,rgba(5,77,60,.88),rgba(0,48,38,.94));color:white;border:1px solid #a1c8b5;border-radius:9px;}
+ main a:focus-visible,main button:focus-visible,header a:focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+}
+</style>
 </head><body><header><a href="./index.html">Shop&amp;Drop</a><a href="./checkout.html">Shopping Bag</a></header><main><section class="panel"><h1 id="sellerTitle">Seller products</h1><p class="muted">Only approved, available products are shown. Seller contact details remain private.</p><div id="sellerStatus" role="status">Loading products…</div><div id="sellerProducts" class="grid"></div><button id="sellerLoadMore" type="button" hidden>Show More Products</button></section></main><script src="./shopdrop-public-seller-products.js?v=54" defer></script><script defer src="./shopdrop-public-advertiser-ui.js?v=59"></script>
 </body></html>
