@@ -36,3 +36,19 @@
   body:has(> main #shopdropAccountProfile199r):has(> main #shopdropPaymentPurpose195a) > main > .panel form > p:not(:empty) {background:rgba(235,248,235,.88);color:#17202a;border-radius:8px;}
  }
 }
+
+/* SHOPDROP VISUAL CUSTOMER 06B-3 — transport advertisement only; presentation only. */
+@supports selector(body:has(> main #draftForm)) {
+ @media screen and (forced-colors:none) {
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) {background-color:#dcece1;isolation:isolate;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm)::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-marketplace-shared-05a.webp') center/cover no-repeat;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) > :is(header,nav) {background:rgba(4,53,43,.91);}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) > #shopdropTransportNav189A > a {background:rgba(4,77,61,.85);color:white;border:1px solid #a1c8b5;border-radius:9px;padding:7px 10px;text-decoration:none;overflow-wrap:anywhere;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) > main > section, body:has(> #shopdropTransportNav189A):has(> main #draftForm) #shopdropDispatchRates section {background:transparent;border:1px solid rgba(255,255,255,.96);box-shadow:none;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) > main :is(h1,h2,h3,p,label,legend):not(:empty):not(.error):not(.warning):not(.success) {background-color:rgba(234,248,235,.90);color:#17202a;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) .purpose-note-195a {background-color:rgba(234,248,235,.90);border:1px solid rgba(255,255,255,.96);}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) #draftForm :is(button,.purpose-action-195a):not(:disabled):not([hidden]):not(.danger):not(.error):not(.secondary) {background:linear-gradient(145deg,rgba(5,77,60,.88),rgba(0,48,38,.94));color:white;border:1px solid #a1c8b5;border-radius:9px;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) #draftForm :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]) {background-color:#fff;color:#17202a;max-width:100%;}
+  body:has(> #shopdropTransportNav189A):has(> main #draftForm) :is(a,button,input,select,textarea):focus-visible {outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #075a49;}
+ }
+}
