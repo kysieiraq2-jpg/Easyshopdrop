@@ -439,11 +439,113 @@ try{
  pickupStatus.textContent='Your shipments are currently unavailable.';
 }
 
+
+// PAY-02Y: owner-only single-payment orders share this form with existing shipments.
+// The server verifies ownership and evidence. This browser code never authorizes a transfer.
+const pay02yJobs=new Map();
+const pay02yPrefix='pay02y:';
+const pay02yLegacyPattern=pickupPin.getAttribute('pattern');
+const pay02yLegacyMin=pickupPin.getAttribute('minlength');
+const pay02yLegacyMax=pickupPin.getAttribute('maxlength');
+const pay02yLabels=Object.freeze({
+ awaiting_seller_reference:'Awaiting your courier reference',
+ awaiting_independent_collection:'Reference recorded; awaiting courier confirmation',
+ collection_evidence_recorded:'Collection evidence recorded'
+});
+let pay02yOwnerActive=true;
+let pay02yGroup=null;
+function pay02yIsSelected(){return pickupShipments.value.startsWith(pay02yPrefix);}
+function pay02ySetInputRules(){
+ if(pay02yIsSelected()){
+  pickupPin.removeAttribute('pattern');
+  pickupPin.setAttribute('minlength','1');
+  pickupPin.setAttribute('maxlength','256');
+ }else{
+  for(const [name,value] of [['pattern',pay02yLegacyPattern],['minlength',pay02yLegacyMin],['maxlength',pay02yLegacyMax]]){
+   if(value===null)pickupPin.removeAttribute(name);else pickupPin.setAttribute(name,value);
+  }
+ }
+}
+pickupShipments.addEventListener('change',()=>{
+ pay02ySetInputRules();
+ const job=pay02yJobs.get(pickupShipments.value);
+ if(job){pickupStatus.textContent=pay02yLabels[job.status]+'. A reference alone does not release payment.';}
+});
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==user.id)){
+  pay02yOwnerActive=false;
+  if(pay02yIsSelected()){
+   pickupShipments.value='';pickupPin.value='';pickupHandover.checked=false;
+   pickupStatus.textContent='Sign in again to confirm courier collection.';
+  }
+  pay02yJobs.clear();pay02yGroup?.remove();pay02yGroup=null;pay02ySetInputRules();
+ }
+});
+async function pay02yLoadJobs(){
+ try{
+  const {data,error}=await supabase.rpc('shopdrop_pay02y_my_courier_jobs');
+  if(error||data?.enabled!==true||!Array.isArray(data.jobs)||!data.jobs.length||!pay02yOwnerActive)return;
+  const {data:identity,error:identityError}=await supabase.auth.getUser();
+  if(identityError||identity?.user?.id!==user.id||!pay02yOwnerActive)return;
+  const group=document.createElement('optgroup');group.label='Single-payment product orders';
+  for(const job of data.jobs.slice(0,40)){
+   if(!validBookingId(job?.order_id||'')||!Object.prototype.hasOwnProperty.call(pay02yLabels,job.status))continue;
+   const key=pay02yPrefix+job.order_id;
+   if(pay02yJobs.has(key))continue;
+   const reference=typeof job.order_reference==='string'&&job.order_reference.trim()?job.order_reference:job.order_id;
+   group.append(new Option(String(reference)+' — '+pay02yLabels[job.status],key));
+   pay02yJobs.set(key,{order_id:job.order_id,status:job.status});
+  }
+  if(!pay02yJobs.size)return;
+  pay02yGroup=group;pickupShipments.append(group);
+  if(pickupStatus.textContent==='No courier shipments are available for confirmation yet.')pickupStatus.textContent='Select your courier shipment or paid product order.';
+ }catch(_){/* Existing shipments and confirmation path remain available. */}
+}
+async function pay02ySubmitReference(selection,reference){
+ const job=pay02yJobs.get(selection);
+ if(!pay02yOwnerActive||!job||!validBookingId(job.order_id)||!reference||reference.length>256||/[\u0000-\u001f\u007f-\u009f]/.test(reference)||!pickupHandover.checked){
+  pickupStatus.textContent='Select your paid product order, enter the courier company reference and confirm physical handover.';return;
+ }
+ if(pickupSubmit.disabled)return;
+ pickupSubmit.disabled=true;
+ pickupStatus.textContent='Recording your courier reference securely...';
+ try{
+  const {data:identity,error:identityError}=await supabase.auth.getUser();
+  if(!pay02yOwnerActive||identityError||identity?.user?.id!==user.id)throw Error('Session unavailable');
+  const {data,error}=await supabase.rpc('shopdrop_pay02x_submit_seller_reference',{p_order_id:job.order_id,p_reference:reference});
+  if(!pay02yOwnerActive)return;
+  if(error||data?.recorded!==true||data?.status!=='reference_recorded'||data?.funds_moved!==false||data?.release_authorized!==false){
+   if(!error&&data?.status==='reference_mismatch'){
+    pickupStatus.textContent='This reference does not match the booked courier. Check the reference on your collection receipt. No payment has been released.';return;
+   }
+   throw Error('Reference not confirmed');
+  }
+  if(pickupShipments.value===selection){
+   pickupStatus.textContent='Courier reference recorded. Independent courier confirmation and the payment-provider checks are still required. No payment has been released by this action.';
+   pickupPin.value='';pickupHandover.checked=false;
+  }
+  if(job.status==='awaiting_seller_reference'){
+   job.status='awaiting_independent_collection';
+   const option=Array.from(pay02yGroup?.children||[]).find(o=>o.value===selection);
+   if(option){const label=option.textContent.split(' — ')[0];option.textContent=label+' — '+pay02yLabels[job.status];}
+  }
+ }catch(_){
+  if(pay02yOwnerActive)pickupStatus.textContent='Courier reference could not be recorded. Check your order and reference, or contact Shop&Drop support.';
+ }finally{pickupSubmit.disabled=false;}
+}
+// Non-blocking; disabled rollout produces no new options or changes to legacy submissions.
+void pay02yLoadJobs();
+
 pickupForm.addEventListener('submit',async event=>{
  event.preventDefault();
 
  const shipmentId=pickupShipments.value;
  const courierReference=pickupPin.value.trim();
+
+ if(shipmentId.startsWith(pay02yPrefix)){
+  await pay02ySubmitReference(shipmentId,courierReference);
+  return;
+ }
 
  if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(shipmentId) ||
     !/^[A-Za-z0-9][A-Za-z0-9 ._:/#-]{2,126}[A-Za-z0-9]$/.test(courierReference) ||
