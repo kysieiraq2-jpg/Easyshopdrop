@@ -1,14 +1,161 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>My Banking Details | Shop&amp;Drop</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="form-action 'none'; object-src 'none'; base-uri 'self'"><title>My Banking Details | Shop&amp;Drop</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#dcece1;color:#17202a;font:16px/1.5 Arial,sans-serif;isolation:isolate}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-visual-account-06a.webp') center/cover no-repeat}header{background:rgba(4,53,43,.93);padding:14px;display:flex;gap:12px;flex-wrap:wrap}header a{color:white;font-weight:bold}main{max-width:760px;margin:auto;padding:16px}.panel{border:1px solid white;border-radius:12px;background:transparent;padding:12px;margin:12px 0}.inner,h1{background:rgba(234,248,235,.93);border-radius:9px;padding:14px}h1{font-size:26px}h2{font-size:20px;margin-top:0}button,.action{display:inline-block;background:#075a49;color:#fff;padding:12px 16px;border-radius:8px;border:1px solid #a1c8b5;text-decoration:none;font:inherit;font-weight:bold;cursor:pointer}button:disabled{opacity:.6;cursor:default}[hidden]{display:none!important}a:focus-visible,button:focus-visible{outline:3px solid #17202a;outline-offset:3px}.muted{color:#40564e}dt{font-weight:bold}dd{margin:0 0 10px;overflow-wrap:anywhere}
-</style></head><body><header><a href="./index.html">Shop&amp;Drop Home</a><a href="./my-purchases-sales-198j.html?v=199a">My Account</a></header><main><h1>My Banking Details</h1><section class="panel"><div class="inner"><h2>One account for all your earnings</h2><p>Use the same verified payout account for new, second-hand and handmade products, Other Services, and Transport Services &amp; Equipment Hire.</p><p>Registration and advertising remain free. Buyers who do not advertise do not need a payout account.</p></div></section><section class="panel"><div class="inner"><h2>Your payout account</h2><p id="status" role="status" aria-live="polite">Checking your account securely…</p><div id="signin" hidden><a class="action" href="./sign-in.html?next=my-banking-details-pay01a.html">Sign in</a> <a href="./register.html?next=my-banking-details-pay01a.html">Create account</a></div><dl id="details" hidden><dt>Payment provider</dt><dd>TradeSafe</dd><dt>Country and currency</dt><dd>South Africa · ZAR</dd><dt>Verification status</dt><dd id="state"></dd><dt id="lastLabel" hidden>Account ending in</dt><dd id="last" hidden></dd></dl><button id="refresh" type="button" hidden>Refresh account status</button></div></section><section class="panel"><div class="inner"><h2>Register or change banking details</h2><p>Secure banking registration is not yet available. The financial service provider connection must be activated first. No payment or bank verification is initiated from this page.</p><button type="button" disabled>Set Up Banking Details — not yet available</button><p class="muted">Never send your banking password, PIN, card security code or OTP to Shop&amp;Drop. Do not send account details by ordinary email or WhatsApp.</p></div></section></main>
+
+/* PAY-01D: scoped additions for the existing banking page. */
+#bankForm fieldset{border:0;margin:0;padding:0;min-width:0}#bankForm .bankFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#bankForm label{display:block;font-weight:bold}#bankForm label span{display:block;margin-bottom:4px}#bankForm input:not([type=checkbox]),#bankForm select{display:block;width:100%;min-height:44px;border:1px solid #769f8c;border-radius:8px;background:#fff;color:#17202a;padding:10px;font:inherit}#bankForm input:focus-visible,#bankForm select:focus-visible{outline:3px solid #075a49;outline-offset:2px}#bankForm .wide{grid-column:1/-1}#bankForm .consent{font-weight:normal;margin:14px 0}#bankForm .consent input{width:20px;height:20px;vertical-align:middle;margin-right:6px}#bankForm #businessFields{margin-top:12px}#bankForm .buttons{display:flex;gap:10px;flex-wrap:wrap}#setupMessage{overflow-wrap:anywhere}@media(max-width:550px){#bankForm .bankFields{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><header><a href="./index.html">Shop&amp;Drop Home</a><a href="./my-purchases-sales-198j.html?v=199a">My Account</a></header><main><h1>My Banking Details</h1><section class="panel"><div class="inner"><h2>One account for all your earnings</h2><p>Use the same verified payout account for new, second-hand and handmade products, Other Services, and Transport Services &amp; Equipment Hire.</p><p>Registration and advertising remain free. Buyers who do not advertise do not need a payout account.</p></div></section><section class="panel"><div class="inner"><h2>Your payout account</h2><p id="status" role="status" aria-live="polite">Checking your account securely…</p><div id="signin" hidden><a class="action" href="./sign-in.html?next=my-banking-details-pay01a.html">Sign in</a> <a href="./register.html?next=my-banking-details-pay01a.html">Create account</a></div><dl id="details" hidden><dt>Payment provider</dt><dd>TradeSafe</dd><dt>Country and currency</dt><dd>South Africa · ZAR</dd><dt>Verification status</dt><dd id="state"></dd><dt id="lastLabel" hidden>Account ending in</dt><dd id="last" hidden></dd></dl><button id="refresh" type="button" hidden>Refresh account status</button></div></section><section class="panel"><div class="inner"><h2>Register or change banking details</h2>
+<p id="setupMessage" role="status" aria-live="polite">Secure banking registration is not yet available. The financial service provider connection must be activated first.</p>
+<button id="setupButton" type="button" disabled>Set Up Banking Details — not yet available</button>
+<a id="reauth" class="action" href="./sign-in.html?next=my-banking-details-pay01a.html" hidden>Sign in again securely</a>
+<form id="bankForm" autocomplete="off" method="post" hidden>
+<fieldset id="bankFieldset" disabled>
+<p>Enter the details of the account where you receive your earnings. Your registered email address is used automatically. Only provide details you are legally authorised to register.</p>
+<div class="bankFields">
+<label class="wide"><span>Account holder type</span><select id="holderType" required><option value="individual">Individual / sole proprietor</option><option id="businessOption" value="organization" disabled>Business / organisation</option></select></label>
+<label><span>Legal first name</span><input id="givenName" maxlength="100" required autocomplete="off"></label>
+<label><span>Legal surname</span><input id="familyName" maxlength="100" required autocomplete="off"></label>
+<label class="wide"><span>South African mobile number (e.g. +27 followed by 9 digits)</span><input id="mobile" type="tel" inputmode="tel" maxlength="12" pattern="[+]27[0-9]{9}" placeholder="+27" autocomplete="off" required></label>
+<label><span>Identity document type</span><select id="idType" required></select></label>
+<label><span>Identity document country</span><select id="idCountry" required></select></label>
+<label class="wide"><span>Identity document number</span><input id="idNumber" type="password" maxlength="50" autocomplete="off" required></label>
+<label><span>Bank</span><select id="bank" required></select></label>
+<label><span>Bank account type</span><select id="accountType" required></select></label>
+<label><span>Bank account number</span><input id="accountNumber" type="password" inputmode="numeric" minlength="4" maxlength="24" pattern="[0-9]{4,24}" autocomplete="off" required></label>
+<label><span>Confirm bank account number</span><input id="accountConfirm" type="password" inputmode="numeric" minlength="4" maxlength="24" pattern="[0-9]{4,24}" autocomplete="off" required></label>
+</div>
+<div id="businessFields" class="bankFields" hidden>
+<label class="wide"><span>Legal organisation name</span><input id="orgName" maxlength="200" disabled></label>
+<label><span>Trading name (if applicable)</span><input id="orgTradeName" maxlength="200" disabled></label>
+<label><span>Organisation type</span><select id="organizationType" disabled></select></label>
+<label><span>Registration number (if applicable)</span><input id="orgRegistration" maxlength="100" disabled></label>
+<label><span>Tax number (if applicable)</span><input id="orgTax" maxlength="100" disabled></label>
+</div>
+<p>TradeSafe must verify your payout details before they can be used. Registering does not release any payment. Bank account changes will require separate secure verification.</p>
+<label class="consent"><input id="consent" type="checkbox" required> I confirm these details are accurate and that I am authorised to provide them to TradeSafe for payout account registration and verification. I have read the <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</label>
+<div class="buttons"><button id="submitBank" type="submit">Submit for Verification</button><button id="cancelBank" type="button">Cancel</button></div>
+</fieldset></form>
+<p class="muted">Never send your banking password, PIN, card security code or OTP to Shop&amp;Drop. Do not send account details by ordinary email or WhatsApp.</p></div></section></main>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 const supabase=createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id);let generation=0,owner=null;
+// PAY-01D — dedicated, fail-closed banking registration interface.
+const $=id=>document.getElementById(id);
+const endpoint='https://dtkdvvxpwonywtsgqmdx.supabase.co/functions/v1/shopdrop-tradesafe-onboarding';
+const publicKey='sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q';
+let generation=0,owner=null,setupAllowed=false,submitting=false,approved=null;
 const states={not_registered:'Not registered',verification_pending:'Verification pending',review_required:'Account verification needs attention',verified_record:'Verified record — live payouts not active'};
-function clear(message,signIn=false){generation++;owner=null;$('details').hidden=true;$('state').textContent='';$('last').textContent='';$('last').hidden=true;$('lastLabel').hidden=true;$('status').textContent=message;$('signin').hidden=!signIn;$('refresh').hidden=signIn;$('refresh').disabled=false;}
-async function load(){const ticket=++generation;$('details').hidden=true;$('last').hidden=true;$('lastLabel').hidden=true;$('state').textContent='';$('last').textContent='';$('refresh').disabled=true;$('status').textContent='Checking your account securely…';try{const a=await supabase.auth.getUser();if(ticket!==generation)return;if(a.error||!a.data?.user||a.data.user.is_anonymous){clear('Sign in to your registered Shop&Drop account.',true);return;}owner=a.data.user.id;$('signin').hidden=true;const r=await supabase.rpc('shopdrop_my_banking_status_pay01a');const b=await supabase.auth.getUser();if(ticket!==generation)return;if(b.error||b.data?.user?.id!==owner){clear('Please sign in again.',true);return;}const d=r.data;if(r.error||!d||!Object.hasOwn(states,d.account_state)||d.setup_available!==false||d.live_payout_available!==false)throw Error('Status unavailable');$('state').textContent=states[d.account_state];if(d.account_state==='verified_record'&&typeof d.account_last4==='string'&&/^\d{4}$/.test(d.account_last4)){$('last').textContent=d.account_last4;$('last').hidden=false;$('lastLabel').hidden=false;}$('details').hidden=false;$('status').textContent='Live banking setup and payments are not yet activated.';$('refresh').hidden=false;}catch{if(ticket===generation)clear('Unable to load your banking status. Please retry.');}finally{if(ticket===generation)$('refresh').disabled=false;}}
-$('refresh').addEventListener('click',load);supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner))clear('Please sign in again.',true);});window.addEventListener('pagehide',()=>clear('Account status cleared.'));window.addEventListener('pageshow',e=>{if(e.persisted)load();});await load();
+const messages={disabled:'Secure banking registration is not yet available. The financial service provider connection must be activated first.',unavailable:'Unable to check secure banking registration. Refresh your account status to try again.',recent_sign_in_required:'For your protection, sign in again before registering banking details.',verified_sign_in_required:'Verify your registered email address and sign in again before registering banking details.',not_registered:'Banking registration is not yet available.',submitting:'Your registration is being processed. Do not submit another registration. Refresh your account status.',reconciliation_required:'Your registration needs confirmation from the payment provider. Do not submit another registration.',verification_pending:'Your banking details have been submitted. Verification is pending. Refresh your account status.',verified:'Your registration is verified. Live payouts are not yet active.',existing_account_protected:'Your existing payout account is protected. Secure changes are not yet available.',invalid_registration_details:'The payment provider could not accept the registration details. Refresh your account status before trying again.',provider_unavailable:'The payment provider is not available. Refresh your account status before trying again.'};
+const keys=['idType','idCountry','bank','accountType','organizationType'];
+const orgIds=['orgName','orgTradeName','organizationType','orgRegistration','orgTax'];
+function wipeForm(){
+ $('bankForm').reset();$('bankForm').hidden=true;$('bankFieldset').disabled=true;for(const key of keys)$(key).value='';$('submitBank').disabled=false;$('cancelBank').disabled=false;
+ for(const id of ['givenName','familyName','mobile','idNumber','accountNumber','accountConfirm','orgName','orgTradeName','orgRegistration','orgTax'])$(id).value='';
+ $('accountConfirm').setCustomValidity('');$('businessFields').hidden=true;for(const id of orgIds)$(id).disabled=true;
+}
+function lockSetup(message=messages.disabled,reauth=false){
+ setupAllowed=false;approved=null;wipeForm();$('setupButton').disabled=true;$('setupButton').textContent='Set Up Banking Details — not yet available';$('reauth').hidden=!reauth;$('setupMessage').textContent=message;
+ for(const key of keys)$(key).replaceChildren();$('businessOption').disabled=true;
+}
+function clear(message,signIn=false){
+ generation++;owner=null;submitting=false;lockSetup(signIn?'Sign in to check whether secure banking registration is available.':messages.disabled);
+ $('details').hidden=true;$('state').textContent='';$('last').textContent='';$('last').hidden=true;$('lastLabel').hidden=true;$('status').textContent=message;$('signin').hidden=!signIn;$('refresh').hidden=signIn;$('refresh').disabled=false;
+}
+function validatedOptions(data){
+ if(!data||typeof data!=='object'||Array.isArray(data))return null;
+ const out={};
+ for(const k of keys){
+  const items=data[k];if(!Array.isArray(items)||items.length>300||(k!=='organizationType'&&!items.length))return null;
+  const seen=new Set();out[k]=[];
+  for(const item of items){if(!item||typeof item.value!=='string'||!/^[A-Za-z_][A-Za-z_0-9]{0,99}$/.test(item.value)||typeof item.label!=='string'||!item.label.trim()||item.label.length>160||seen.has(item.value))return null;seen.add(item.value);out[k].push({value:item.value,label:item.label});}
+ }
+ return out;
+}
+function setupReady(options){
+ approved=options;setupAllowed=true;
+ for(const k of keys){const sel=$(k);sel.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose an option';placeholder.disabled=true;placeholder.selected=true;sel.append(placeholder);for(const item of approved[k]){const option=document.createElement('option');option.value=item.value;option.textContent=item.label;sel.append(option);}}
+ $('businessOption').disabled=!approved.organizationType.length;$('setupButton').disabled=false;$('setupButton').textContent='Set Up Banking Details';$('reauth').hidden=true;$('setupMessage').textContent='Secure registration is available. Use one verified account for all three Shop&Drop divisions.';
+}
+async function sessionToken(expected){
+ const s=await supabase.auth.getSession();const token=s.data?.session?.access_token;
+ if(s.error||s.data?.session?.user?.id!==expected||typeof token!=='string'||!token)throw Error('session_changed');
+ const a=await supabase.auth.getUser(token);if(a.error||a.data?.user?.id!==expected||a.data?.user?.is_anonymous)throw Error('session_changed');return token;
+}
+async function request(action,token,body,timeout){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
+ try{const r=await fetch(endpoint+'?action='+action,{method:'POST',headers:{Authorization:'Bearer '+token,apikey:publicKey,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});const data=await r.json();if(!data||typeof data.status!=='string')throw Error('unavailable');return {ok:r.ok,data};}finally{clearTimeout(timer);}
+}
+async function load(){
+ if(submitting)return;
+ const ticket=++generation;lockSetup('Checking secure banking registration…');$('details').hidden=true;$('last').hidden=true;$('lastLabel').hidden=true;$('state').textContent='';$('last').textContent='';$('refresh').disabled=true;$('status').textContent='Checking your account securely…';
+ try{
+  const a=await supabase.auth.getUser();if(ticket!==generation)return;
+  if(a.error||!a.data?.user||a.data.user.is_anonymous){clear('Sign in to your registered Shop&Drop account.',true);return;}
+  owner=a.data.user.id;const expected=owner;$('signin').hidden=true;
+  const r=await supabase.rpc('shopdrop_my_banking_status_pay01a');const b=await supabase.auth.getUser();if(ticket!==generation)return;
+  if(b.error||b.data?.user?.id!==expected){clear('Please sign in again.',true);return;}
+  const d=r.data;if(r.error||!d||!Object.hasOwn(states,d.account_state)||d.setup_available!==false||d.live_payout_available!==false)throw Error('Status unavailable');
+  $('state').textContent=states[d.account_state];if(d.account_state==='verified_record'&&typeof d.account_last4==='string'&&/^\d{4}$/.test(d.account_last4)){$('last').textContent=d.account_last4;$('last').hidden=false;$('lastLabel').hidden=false;}
+  $('details').hidden=false;$('status').textContent='Live payouts are not yet activated.';$('refresh').hidden=false;
+  try{
+   const token=await sessionToken(expected);if(ticket!==generation)return;
+   const result=await request('status',token,{},15000);if(ticket!==generation)return;
+   const c=await supabase.auth.getUser();if(ticket!==generation)return;if(c.error||c.data?.user?.id!==expected){clear('Please sign in again.',true);return;}
+   const s=result.data;
+   if(s.status==='ready'&&result.ok&&s.setup_allowed===true&&d.account_state==='not_registered'){
+    const options=validatedOptions(s.options);if(!options)throw Error('invalid_options');setupReady(options);
+   }else{
+    lockSetup(Object.hasOwn(messages,s.status)?messages[s.status]:messages.unavailable,s.status==='recent_sign_in_required'||s.status==='verified_sign_in_required');
+    if(s.status==='submitting')$('state').textContent='Registration being processed';
+    if(s.status==='reconciliation_required')$('state').textContent='Registration requires confirmation';
+    if(s.status==='verification_pending'&&d.account_state==='not_registered')$('state').textContent=states.verification_pending;
+   }
+  }catch{if(ticket===generation)lockSetup(messages.unavailable);}
+ }catch{if(ticket===generation)clear('Unable to load your banking status. Please retry.');}
+ finally{if(ticket===generation)$('refresh').disabled=false;}
+}
+function showBusiness(){
+ const business=$('holderType').value==='organization'&&approved?.organizationType.length>0;
+ $('businessFields').hidden=!business;for(const id of orgIds){$(id).disabled=!business;if(!business)$(id).value='';}
+ $('orgName').required=business;$('organizationType').required=business;
+}
+$('setupButton').addEventListener('click',()=>{if(!setupAllowed||!owner||submitting||!approved)return;wipeForm();$('bankForm').hidden=false;$('bankFieldset').disabled=false;$('setupButton').disabled=true;showBusiness();$('holderType').focus();});
+$('holderType').addEventListener('change',showBusiness);
+$('accountConfirm').addEventListener('input',()=> $('accountConfirm').setCustomValidity(''));
+$('accountNumber').addEventListener('input',()=> $('accountConfirm').setCustomValidity(''));
+$('cancelBank').addEventListener('click',()=>{if(!submitting){wipeForm();$('setupButton').disabled=!setupAllowed;}});
+$('bankForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(submitting||!setupAllowed||!approved||!owner||$('bankForm').hidden)return;
+ $('accountConfirm').setCustomValidity($('accountNumber').value===$('accountConfirm').value?'':'The account numbers must match.');if(!$('bankForm').reportValidity())return;
+ const ticket=generation,expected=owner;submitting=true;$('setupButton').disabled=true;$('refresh').disabled=true;$('submitBank').disabled=true;$('cancelBank').disabled=true;$('bankFieldset').disabled=true;$('setupMessage').textContent='Checking your secure registration session…';
+ let body=null;
+ try{
+  const token=await sessionToken(expected);if(ticket!==generation)return;
+  const check=await request('status',token,{},15000);if(ticket!==generation)return;
+  if(!check.ok||check.data.status!=='ready'||check.data.setup_allowed!==true){lockSetup(Object.hasOwn(messages,check.data.status)?messages[check.data.status]:messages.unavailable,check.data.status==='recent_sign_in_required'||check.data.status==='verified_sign_in_required');return;}
+  const freshOptions=validatedOptions(check.data.options);if(!freshOptions)throw Error('invalid_options');
+  body={consent:$('consent').checked};
+  for(const key of ['givenName','familyName','mobile','idNumber','accountNumber'])body[key]=$(key).value.trim();
+  for(const key of ['idType','idCountry','bank','accountType']){const value=$(key).value;if(!freshOptions[key].some(item=>item.value===value))throw Error('invalid_options');body[key]=value;}
+  if($('holderType').value==='organization'){
+   const type=$('organizationType').value;if(!freshOptions.organizationType.some(item=>item.value===type))throw Error('invalid_options');body.organization={name:$('orgName').value.trim(),tradeName:$('orgTradeName').value.trim(),type,registrationNumber:$('orgRegistration').value.trim(),taxNumber:$('orgTax').value.trim()};
+  }
+  if(body.consent!==true)throw Error('consent_required');
+  // Remove all entered details from the page before sending. Never store them locally.
+  wipeForm();setupAllowed=false;approved=null;$('setupMessage').textContent='Submitting securely to the payment provider…';
+  const result=await request('register',token,body,45000);if(ticket!==generation)return;
+  const s=result.data.status;lockSetup(Object.hasOwn(messages,s)?messages[s]:messages.unavailable,s==='recent_sign_in_required'||s==='verified_sign_in_required');
+  if(s==='verification_pending')$('state').textContent=states.verification_pending;
+  else if(s==='submitting')$('state').textContent='Registration being processed';
+  else if(s==='reconciliation_required')$('state').textContent='Registration requires confirmation';
+  else if(s==='verified')$('state').textContent=states.verified_record;
+ }catch{if(ticket===generation)lockSetup('The registration could not be confirmed. Do not submit again until you refresh your account status.');}
+ finally{body=null;if(ticket===generation){submitting=false;$('refresh').disabled=false;$('submitBank').disabled=false;$('cancelBank').disabled=false;wipeForm();}}
+});
+$('refresh').addEventListener('click',load);
+supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner))clear('Please sign in again.',true);});
+window.addEventListener('pagehide',()=>clear('Account status cleared.'));
+window.addEventListener('pageshow',e=>{if(e.persisted)load();});
+await load();
 </script></body></html>
