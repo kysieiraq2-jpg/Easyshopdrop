@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const rules=Object.freeze({
+ 'my-banking-details-pay01a.html':{},
  'sell-item.html':{},
  'account.html':{},
  'checkout.html':{},
