@@ -4,7 +4,7 @@
  const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
  function ownerQuery(db,uid,role,offset){
   if(!uuid(uid)||!['buyer','seller'].includes(role)||!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid order request');
-  return db.from('orders').select('id,order_reference,order_status,payment_status,fulfilment_status,product_total,currency,created_at').eq(role==='buyer'?'buyer_id':'seller_id',uid).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+PAGE-1);
+  return db.from('orders').select('id,order_reference,order_status,payment_status,fulfilment_status,product_total,currency,created_at,checkout_payment_model').eq(role==='buyer'?'buyer_id':'seller_id',uid).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+PAGE-1);
  }
  function relatedQueries(db,uid,role,ids){
   if(!uuid(uid)||!['buyer','seller'].includes(role)||!ids.length||ids.length>PAGE||ids.some(id=>!uuid(id)))throw Error('Invalid order selection');
@@ -39,6 +39,8 @@
   if(!['cancelled','canceled','refunded','completed','delivered','disputed','expired','failed'].includes(String(o.order_status||'').toLowerCase())&&!['delivered','dispatched','shipped','in_transit','collected','picked_up'].includes(String(o.fulfilment_status||'').toLowerCase()))a.append(link('Request Cancellation','./cancellations.html?kind=product&reference='+encodeURIComponent(o.order_reference||o.id)));
   if(kind==='buyer'&&o.order_reference)a.append(link('Track My Order','./tracking.html?order='+encodeURIComponent(o.order_reference)));
   if(kind==='seller'){
+   // PAY-03E: The new tracking snapshot allows the assigned seller to track this order.
+   if(o.checkout_payment_model==='single_provider_payment')a.append(link('Track My Order','./tracking.html?order='+encodeURIComponent(o.order_reference||o.id)));
    if(shipments.error)a.append(el('p','Shipment details unavailable. Check the existing collection form.'));
    else {const rows=shipments.data.filter(r=>r.order_id===o.id);for(const r of rows)a.append(el('p','Shipment: '+(r.shipment_reference||'Reference unavailable')+' — '+label(r.shipment_status)));}
    if(o.payment_status==='paid'){a.append(el('p','After physical collection, choose the matching shipment in the existing courier reference form.'),link('Confirm Courier Collection','./account.html#seller-courier-pickup-panel'));}

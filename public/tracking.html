@@ -362,6 +362,17 @@ async function getSnapshot(reference){
   throw Error('Please sign in to track your order.');
  }
 
+ // PAY-03E: Use the owner-scoped, read-only single-payment tracking source.
+ // A null response means this order is not on the new tracking path.
+ const singleTracking=await client.rpc('shopdrop_pay03e_tracking_snapshot',{
+  p_order_reference:reference
+ });
+ if(singleTracking.error)throw Error('Tracking information is temporarily unavailable. Please refresh and retry.');
+ if(singleTracking.data!==null&&singleTracking.data!==undefined){
+  if(singleTracking.data.tracking_model!=='single_provider_payment')throw Error('Tracking information could not be verified.');
+  return singleTracking.data;
+ }
+
  const {data,error}=await client.rpc(
   'shopdrop_buyer_tracking_snapshot',
   {p_order_reference:reference}
@@ -677,6 +688,83 @@ function resetView(){
  tbody.append(tr);
 }
 
+// PAY-03E: Display verified booking/collection evidence without creating a
+// legacy shipment, declaring delivery, or implying that funds have been released.
+function renderSingleProviderTracking(data){
+ const details=data.single_provider_tracking;
+ if(!details||details.delivery_verified!==false||!['buyer','seller'].includes(data.viewer_role)){
+  throw Error('Tracking information could not be verified.');
+ }
+ const labels={
+  awaiting_payment_confirmation:'Awaiting payment confirmation',
+  preparing_courier_booking:'Preparing courier booking',
+  awaiting_courier_booking_confirmation:'Awaiting verified courier booking',
+  courier_booked:'Courier booking confirmed',
+  courier_collected:'Courier collection confirmed',
+  review_required:'Tracking requires reconciliation'
+ };
+ const label=labels[details.state]||'Tracking requires reconciliation';
+ const review=details.review_required===true||!Object.prototype.hasOwnProperty.call(labels,details.state)||details.state==='review_required';
+ const verifiedStage=[1,2,4,5].includes(details.last_verified_stage)?details.last_verified_stage:1;
+ renderSummary({...data,order_status:review?'Review required':data.order_status,
+  fulfilment_status:label,payment_status:data.payment_status==='review_required'?'Review required':data.payment_status});
+ const target=$('sellerSections');
+ target.replaceChildren();
+ const section=node('section',null,'seller');
+ const items=Array.isArray(data.items)?data.items:[];
+ section.append(node('h3',data.viewer_role==='seller'?'Your sold items':'Seller: '+sellerName(items[0]?.seller_alias)));
+ if(items.length){
+  section.append(node('h4','Order items'));
+  for(const item of items){
+   const div=node('div',null,'item');
+   appendLine(div,'Product',item.product_name);
+   appendLine(div,'Item reference',item.listing_reference);
+   appendLine(div,'Quantity',item.quantity);
+   section.append(div);
+  }
+ }
+ const parcel=node('div',null,'parcel');
+ appendLine(parcel,'Courier status',label);
+ if(details.courier_name)appendLine(parcel,'Courier',details.courier_name);
+ if(details.tracking_number)appendLine(parcel,'Courier tracking number',details.tracking_number);
+ if(details.booked_at)appendLine(parcel,'Booking confirmed',dateText(details.booked_at));
+ if(details.collected_at)appendLine(parcel,'Collection confirmed',dateText(details.collected_at));
+ if(!details.tracking_number)parcel.append(node('p','The tracking number will appear after courier booking is verified.','muted'));
+ parcel.append(node('div',review?'Reconciliation required. Only verified historical courier records are displayed.':'Delivery has not yet been verified.','status '+(review?'warning':'')));
+ section.append(parcel);
+ target.append(section);
+ show('sellerPanel',true);
+
+ const journey=$('journeySteps');
+ journey.replaceChildren();
+ const confirmed=new Set([1]);
+ if(verifiedStage>=2)confirmed.add(2);
+ if(verifiedStage>=4)confirmed.add(4);
+ if(verifiedStage>=5)confirmed.add(5);
+ stages.forEach((name,index)=>{
+  const number=index+1;
+  const done=confirmed.has(number);
+  journey.append(node('div',number+'. '+name+(done?' — recorded':' — not yet verified'),'step '+(done?'done':'upcoming')));
+ });
+ $('journeyNotice').textContent='Only independently recorded payment, booking and collection stages are shown as verified. Later delivery stages require separate evidence.';
+
+ const tbody=$('v263TrackingEvents');
+ tbody.replaceChildren();
+ const events=Array.isArray(data.tracking_events)?data.tracking_events.filter(e=>[4,5].includes(e.stage_number)&&e.stage_number<=verifiedStage):[];
+ events.sort((a,b)=>new Date(b.event_time||0)-new Date(a.event_time||0));
+ if(!events.length){
+  const tr=node('tr');const td=node('td','No verified courier events recorded yet.');td.colSpan=5;tr.append(td);tbody.append(tr);
+ }else for(const event of events){
+  const tr=node('tr');
+  for(const value of [dateText(event.event_time),event.stage_number===4?'Courier booking confirmed':'Courier collection confirmed','Not supplied','Verified courier record',valueText(details.tracking_number)])tr.append(node('td',value));
+  tbody.append(tr);
+ }
+ // Retain existing authorised order links; no synthetic shipment or POD ID.
+ renderDelivery(data);
+ $('deliverySummary').textContent='Delivery and Proof of Delivery have not yet been verified. Booking or collection alone does not confirm delivery or payment release.';
+ return review;
+}
+
 async function trackOrder(){
  const reference=input.value.trim();
 
@@ -695,6 +783,13 @@ async function trackOrder(){
   const data=await getSnapshot(reference);
 
   if(request!==requestNumber)return;
+
+  // PAY-03E: Keep the original tracking renderer for every legacy order.
+  if(data.tracking_model==='single_provider_payment'){
+   const review=renderSingleProviderTracking(data);
+   message.textContent=review?'Tracking loaded. Reconciliation is required.':'Verified tracking loaded. Refresh to check for new courier records.';
+   return;
+  }
 
   renderSummary(data);
   renderSellers(data);
