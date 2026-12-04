@@ -60,6 +60,11 @@
       const d=await rpc(db,'shopdrop_prepare_service_checkout_193e',{p_booking_id:booking});
       if(d?.ok!==true||d.booking_id!==booking||!uuid(d.checkout_reference)||d.currency!=='ZAR'||cents(d.provider_amount)!==fresh.provider||cents(d.commission_amount)!==fresh.fee||cents(d.customer_total)!==fresh.total||d.checkout_status!=='pending'||d.payment_provider_status!=='not_activated'||d.payment_url!==null||d.payment_collected!==false)throw safe('The checkout response could not be verified. Do not pay.');
       prepared=true;message('Checkout prepared successfully. No money has been collected. The financial service provider is not yet activated.');status.append(el('p','Checkout reference: '+d.checkout_reference));
+      // PAY-04T: add draft-only preparation after existing checkout succeeds.
+      const draftSource=current,draftHost=el('div');summary.append(draftHost);
+      const draftExpected={kind:'service',reference_id:booking,payee_minor:fresh.provider,commission_minor:fresh.fee,courier_minor:0,total_minor:fresh.total};
+      const draftCurrent=()=>current===draftSource&&prepared===true&&summary.hidden===false;
+      import('./shopdrop-single-draft-pay04t.js?v=04t').then(m=>{if(draftCurrent())m.mountDraft(draftHost,draftExpected,body=>m.previewFromClient(db,body),body=>m.draftFromClient(db,body),draftCurrent);}).catch(()=>{});
     }catch(e){fail(e);}finally{busy=false;controls();}
   }
   prepare.addEventListener('click',submit);reload.addEventListener('click',load);load();
