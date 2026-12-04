@@ -33,6 +33,13 @@
     totals.replaceChildren(dl);
     if(q)totals.append(el('p','Courier quotation reference: '+q.quote_reference));
     totals.append(el('p','One payment to the financial service provider. No separate courier payment.'));
+    // PAY-04R: independently verify the same total only after a valid quotation.
+    if(q&&validQuote(q,c)&&c.live_payment_activated===false){
+      const note=el('p','Checking single-payment amount…');note.className='muted';totals.append(note);
+      const expected={kind:'product',reference_id:c.order_id,payee_minor:cents(c.amounts.product),commission_minor:cents(c.amounts.shopdrop_commission),courier_minor:cents(c.amounts.courier),total_minor:cents(c.amounts.total),quote_reference:q.quote_reference,quote_expires_at:q.expires_at};
+      const unchanged=()=>ctx===c&&current()&&pending()===c.order_id&&validQuote(q,c);
+      import('./shopdrop-single-checkout-pay04r.js?v=04r').then(m=>m.verify(note,expected,body=>window.ShopDropSupabaseAdapter.authenticatedFunctions.singleCheckoutPreview(body),unchanged)).catch(()=>{if(note.isConnected&&unchanged())note.textContent='Additional single-payment verification unavailable. Payments are not active.';});
+    }
     status.textContent=q?'Quotation confirmed. Review the total. Live payment is not active yet.':c.selection_locked?'The previous quotation is no longer valid. Start a new checkout before paying.':c.quotation_enabled?'Select Get courier quotation to request the price.':'Courier quotations will become available when the appointed company is connected.';
     clearTimeout(expiryTimer);
     if(q)expiryTimer=setTimeout(()=>{clear('Quotation expired. Refresh checkout before requesting another quotation.');},Math.max(0,Math.min(2147483647,Date.parse(q.expires_at)-Date.now())));
