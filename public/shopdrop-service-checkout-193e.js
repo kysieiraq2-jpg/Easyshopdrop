@@ -45,6 +45,11 @@
     summary.replaceChildren(el('h2',s.row.title||'Service booking'),el('p','Confirmed appointment: '+s.row.confirmed_date+' at '+String(s.row.confirmed_time).slice(0,5)+' SAST'),el('p','Service area: '+[s.row.town,s.row.province].filter(Boolean).join(', ')),dl,el('p','No courier charges. Card and EFT payments will become available after the financial service provider is activated.'));
     window.ShopDropReferences199dc?.lines(summary,s.row);
     summary.hidden=false;
+    // PAY-04R: supplemental single-payment verification using the existing signed-in client.
+    const note=el('p','Checking single-payment amount…');note.className='muted';summary.append(note);
+    const expected={kind:'service',reference_id:booking,payee_minor:s.provider,commission_minor:s.fee,courier_minor:0,total_minor:s.total};
+    const unchanged=()=>current===s&&summary.hidden===false;
+    import('./shopdrop-single-checkout-pay04r.js?v=04r').then(m=>m.verify(note,expected,async body=>m.fromClient(await clientPromise,body),unchanged)).catch(()=>{if(note.isConnected&&unchanged())note.textContent='Additional single-payment verification unavailable. Payments are not active.';});
   }
   function controls(){reload.disabled=busy;prepare.disabled=busy||!current||prepared;prepare.hidden=!current;}
   async function load(){if(busy)return;busy=true;current=null;prepared=false;summary.hidden=true;summary.replaceChildren();controls();message('Checking your confirmed appointment…');try{if(!uuid(booking))throw safe('Choose a booking in My Service Appointments.');const db=await session();if(!window.ShopDropPaidConfirmation199db?.check)throw safe('Secure payment confirmation is unavailable. Refresh checkout.');if(await window.ShopDropPaidConfirmation199db.check(db,'service',booking,status,reload))return;current=await verify(db);draw(current);message('Review the total. You may prepare payment, but no money will be collected.');}catch(e){current=null;fail(e);}finally{busy=false;controls();}}

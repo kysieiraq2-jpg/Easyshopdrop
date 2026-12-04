@@ -57,6 +57,11 @@
     summary.replaceChildren(el('h2',s.row.title||'Transport booking'),el('p','Confirmed appointment: '+date(s.row.confirmed_at)),el('p','Quantity: '+s.row.quantity),dl,el('p','No courier charges. Payment provider activation is pending. Card and EFT payments are not yet available.'));
     window.ShopDropReferences199dc?.lines(summary,s.row);
     summary.hidden=false;
+    // PAY-04R: supplemental single-payment verification using the existing signed-in client.
+    const note=el('p','Checking single-payment amount…');note.className='muted';summary.append(note);
+    const expected={kind:'dispatch',reference_id:booking,payee_minor:s.provider,commission_minor:s.fee,courier_minor:0,total_minor:s.total};
+    const unchanged=()=>current===s&&summary.hidden===false;
+    import('./shopdrop-single-checkout-pay04r.js?v=04r').then(m=>m.verify(note,expected,async body=>m.fromClient(await clientPromise,body),unchanged)).catch(()=>{if(note.isConnected&&unchanged())note.textContent='Additional single-payment verification unavailable. Payments are not active.';});
   }
   function controls(){reload.disabled=busy;prepare.disabled=busy||!current||prepared;prepare.hidden=!current;}
   async function load(){
