@@ -52,6 +52,8 @@
     createCheckoutOrder: (token, body) => invoke('create-checkout-order', token, body),
     // PAY-04R: read-only shared single-payment preview.
     singleCheckoutPreview: (token, body) => invoke('shopdrop-single-checkout-preview', token, body),
+    // PAY-04T: preparation-only endpoint; does not submit to the provider.
+    singleCheckoutDraft: (token, body) => invoke('shopdrop-single-checkout-draft', token, body),
     cancellations: (token, body) => invoke('cancellations', token, body),
     courierQuotes: (token, body) => invoke('courier-quotes', token, body),
     createListingReference: (token, body) => invoke('create-listing-reference', token, body),

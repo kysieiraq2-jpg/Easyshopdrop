@@ -39,6 +39,9 @@
       const expected={kind:'product',reference_id:c.order_id,payee_minor:cents(c.amounts.product),commission_minor:cents(c.amounts.shopdrop_commission),courier_minor:cents(c.amounts.courier),total_minor:cents(c.amounts.total),quote_reference:q.quote_reference,quote_expires_at:q.expires_at};
       const unchanged=()=>ctx===c&&current()&&pending()===c.order_id&&validQuote(q,c);
       import('./shopdrop-single-checkout-pay04r.js?v=04r').then(m=>m.verify(note,expected,body=>window.ShopDropSupabaseAdapter.authenticatedFunctions.singleCheckoutPreview(body),unchanged)).catch(()=>{if(note.isConnected&&unchanged())note.textContent='Additional single-payment verification unavailable. Payments are not active.';});
+      // PAY-04T: draft preparation is separate from the existing live payment control.
+      const draftHost=el('div');totals.append(draftHost);
+      import('./shopdrop-single-draft-pay04t.js?v=04t').then(m=>{if(note.isConnected&&unchanged())m.mountDraft(draftHost,expected,body=>window.ShopDropSupabaseAdapter.authenticatedFunctions.singleCheckoutPreview(body),body=>window.ShopDropSupabaseAdapter.authenticatedFunctions.singleCheckoutDraft(body),unchanged,$('phase6PaymentMethod'));}).catch(()=>{});
     }
     status.textContent=q?'Quotation confirmed. Review the total. Live payment is not active yet.':c.selection_locked?'The previous quotation is no longer valid. Start a new checkout before paying.':c.quotation_enabled?'Select Get courier quotation to request the price.':'Courier quotations will become available when the appointed company is connected.';
     clearTimeout(expiryTimer);
