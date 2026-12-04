@@ -762,6 +762,40 @@ function renderSingleProviderTracking(data){
  // Retain existing authorised order links; no synthetic shipment or POD ID.
  renderDelivery(data);
  $('deliverySummary').textContent='Delivery and Proof of Delivery have not yet been verified. Booking or collection alone does not confirm delivery or payment release.';
+ // PAY-04I: read-only courier outcome display; retain the existing tracking stages,
+ // Proof of Delivery safeguards, authorised order links and legacy order renderer.
+ if(details.courier_outcome!==undefined&&details.courier_outcome!==null){
+  const outcome=details.courier_outcome;
+  const outcomeLabels={
+   not_reported:'No terminal courier report recorded yet',
+   delivery_reported:'Courier reported delivery — verification pending',
+   non_delivery_reported:'Courier reported non-delivery — reconciliation required',
+   conflicting_reports:'Conflicting courier reports — reconciliation required',
+   review_required:'Courier outcome requires reconciliation'
+  };
+  const valid=typeof outcome==='object'&&outcome.delivery_verified===false&&
+   Object.prototype.hasOwnProperty.call(outcomeLabels,outcome.status);
+  const status=valid?outcome.status:'review_required';
+  const outcomeReview=!valid||['non_delivery_reported','conflicting_reports','review_required'].includes(status);
+  if(status!=='not_reported'){
+   const report=node('div',null,'status '+(outcomeReview?'warning':''));
+   appendLine(report,'Courier outcome',outcomeLabels[status]);
+   const reportedAt=valid&&typeof outcome.reported_at==='string'&&
+    !Number.isNaN(new Date(outcome.reported_at).getTime())?outcome.reported_at:null;
+   if(reportedAt)appendLine(report,'Reported at',dateText(reportedAt));
+   report.append(node('p','This is a courier report, not verified Proof of Delivery or confirmation of a payout or refund.','muted'));
+   parcel.append(report);
+   const tr=node('tr');
+   for(const value of [dateText(reportedAt),outcomeLabels[status],'Not supplied','Recorded courier outcome',valueText(details.tracking_number)])tr.append(node('td',value));
+   if(!events.length)tbody.replaceChildren();
+   tbody.prepend(tr);
+   $('deliverySummary').append(node('p',outcomeLabels[status]+'. A courier report alone does not confirm delivery, payment release or a refund.','muted'));
+  }
+  if(outcomeReview){
+   renderSummary({...data,order_status:'Review required',fulfilment_status:'Tracking requires reconciliation',payment_status:data.payment_status==='review_required'?'Review required':data.payment_status});
+   return true;
+  }
+ }
  return review;
 }
 
