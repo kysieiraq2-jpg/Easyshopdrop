@@ -666,9 +666,123 @@ function initServicePhotos(){
   });
 }
 
+  // ACTIVATION-AUDIT-09B: publication is the final authenticated step.
+  // Keep only the completed draft's reference and counts for an explicit retry.
+  // The existing gallery uploader and additional-rate writer remain authoritative.
+  const servicePublicationUUID09b=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+  const servicePublicationMemory09b=new Map();
+  let serviceSubmissionBusy09b=false;
+  const publicationKey09b=owner=>'shopdrop-service-publication-09b:'+owner;
+
+  function validServicePublication09b(record){
+    return !!record && typeof record.service_id==='string' &&
+      servicePublicationUUID09b.test(record.service_id) &&
+      Number.isInteger(record.photo_count) && record.photo_count>=1 && record.photo_count<=6 &&
+      Number.isInteger(record.rate_count) && record.rate_count>=0 && record.rate_count<=30;
+  }
+
+  function savedServicePublication09b(owner){
+    const memory=servicePublicationMemory09b.get(owner);
+    if(validServicePublication09b(memory))return memory;
+    try{
+      const raw=JSON.parse(sessionStorage.getItem(publicationKey09b(owner))||'null');
+      if(validServicePublication09b(raw)){
+        const record={service_id:raw.service_id.toLowerCase(),photo_count:raw.photo_count,rate_count:raw.rate_count};
+        servicePublicationMemory09b.set(owner,record);
+        return record;
+      }
+    }catch(_){}
+    return null;
+  }
+
+  function rememberServicePublication09b(owner,record){
+    if(!validServicePublication09b(record))throw Error('Saved service reference could not be verified.');
+    const body={service_id:record.service_id.toLowerCase(),photo_count:record.photo_count,rate_count:record.rate_count};
+    const remembered={...body,samePage:true};
+    servicePublicationMemory09b.set(owner,remembered);
+    try{sessionStorage.setItem(publicationKey09b(owner),JSON.stringify(body));}catch(_){}
+    return remembered;
+  }
+
+  function clearServicePublication09b(owner,record){
+    if(savedServicePublication09b(owner)?.service_id!==record.service_id)return;
+    servicePublicationMemory09b.delete(owner);
+    try{sessionStorage.removeItem(publicationKey09b(owner));}catch(_){}
+  }
+
+  async function publishSavedService09b(sb,record){
+    if(!validServicePublication09b(record))throw Error('Saved service reference could not be verified.');
+    const {data,error}=await sb.functions.invoke('shopdrop-service-publication-09b',{
+      body:{service_id:record.service_id,photo_count:record.photo_count,rate_count:record.rate_count}
+    });
+    if(error || data?.ok!==true || data.published!==true ||
+       data.service_id!==record.service_id || data.listing_status!=='approved' ||
+       typeof data.already_published!=='boolean' || data.payment_enabled!==false || data.funds_moved!==false){
+      throw Error('Publication has not been confirmed.');
+    }
+  }
+
+  function resetServiceForm09b(){
+    el('sn').value='';
+    el('sp').value='';
+    serviceGalleryPhotos.length=0;
+    serviceCameraPhotos.length=0;
+    servicePhotoCount();
+    serviceFeePreviewLive();
+  }
+
+  function showSavedService09b(status,owner,record){
+    status.textContent='Your service details, photographs and rates are saved. Reference: '+record.service_id+
+      '. Publication has not been confirmed. Retry this saved advertisement without creating a duplicate. No payment is taken.';
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Retry publication';
+    const keep=document.createElement('button');
+    keep.type='button';
+    keep.textContent='Keep saved advertisement and start another';
+    retry.addEventListener('click',async()=>{
+      if(serviceSubmissionBusy09b)return;
+      serviceSubmissionBusy09b=true;
+      retry.disabled=true;
+      keep.disabled=true;
+      const submit=document.querySelector('button[onclick="addService()"]');
+      if(submit)submit.disabled=true;
+      try{
+        const sb=await client();
+        const {data:{user},error}=await sb.auth.getUser();
+        if(error||!user||user.is_anonymous===true||user.id!==owner ||
+           savedServicePublication09b(owner)?.service_id!==record.service_id){
+          throw Error('Sign in to the original advertiser account to retry.');
+        }
+        await publishSavedService09b(sb,record);
+        clearServicePublication09b(owner,record);
+        status.textContent='Your service advertisement is posted! Reference: '+record.service_id+
+          '. No listing fee or bank approval is required to advertise.';
+        if(record.samePage)resetServiceForm09b();
+      }catch(e){
+        showSavedService09b(status,owner,record);
+        const note=document.createElement('p');
+        note.textContent=e?.message||'Publication could not be confirmed.';
+        status.append(note);
+      }finally{
+        serviceSubmissionBusy09b=false;
+        if(submit)submit.disabled=false;
+      }
+    });
+    keep.addEventListener('click',()=>{
+      if(serviceSubmissionBusy09b)return;
+      clearServicePublication09b(owner,record);
+      status.textContent='Saved advertisement reference: '+record.service_id+
+        '. The saved advertisement has not been deleted. Complete the form to submit another advertisement.';
+      if(record.samePage)resetServiceForm09b();
+    });
+    status.append(retry,keep);
+  }
+
   async function submitService(){
     const status=el('serviceStatus');
-    if(!status)return;
+    if(!status||serviceSubmissionBusy09b)return;
+    serviceSubmissionBusy09b=true;
 
     status.hidden=false;
 
@@ -686,10 +800,16 @@ function initServicePhotos(){
         error:authError
       }=await sb.auth.getUser();
 
-      if(authError||!user){
+      if(authError||!user||user.is_anonymous===true){
         throw Error(
           'Sign in before advertising a service.'
         );
+      }
+
+      const saved09b=savedServicePublication09b(user.id);
+      if(saved09b){
+        showSavedService09b(status,user.id,saved09b);
+        return;
       }
 
       const title=value('sn');
@@ -817,8 +937,8 @@ function initServicePhotos(){
       window.ShopDropSharedServiceRates
         ?.collect('shopdropExtraServiceRates');
 
-    if(!Array.isArray(extraRates)){
-      throw Error('Additional rate form unavailable.');
+    if(!Array.isArray(extraRates)||extraRates.length>30){
+      throw Error('Additional rate form unavailable or too many rates.');
     }
 
       const servicePhotos=serviceSelectedPhotos();
@@ -853,7 +973,8 @@ function initServicePhotos(){
         service_photo_url:photoUrl||null,
         available_from:from,
         available_until:until,
-        listing_status:'pending'
+        listing_status:'pending',
+        publication_after_upload:true
       };
 
       status.textContent=
@@ -864,10 +985,10 @@ function initServicePhotos(){
         .select('id,listing_status')
         .single();
 
-      if(error){
+      if(error||!data||!servicePublicationUUID09b.test(String(data.id||''))||data.listing_status!=='pending'){
         throw Error(
-          'Service could not be saved: '+
-          error.message
+          'Service could not be saved as a pending advertisement: '+
+          (error?.message||'Saved reference could not be verified.')
         );
       }
 
@@ -885,12 +1006,15 @@ function initServicePhotos(){
     }
 
     try{
-      await uploader.uploadGallery({
+      const gallery=await uploader.uploadGallery({
         client:sb,
         kind:'service',
         advertisementId:data.id,
         files:servicePhotos
       });
+      if(gallery?.advertisementId!==data.id||gallery.kind!=='service'||gallery.savedCount!==servicePhotos.length){
+        throw Error('Photograph upload could not be confirmed.');
+      }
     }catch(photoError){
       throw Error(
         'Service saved. Reference: '+data.id+
@@ -904,9 +1028,10 @@ function initServicePhotos(){
         'Saving additional service rates...';
 
       try{
-        await window.ShopDropSharedServiceRates.save(
+        const savedRates=await window.ShopDropSharedServiceRates.save(
           sb,'service',data.id,extraRates
         );
+        if(savedRates!==extraRates.length)throw Error('Additional rate upload could not be confirmed.');
       }catch(rateError){
         throw Error(
           'Service and photographs saved. Reference: '+
@@ -917,27 +1042,28 @@ function initServicePhotos(){
       }
     }
 
-    status.textContent=
-      'Service saved. Reference: '+
-        data.id+
-        '. Status: '+data.listing_status+
-        '. Eligible verified providers are published automatically. '+
-        'Your public location is '+
-        baseTown+', '+baseProvince+'.';
-
-      el('sn').value='';
-      el('sp').value='';
-      serviceGalleryPhotos.length=0;
-      serviceCameraPhotos.length=0;
-      servicePhotoCount();
-
-      serviceFeePreviewLive();
+    const completed09b=rememberServicePublication09b(user.id,{
+      service_id:data.id,photo_count:servicePhotos.length,rate_count:extraRates.length
+    });
+    status.textContent='Publishing your completed service advertisement…';
+    try{
+      await publishSavedService09b(sb,completed09b);
+    }catch(_){
+      showSavedService09b(status,user.id,completed09b);
+      return;
+    }
+    clearServicePublication09b(user.id,completed09b);
+    status.textContent='Your service advertisement is posted! Reference: '+data.id+
+      '. No listing fee or bank approval is required to advertise. Your public location is '+
+      baseTown+', '+baseProvince+'.';
+    resetServiceForm09b();
 
     }catch(e){
       status.textContent=
         e?.message||
         'Unable to submit service.';
     }finally{
+      serviceSubmissionBusy09b=false;
       if(button)button.disabled=false;
     }
   }
