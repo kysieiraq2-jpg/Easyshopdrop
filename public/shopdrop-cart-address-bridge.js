@@ -18,9 +18,32 @@
   };
   let clientPromise;
   let cart = [];
+  // MIN250-B1: South African physical-product minimum; server remains authoritative.
+  // Keep this display threshold aligned with the approved database policy (25000 cents).
+  const MIN250_PRODUCT_CENTS = 25000;
+  let min250MissingCents = 0;
+  const min250Money = cents => new Intl.NumberFormat('en-ZA', {style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);
+  function min250BlocksNewOrder(){ return !pendingOrderId && min250MissingCents > 0; }
+  function min250Message(){ return 'Please add another '+min250Money(min250MissingCents)+' in products from the same seller to reach the minimum purchase value of '+min250Money(MIN250_PRODUCT_CENTS)+'.'; }
+  function min250Notice(applicable, verified, subtotalCents){
+    min250MissingCents = applicable && verified ? Math.max(0,MIN250_PRODUCT_CENTS-subtotalCents) : 0;
+    let notice=$('shopdropMin250BuyerNotice');
+    if(!notice){
+      notice=document.createElement('aside'); notice.id='shopdropMin250BuyerNotice';
+      notice.setAttribute('role','status'); notice.setAttribute('aria-live','polite');
+      notice.style.cssText='background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0;line-height:1.5;white-space:pre-line';
+      $('total').insertAdjacentElement('afterend',notice);
+    }
+    notice.hidden=!applicable;
+    if(!applicable){notice.textContent='';return;}
+    let summary='IMPORTANT — MINIMUM PURCHASE VALUE: R250 PER SELLER\nTo keep buying, selling and delivery costs as low as possible, buy products worth at least R250 from the same seller. You may combine different products or quantities. Delivery charges and Shop&Drop commission do not count toward the minimum. The courier collects from one seller at a time.';
+    if(verified&&!pendingOrderId){summary+='\n\n'+(min250MissingCents>0?min250Message():'Minimum purchase value reached. Existing delivery and payment requirements still apply.');}
+    notice.textContent=summary;
+  }
   let checkoutOwner200b=null,checkoutEpoch200b=0,checkoutLocked200b=false,checkoutReady200b=false,loadSequence200b=0;
   function clearCheckoutDisplay200b(){
     checkoutReady200b=false;cart=[];
+    min250Notice(false,false,0);
     $('items').replaceChildren();$('items').textContent='Shopping bag not available. Refresh or sign in again.';
     $('addresses').replaceChildren();$('selectedAddressSummary').textContent='';
     $('savedAddressArea').hidden=true;$('savedAddressPicker').hidden=true;$('newAddressFields').hidden=true;
@@ -69,6 +92,7 @@
   async function load(preferredAddressId = '') {
     if(checkoutLocked200b)return false;
     const seq=++loadSequence200b;checkoutReady200b=false;$('previewOrderButton').disabled=true;
+    min250Notice(false,false,0);
     try {
       const {db,uid,epoch} = await current();
       const [c,a] = await Promise.all([
@@ -85,7 +109,7 @@
       let productMap = new Map();
       if (productIds.length) {
         const {data: products, error: productError} = await db.from('products')
-          .select('id,title,price,currency,quantity,listing_status,listing_reference')
+          .select('id,title,price,currency,quantity,listing_status,listing_reference,country_code')
           .in('id', productIds);
         if (productError) throw productError;
         productMap = new Map((products || []).map(product => [product.id, product]));
@@ -109,12 +133,14 @@
       cart=nextCart;checkoutReady200b=true;
       let subtotal = 0;
       let subtotalCurrency = null;
+      let min250HasZA = false;
       let totalsAvailable = cart.length > 0;
       const list = $('items'); list.replaceChildren();
       if (!cart.length) list.textContent = 'Your shopping bag is empty.';
       for (const item of cart) {
         const div=document.createElement('div'); div.className='item';
         const product = productMap.get(item.product_id);
+        if(product?.country_code==='ZA')min250HasZA=true;
         const available = product && product.listing_status === 'active' &&
           Number(product.quantity) >= Number(item.quantity);
         const currency = String(product?.currency || '');
@@ -165,6 +191,10 @@
       $('total').textContent = totalsAvailable
         ? 'Indicative product subtotal: ' + new Intl.NumberFormat(undefined,{style:'currency',currency:subtotalCurrency}).format(subtotal)
         : 'Product subtotal unavailable; check item availability and currency.';
+      // Existing bag subtotal excludes courier and commission. Do not apply the rule internationally.
+      const min250SubtotalCents=Math.round(subtotal*100);
+      min250Notice(cart.length===0||(min250HasZA&&subtotalCurrency==='ZAR'),
+        totalsAvailable&&Number.isSafeInteger(min250SubtotalCents)&&min250SubtotalCents>=0,min250SubtotalCents);
       $('quote').textContent='Delivery fee and final payable total: not yet quoted.';
       const saved=a.data||[];
       const select=$('addresses');
@@ -183,10 +213,10 @@
         :'';
       $('newAddressFields').hidden=Boolean(chosen);
       $('cancelAddAddress').hidden=true;
-      $('previewOrderButton').disabled=!chosen||!cart.length||Boolean(pendingOrderId);
+      $('previewOrderButton').disabled=!chosen||!cart.length||Boolean(pendingOrderId)||min250BlocksNewOrder();
       if(pendingOrderId&&!isCurrentCheckout())window.ShopDropSingleCourier199da?.clear('Checkout changed. Prepare a new order before obtaining a quotation.');
       $('addressStatus').textContent=chosen?'Your delivery address is selected.':'Complete the address fields above, then tap Save delivery address.';
-      say('One seller per checkout. You may purchase multiple items from this seller. Payment is not yet enabled.');
+      say(min250BlocksNewOrder()?min250Message():'One seller per checkout. You may purchase multiple items from this seller. Payment is not yet enabled.');
       return true;
     } catch(e) {
       if(!checkoutLocked200b&&seq===loadSequence200b){clearCheckoutDisplay200b();say('Cannot load cart/addresses: '+e.message,e);}
@@ -260,6 +290,7 @@
       const {epoch}=await current();assertCheckout200b(epoch);
       if(!checkoutReady200b)throw Error('Refresh checkout before continuing.');
       if (!cart.length) throw Error('Add a product to your shopping bag first.');
+      if (min250BlocksNewOrder()) throw Error(min250Message());
       if (!$('addresses').value) throw Error('Select a delivery address first.');
       if (!window.ShopDropCheckoutConnector?.createOrder) throw Error('Secure order connector is unavailable.');
       if (pendingOrderId) {
@@ -326,8 +357,8 @@
       assertCheckout200b(epoch);
       say(reference ? 'Secure order created: '+reference+'. Select the appointed courier to obtain a quotation. No payment has been made.' : 'Secure order request accepted. No payment taken. Check your order status before trying again.');
       // Keep the stable request ID until checkout/payment is safely completed.
-    } catch(e) {if(checkoutLocked200b)return;const msg=String(e?.message||'');say(msg.includes('one_seller_per_checkout')?'Only one seller is permitted per checkout. Please purchase from each seller separately.':'Order creation failed: '+(msg||'Please try again.'),e);}
-    finally {creatingOrder=false;$('refreshCheckout200c').disabled=false;if(button)button.disabled=checkoutLocked200b||!checkoutReady200b||!cart.length||(pendingOrderId?!window.ShopDropSingleCourier199da?.canPay():!$('addresses').value);}
+    } catch(e) {if(checkoutLocked200b)return;const msg=String(e?.message||'');say(min250BlocksNewOrder()?min250Message():msg.includes('one_seller_per_checkout')?'Only one seller is permitted per checkout. Please purchase from each seller separately.':'Order creation failed: '+(msg||'Please try again.'),e);}
+    finally {creatingOrder=false;$('refreshCheckout200c').disabled=false;if(button)button.disabled=checkoutLocked200b||!checkoutReady200b||!cart.length||min250BlocksNewOrder()||(pendingOrderId?!window.ShopDropSingleCourier199da?.canPay():!$('addresses').value);}
   }
   const button=$('previewOrderButton');
   if(button) button.textContent='Prepare order';
@@ -354,7 +385,7 @@
     if(checkoutLocked200b||!checkoutReady200b)return;
     $('newAddressFields').hidden=true;
     $('cancelAddAddress').hidden=true;
-    if(button)button.disabled=Boolean(pendingOrderId)||!cart.length||!$('addresses').value;
+    if(button)button.disabled=Boolean(pendingOrderId)||!cart.length||!$('addresses').value||min250BlocksNewOrder();
     $('addressStatus').textContent='Your saved delivery address is selected.';
     recheckOriginalCheckout200c();
   });
