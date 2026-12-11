@@ -1,0 +1,135 @@
+name: ShopDrop MIN250 Policy 03
+'on':
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-min250-policy-03.yml
+permissions:
+  contents: read
+concurrency:
+  group: shopdrop-min250-policy-03
+  cancel-in-progress: false
+jobs:
+  patch:
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout the integration branch only
+      uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 0
+    - name: Verify source hashes and apply reviewed page changes
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        from pathlib import Path
+        import hashlib, json, re, subprocess, os
+        PLAN = {'public/index.html': {'blob_sha': 'c45284cc11ce62d91e79cf8ebb5573cc102e8a5d', 'operations': [{'mode': 'after', 'anchor': '<a class="shopdrop-help198m" href="./help.html">How Shop&amp;Drop Works</a>', 'text': '<aside aria-label="Minimum product purchase" style="border:1px solid #b91c1c;border-radius:8px;padding:12px;margin-top:12px;background:#fff5f5;color:#991b1b"><strong>Minimum product purchase: R250 per seller</strong><p>To keep buying, selling and delivery costs as low as possible, the minimum combined product purchase from one seller is R250. You can buy different products or several of the same product. Delivery charges and Shop&amp;Drop commission do not count toward the R250. Products from another seller require a separate checkout because the courier collects from each seller separately. Registration and advertising remain FREE.</p></aside>'}]}, 'public/help.html': {'blob_sha': 'd3f7ad4e5949d2f18dc45d0ba97accf3f5da2475', 'operations': [{'mode': 'after', 'anchor': '<h3>Three Simple Steps</h3>', 'text': '<div style="border:1px solid #b91c1c;border-radius:8px;padding:12px;background:#fff5f5;color:#991b1b"><strong>Why R250 and one seller per checkout?</strong><p>To keep buying, selling and delivery costs as low as possible, the minimum combined product purchase from one seller is R250. You can buy different products or several of the same product. Delivery charges and Shop&amp;Drop commission do not count toward the R250. Products from another seller require a separate checkout because the courier collects from each seller separately. Registration and advertising remain FREE.</p><p>Shop&amp;Drop brings independent sellers and buyers together; it is not one shop with all products in one warehouse. Combining purchases from one collection address helps avoid separate courier pickups and repeated payment costs.</p><p>There is no R250 minimum price for an individual product. Before publication, a seller must have at least R250 in combined eligible product stock, calculated using the seller’s asking prices and available quantities. Eligible advertisements below the minimum can be saved while the seller adds more products or stock. Once the combined value reaches R250, qualifying submitted advertisements are published automatically after the normal safety and photo checks. If available stock falls below R250 after sales, the seller can add more stock or products to meet the minimum for future purchases. The minimum applies only to physical products.</p><p>This minimum does not apply to Other Services or Transport Services &amp; Equipment Hire.</p></div>'}, {'mode': 'replace', 'anchor': 'For physical products, seller proceeds are intended for direct provider-controlled release after verified courier pickup', 'text': 'For physical products, seller proceeds are intended for automatic release through an approved banking or payment arrangement after independently verified courier pickup'}, {'mode': 'after', 'anchor': '<p>Applicable marketplace fees are disclosed as part of the transaction.</p>', 'text': '<p>Shop&amp;Drop absorbs ordinary payment-processing costs from its commission. For physical products the 10% or 7% rate is applied to each unit’s advertised seller price, not to the combined order total. The buyer sees the product subtotal, applicable marketplace commission and verified delivery charge before authorizing payment. No additional payment-processing surcharge is added to the buyer’s price.</p>'}]}, 'public/terms.html': {'blob_sha': 'b14aa86206007102d00066d77862bf345f1359be', 'operations': [{'mode': 'after', 'anchor': '<h2>3. Products and Advertisements</h2>', 'text': '<p><strong>Minimum combined advertising value:</strong> There is no R250 minimum price for an individual product. Before publication, a seller must have at least R250 in combined eligible product stock, calculated using the seller’s asking prices and available quantities. Eligible advertisements below the minimum can be saved while the seller adds more products or stock. Once the combined value reaches R250, qualifying submitted advertisements are published automatically after the normal safety and photo checks. If available stock falls below R250 after sales, the seller can add more stock or products to meet the minimum for future purchases. The minimum applies only to physical products.</p>'}, {'mode': 'after', 'anchor': '<h2>5. Prices and Marketplace Fees</h2>', 'text': '<p>Shop&amp;Drop absorbs ordinary payment-processing costs from its commission. For physical products the 10% or 7% rate is applied to each unit’s advertised seller price, not to the combined order total. The buyer sees the product subtotal, applicable marketplace commission and verified delivery charge before authorizing payment. No additional payment-processing surcharge is added to the buyer’s price.</p>'}, {'mode': 'paragraph', 'anchor': "For physical goods, the intended checkout has one buyer payment to the approved holding and settlement provider, including the product amount, Shop&amp;Drop's buyer-paid marketplace commission and the selected courier charge. The provider is intended to hold the total and allocate the applicable amounts to the seller, courier and Shop&amp;Drop under the approved settlement arrangement. Seller proceeds and courier payment are intended for release following independently verified authorized courier collection, subject to the applicable safeguards and approved provider terms. Shop&amp;Drop does not receive the entire payment into its own bank account. Actual operation remains subject to provider approval, activation and successful testing.", 'text': '<p>For physical goods, the intended checkout comprises one buyer payment covering the product subtotal, Shop&amp;Drop’s marketplace commission and the verified courier charge. Once activated, funds will be received and safeguarded under an approved banking or payment arrangement. Shop&amp;Drop’s automated system verifies payment and issues or coordinates authorized payment instructions at the agreed milestones. Courier payment follows the approved collection and booking arrangement; seller proceeds become eligible for release after independently verified physical collection. Actual arrangements remain subject to banking and courier approval, legal requirements and successful testing before activation. Customer funds must not be mixed with ordinary personal or operating funds.</p>'}, {'mode': 'paragraph', 'anchor': 'Shop&amp;Drop does not intend to receive the entire buyer payment into its own bank account for later manual distribution.', 'text': '<p>Shop&amp;Drop does not distribute customer funds manually or through an unapproved ordinary operating or personal account.</p>'}, {'mode': 'paragraph', 'anchor': "The seller or provider's proceeds are intended to remain under the authorized payment provider's applicable holding and settlement controls until the relevant verified payout milestone.", 'text': '<p>The seller or provider’s proceeds are intended to remain safeguarded under the approved banking or payment arrangement until the relevant verified payout milestone.</p>'}, {'mode': 'replace', 'anchor': '<p>Buyers may purchase multiple distinct products from one seller in a single shopping bag and checkout. Products from different sellers require separate checkouts. Individual product references and stock reservations remain applicable.</p>', 'text': '<p><strong>Minimum order and collection:</strong> Each South African physical-product checkout must contain products from one seller, available for collection at the same pickup address, with a combined seller-price subtotal of at least R250. Buyers may choose different products or quantities of the same product, subject to availability. Courier charges and Shop&amp;Drop’s commission do not count toward the minimum. Separate sellers require separate checkouts because their goods are collected separately. Individual references and stock reservations remain applicable. Other Services and Transport Services &amp; Equipment Hire are not subject to this minimum. To keep payment, selling and delivery costs as low as possible, separate pickups and payment transactions are avoided where goods can be collected together.</p>'}]}, 'public/privacy.html': {'blob_sha': 'a972f930261d0a8c59d759a9af15177c97fe50c2', 'operations': [{'mode': 'after', 'anchor': '<h2>5. Sharing Information With Providers</h2>', 'text': '<p>For combined product purchases, only the information necessary for the authorized collection, delivery and payment is shared with the appointed courier and approved banking or payment provider. Separate sellers have separate checkouts; private addresses and contact details are not published.</p>'}, {'mode': 'after', 'anchor': '<h2>10. Payments and Banking Information</h2>', 'text': '<p>The approved banking or payment integration may process order totals, item quantities, references and verified release events to reconcile payments and prevent fraud or duplicate payments. The exact provider and information-sharing arrangements will be confirmed before live payments are activated.</p>'}]}, 'public/returns-policy.html': {'blob_sha': '763f3ce6bfe11291b46dd44c4593f54f99a09974', 'operations': [{'mode': 'after', 'anchor': '<h2>1. Scope of This Policy</h2>', 'text': '<p>For purchase orders, the R250 minimum applies at initial physical-product checkout only. A lawful refund, return or cancellation of one or more products in a combined order is not refused merely because the remaining product value falls below R250. Each affected product, quantity and payment component is assessed under the existing applicable refund rules and mandatory consumer rights.</p>'}, {'mode': 'after', 'anchor': '<h2>8. Shop&amp;Drop Marketplace Fees</h2>', 'text': '<p>Shop&amp;Drop absorbs ordinary payment-processing fees from its commission. This minimum-order policy does not create a new refund fee or reduce mandatory refund rights. Any permitted deductions or refund treatment remain governed by the existing applicable agreement and law.</p>'}]}, 'public/seller-provider-rules.html': {'blob_sha': '8734776906a0950d13e75ee0bc3682e3f7323e00', 'operations': [{'mode': 'after', 'anchor': '<h2>3. Accurate Product Advertisements</h2>', 'text': '<p>There is no R250 minimum price for an individual product. Before publication, a seller must have at least R250 in combined eligible product stock, calculated using the seller’s asking prices and available quantities. Eligible advertisements below the minimum can be saved while the seller adds more products or stock. Once the combined value reaches R250, qualifying submitted advertisements are published automatically after the normal safety and photo checks. If available stock falls below R250 after sales, the seller can add more stock or products to meet the minimum for future purchases. The minimum applies only to physical products. Sellers must enter accurate unit prices, quantities and packed measurements for the units offered.</p>'}, {'mode': 'after', 'anchor': '<h2>7. Prices and Shop&amp;Drop Commission</h2>', 'text': '<p>Shop&amp;Drop absorbs ordinary payment-processing costs from its commission. For physical products the 10% or 7% rate is applied to each unit’s advertised seller price, not to the combined order total. The buyer sees the product subtotal, applicable marketplace commission and verified delivery charge before authorizing payment. No additional payment-processing surcharge is added to the buyer’s price.</p>'}, {'mode': 'paragraph', 'anchor': 'Shop&amp;Drop does not intend to receive the full buyer payment into its own bank account and distribute the proceeds manually.', 'text': '<p>Once activated, customer funds will be safeguarded under the approved banking or payment arrangement; routine recipient payments are intended to be automated, not manually distributed.</p>'}, {'mode': 'paragraph', 'anchor': 'The approved payment provider is intended to control the holding and release of seller and provider funds.', 'text': '<p>Shop&amp;Drop’s automated verification determines payout eligibility and issues or coordinates release instructions under the approved banking or payment arrangement. The bank or approved payment provider executes the authorized payment.</p>'}, {'mode': 'replace', 'anchor': '<p>A buyer may check out several different products belonging to the same seller in one transaction. Goods belonging to another seller require a separate checkout. Every item retains its own listing reference and stock rules.</p>', 'text': '<p>Each South African physical-product checkout must contain products from one seller, available for collection at the same pickup address, with a combined seller-price subtotal of at least R250. Buyers may choose different products or quantities of the same product, subject to availability. Courier charges and Shop&amp;Drop’s commission do not count toward the minimum. Separate sellers require separate checkouts because their goods are collected separately. Individual references and stock reservations remain applicable. Other Services and Transport Services &amp; Equipment Hire are not subject to this minimum. Sellers must provide the correct collection address for the products included in an order.</p>'}]}, 'public/restricted-listings.html': {'blob_sha': '20a4ba980da95ed917a7fbcfa179e61075caef89', 'operations': [{'mode': 'after', 'anchor': '<h2>1. General Listing Requirements</h2>', 'text': '<p>The R250 combined stock minimum for physical products is not a minimum price for an individual item. Do not inflate quantities, create fictitious advertisements, or misstate availability, price or parcel measurements to reach the minimum. Only genuine eligible stock counts; existing lawful-product and safety requirements continue to apply.</p>'}]}, 'public/product-shopping-194a.html': {'blob_sha': 'a96448c8e57fc5f1d33ea7929b6f495f719d9b63', 'operations': [{'mode': 'after', 'anchor': '<h1>Shop Products</h1>', 'text': '<aside aria-label="Minimum purchase information" style="background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0;line-height:1.5"><strong>IMPORTANT — MINIMUM PURCHASE VALUE: R250 PER SELLER</strong><p style="margin:7px 0 0">To keep buying, selling and delivery costs as low as possible, your combined product purchase from the same seller must be at least R250. You may buy different products or more than one of the same product. Delivery charges and Shop&amp;Drop commission do not count toward the minimum. Products from another seller require a separate checkout because the courier collects from each seller separately.</p></aside>'}]}, 'public/product.html': {'blob_sha': '833d2d5bff10689c02caa9f8a9b5b0130ef9a17e', 'operations': [{'mode': 'replace', 'anchor': '<main><section class=panel id=detail>Loading…</section>', 'text': '<main>\n<aside aria-label="Minimum purchase information" style="background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0;line-height:1.5"><strong>IMPORTANT — MINIMUM PURCHASE VALUE: R250 PER SELLER</strong><p style="margin:7px 0 0">To keep buying, selling and delivery costs as low as possible, your combined product purchase from the same seller must be at least R250. You may buy different products or more than one of the same product. Delivery charges and Shop&amp;Drop commission do not count toward the minimum. Products from another seller require a separate checkout because the courier collects from each seller separately.</p></aside>\n<section class=panel id=detail>Loading…</section>'}]}, 'public/checkout.html': {'blob_sha': '6a791beb118669b7945b3d86121dd587a98145d3', 'operations': [{'mode': 'after', 'anchor': '<h1>Checkout</h1>', 'text': '<aside aria-label="Minimum purchase information" style="background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0;line-height:1.5"><strong>MINIMUM PURCHASE: R250 PER SELLER</strong><p style="margin:7px 0 0">For South African physical products, add at least R250 in products from the same seller before preparing your order. Delivery and Shop&amp;Drop commission are excluded. Your shopping bag shows how much more is needed.</p></aside>'}, {'mode': 'replace', 'anchor': './shopdrop-cart-address-bridge.js?v=200c', 'text': './shopdrop-cart-address-bridge.js?v=200c-min250b1'}]}}
+        PROTECTED = {'public/sell-item.html': '482a1c699abb1b76e53a72bd4cc06dca78aee4ba', 'public/shopdrop-cart-address-bridge.js': '2619b373b1c8c6087475d061d36fed3384260359', 'public/shopdrop-product-photos.js': 'ff88eb605e4a3134e825333de4808cb81280f772', 'public/shopdrop-product-detail-supabase.js': '4407eadea9b22a89d72eaa204ed295ba7bf8ec9f', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/shopdrop-single-courier-199da.js': '17e8fdfa3001097b41d916e7e0376859ffc3b4fc', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f'}
+        BRANCH='shopdrop-phase6-integration'
+        REPO='kysieiraq2-jpg/Easyshopdrop'
+        TARGETS=set(PLAN)
+        CACHE_OLD='./shopdrop-cart-address-bridge.js?v=200c'
+        CACHE_NEW='./shopdrop-cart-address-bridge.js?v=200c-min250b1'
+        def blob(b):
+            return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+        def git(*args):
+            return subprocess.check_output(['git',*args],text=True).strip()
+        def apply(s,ops):
+            for op in ops:
+                a,t,mode=op['anchor'],op['text'],op['mode']
+                if mode=='paragraph':
+                    norm=lambda v:' '.join(v.split())
+                    matches=[m for m in re.finditer(r'<p>\s*([\s\S]*?)\s*</p>',s) if norm(m[1])==norm(a)]
+                    assert len(matches)==1,'Ambiguous paragraph anchor: '+a[:80]
+                    m=matches[0];s=s[:m.start()]+t+s[m.end():]
+                else:
+                    assert mode in ('after','replace') and s.count(a)==1,'Missing or ambiguous anchor: '+a[:80]
+                    s=s.replace(a,a+'\n'+t if mode=='after' else t,1)
+            return s
+
+        def verify_preservation(path,old,new):
+            old_cmp=old.replace(CACHE_OLD,CACHE_NEW,1) if path=='public/checkout.html' else old
+            # Existing functional scripts, forms, links, style blocks, and page boundaries must match.
+            for pattern in [r'<script\b[^>]*>[\s\S]*?</script>',r'<style\b[^>]*>[\s\S]*?</style>',r'<a\b[^>]*>',r'<(?:form|input|button|select|textarea)\b[^>]*>',r'</?(?:html|head|body|main)\b[^>]*>']:
+                assert re.findall(pattern,old_cmp,re.I)==re.findall(pattern,new,re.I),path+': original functionality or document structure changed'
+            assert 'R250' in new or path=='public/privacy.html',path+': missing minimum policy wording'
+            assert all(op['text'] in new for op in PLAN[path]['operations']),path+': incomplete revision'
+            assert old!=new,path+': no change'
+            if path=='public/checkout.html':
+                assert new.count(CACHE_NEW)==1 and old.count(CACHE_OLD)==1,'Wrong checkout cache reference'
+
+        def main():
+            assert os.environ.get('GITHUB_REPOSITORY','').lower()==REPO.lower(),'Wrong repository'
+            assert os.environ.get('GITHUB_REF')=='refs/heads/'+BRANCH,'Protected branch; refusing changes'
+            assert git('branch','--show-current')==BRANCH,'Wrong checked-out branch'
+            assert not git('status','--porcelain'),'Unclean checkout'
+            for path,sha in PROTECTED.items():
+                assert blob(Path(path).read_bytes())==sha,'Protected dependency changed: '+path
+            # Verify ALL original hashes and transformations before writing any files.
+            out={}
+            for path,entry in PLAN.items():
+                b=Path(path).read_bytes();assert blob(b)==entry['blob_sha'],'Original file changed: '+path+'; no policy files written'
+                s=b.decode('utf-8');new=apply(s,entry['operations']);verify_preservation(path,s,new);out[path]=new.encode('utf-8')
+            for path,b in out.items():
+                Path(path).write_bytes(b)
+                print('PASS',path,blob(b))
+            assert set(git('diff','--name-only').splitlines())==TARGETS,'Unexpected changed files'
+            for path,sha in PROTECTED.items():assert blob(Path(path).read_bytes())==sha,'Protected file changed: '+path
+            git('diff','--check')
+            print('PASS: ten policy and customer-notice pages; all original functional code preserved.')
+        if __name__=='__main__': main()
+        PYCODE
+    - name: Commit only the approved ten pages
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        test "$(git branch --show-current)" = shopdrop-phase6-integration
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- public/index.html public/help.html public/terms.html public/privacy.html public/returns-policy.html public/seller-provider-rules.html public/restricted-listings.html public/product-shopping-194a.html public/product.html public/checkout.html
+        git diff --cached --check
+        git commit -m "MIN250: publish product notices and updated footer policies"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: patch
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+  verify:
+    needs: deploy
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        persist-credentials: false
+    - name: Compare the ten published pages to the integration branch
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        for FILE in index.html help.html terms.html privacy.html returns-policy.html seller-provider-rules.html restricted-listings.html product-shopping-194a.html product.html checkout.html; do
+          EXPECTED="$(git hash-object "public/$FILE")"
+          MATCHED=false
+          for ATTEMPT in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 -H "Cache-Control: no-cache" "https://shopadrop.co.za/$FILE?min250verify=$GITHUB_RUN_ID-$ATTEMPT" -o "$RUNNER_TEMP/min250-verify.html" && [ "$(git hash-object "$RUNNER_TEMP/min250-verify.html")" = "$EXPECTED" ]; then MATCHED=true; break; fi
+            sleep 5
+          done
+          if [ "$MATCHED" != true ]; then echo "::error::Published page does not match: $FILE"; exit 1; fi
+          echo "PASS $FILE"
+        done
+        echo "MIN250: all ten published pages match the integration branch." >> "$GITHUB_STEP_SUMMARY"
