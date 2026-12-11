@@ -31,6 +31,11 @@ a{color:#0f766e}
 #shopdropSellerOverview198i .product-menu-194a:focus-visible{outline:3px solid #17202a;outline-offset:3px}
 #shopdropSellerOverview198i ol{padding-left:1.5em}
 #shopdropSellerStart198i{scroll-margin-top:12px}
+/* MIN250-S1: local, accessible seller guidance; no global style changes. */
+#shopdropMinimumSeller, #result.shopdropMinimumSaved{background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;line-height:1.5;margin:12px 0}
+#shopdropMinimumSeller p{margin:7px 0 0}
+#result.shopdropMinimumSaved a{display:inline-block;margin-top:8px;color:#991b1b;font-weight:700;text-decoration:underline}
+#shopdropListingValue{font-weight:600;margin:8px 0}
 </style>
 <link rel="stylesheet" href="./shopdrop-payment-purpose-195a.css?v=195a">
 <link rel="stylesheet" href="./shopdrop-seller-category-198e.css?v=198f">
@@ -39,6 +44,11 @@ a{color:#0f766e}
 <main>
 <a href="./index.html">← Shop&Drop</a>
 <h1>Sell an Item — FREE</h1>
+<aside id="shopdropMinimumSeller" aria-label="Minimum combined advertising value">
+<strong>IMPORTANT — MINIMUM COMBINED ADVERTISING VALUE: R250</strong>
+<p>To keep buying, selling and delivery costs as low as possible, each seller must have products with a combined available value of at least R250. Individual products do not need to cost R250. You may add different products or several identical units to reach the minimum.</p>
+<p>Each checkout is from one seller because the courier collects from that seller's address. Advertisements below the combined minimum are saved privately until enough qualifying products or stock are added. No manual approval is required. Registration and advertising remain FREE.</p>
+</aside>
 <div id="shopdropSellerOverview198i">
 <section class="panel notice"><p>Advertise new, handmade and second-hand products anywhere in South Africa. It is free to register and advertise.</p><p class="muted">Sign in when you want to advertise an item or check your sales. Your private contact details stay protected.</p></section>
 <section class="panel"><h2>Sell Your Products — FREE</h2><p>Advertise your own products, including handmade items and second-hand goods.</p>
@@ -94,8 +104,12 @@ a{color:#0f766e}
 <label for="d">Describe your item</label>
 <textarea id="d" maxlength="3000" minlength="10" required placeholder="Condition, size, age, defects and any details a buyer should know"></textarea>
 
-<label for="p">Your selling price in rand (R)</label>
-<input id="p" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 450">
+<label for="p">Your selling price per item in rand (R)</label>
+<input id="p" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 80">
+<label for="shopdropAvailableQuantity">Available quantity</label>
+<input id="shopdropAvailableQuantity" type="number" min="1" max="10000" step="1" value="1" inputmode="numeric" required aria-describedby="shopdropQuantityHelp shopdropListingValue">
+<p class="muted" id="shopdropQuantityHelp">Enter 1 for a single item or a complete bundle. Enter the number available if you have several identical items at the same price and condition.</p>
+<p id="shopdropListingValue" role="status" aria-live="polite">Total value of this advertisement: —</p>
 
 <label for="condition">Condition</label>
 <select id="condition">
@@ -116,6 +130,7 @@ Measure the item after packing it securely.
 These measurements help calculate courier
 delivery charges. Enter the complete packed
 parcel size, not only the item's size.
+If you are selling several identical units, enter the packed measurements for one unit. For a bundle priced as one item, enter the packed measurements for the entire bundle. The courier must confirm the full order's delivery charge before payment.
 </p>
 
 <label for="shippingWeightKg">
@@ -201,6 +216,27 @@ const sb=createClient(
 
 const $=id=>document.getElementById(id);
 let pendingId=null,photosAttached=false,processing=false,recoveredListing=false;
+let minimumSubmissionFinished=false;
+// MIN250-S1: local estimate only. The server determines combined eligible stock.
+const min250Money=cents=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);
+function refreshListingValue(){
+  const price=Number($('p').value);
+  const qty=Number($('shopdropAvailableQuantity').value);
+  const cents=Math.round(price*100);
+  const value=cents*qty;
+  $('shopdropListingValue').textContent='Total value of this advertisement: '+
+    (price>0 && Number.isSafeInteger(qty) && qty>=1 && qty<=10000 && Number.isSafeInteger(value) ? min250Money(value) : '—');
+}
+$('p').addEventListener('input',refreshListingValue);
+$('shopdropAvailableQuantity').addEventListener('input',refreshListingValue);
+function appendNewAdvertisementLink(){
+  const link=document.createElement('a');
+  link.href='./sell-item.html?new=1#shopdropSellerStart198i';
+  link.textContent='Advertise another item — FREE';
+  // Force a fresh form even on subsequent advertisements.
+  link.addEventListener('click',event=>{if(window.location.search==='?new=1'){event.preventDefault();window.location.reload();}});
+  $('result').append(document.createTextNode('\n'),link);
+}
 const departmentSubs=new Map();
 let tax198a=null,originalPair198a=null;
 let categoryAssist198e=null;
@@ -229,7 +265,7 @@ function show(message,error=false){
 // Recovery is account-bound and uses existing Supabase RLS.
 async function loadUnfinished(user){
   const {data, error}=await sb.from('products')
-    .select('id,title,description,category,subcategory,condition,price,location,listing_reference,created_at,shipping_weight_kg,shipping_length_cm,shipping_width_cm,shipping_height_cm')
+    .select('id,title,description,category,subcategory,condition,price,quantity,location,listing_reference,created_at,shipping_weight_kg,shipping_length_cm,shipping_width_cm,shipping_height_cm')
     .eq('seller_id',user.id)
     .eq('listing_status','pending')
     .order('created_at',{ascending:false})
@@ -248,7 +284,7 @@ async function loadUnfinished(user){
   }
 }
 async function resumeItem(product){
-  if(processing)return;
+  if(processing||minimumSubmissionFinished)return;
   try{
     const {data:images,error}=await sb.from('listing_images')
       .select('image_position,storage_bucket,storage_path')
@@ -264,6 +300,8 @@ async function resumeItem(product){
     $('n').value=product.title||'';
     $('d').value=product.description||'';
     $('p').value=product.price||'';
+    $('shopdropAvailableQuantity').value=product.quantity??1;
+    refreshListingValue();
     originalPair198a=[product.category||'',product.subcategory||''];
     const choice=ShopDropCategory198a.recover(tax198a,...originalPair198a);
     $('c').value=choice[0];
@@ -348,7 +386,7 @@ setup();
 
 $('itemForm').addEventListener('submit',async event=>{
   event.preventDefault();
-  if(processing)return;
+  if(processing||minimumSubmissionFinished)return;
   if(!$('itemForm').reportValidity())return;
 
   processing=true;
@@ -451,6 +489,10 @@ $('itemForm').addEventListener('submit',async event=>{
     if(!Number.isFinite(amount)||amount<=0){
       throw Error('Enter a valid price.');
     }
+    const availableQuantity=Number($('shopdropAvailableQuantity').value);
+    if(!Number.isSafeInteger(availableQuantity)||availableQuantity<1||availableQuantity>10000){
+      throw Error('Enter a whole-number available quantity between 1 and 10,000.');
+    }
 
     const parcelFields=[
       ['shippingWeightKg','Packed weight'],
@@ -481,6 +523,7 @@ $('itemForm').addEventListener('submit',async event=>{
       parcelValues[parcelColumns[index]]=value;
     });
 
+    const existingDraft=Boolean(pendingId);
     if(!pendingId){
       show('Saving your advertisement…');
 
@@ -498,7 +541,7 @@ $('itemForm').addEventListener('submit',async event=>{
           price:amount,
           currency:'ZAR',
           country_code:'ZA',
-          quantity:1,
+          quantity:availableQuantity,
           location:$('town').value.trim()||null,
           listing_status:'pending',
     ...parcelValues
@@ -519,11 +562,12 @@ $('itemForm').addEventListener('submit',async event=>{
       photos.setPending(created);
     }
 
-    if(recoveredListing){
+    if(recoveredListing||existingDraft){
       const {error:updateError}=await sb.from('products').update({
         title:$('n').value.trim(),
         description,
         price:amount,
+        quantity:availableQuantity,
         category,
         subcategory,
         condition:$('condition').value,
@@ -577,6 +621,26 @@ $('itemForm').addEventListener('submit',async event=>{
       {body:{product_id:pendingId}}
     );
 
+    // A server-confirmed pending save is a successful outcome, not a posting error.
+    if(!publishError && result?.ok===true && result.saved_pending===true && result.published===false){
+      const remaining=Number(result.additional_listing_cents_required);
+      const minimum=Number(result.minimum_product_cents);
+      const combined=Number(result.combined_listing_cents);
+      if(!Number.isSafeInteger(remaining)||remaining<=0||!Number.isSafeInteger(minimum)||minimum<=0||!Number.isSafeInteger(combined)||combined<0||combined+remaining!==minimum){
+        throw Error('Your item is saved. Refresh My Product Advertisements to check its publication status.');
+      }
+      show('ADVERTISEMENT SAVED — NOT YET PUBLISHED\n'+
+        'Combined eligible value: '+min250Money(combined)+'\n'+
+        'Minimum combined value: '+min250Money(minimum)+'\n'+
+        'Please add another '+min250Money(remaining)+' in products or stock. Qualifying submitted advertisements publish automatically once the minimum is reached.');
+      $('result').classList.add('shopdropMinimumSaved');
+      appendNewAdvertisementLink();
+      minimumSubmissionFinished=true;
+      $('postButton').textContent='Advertisement Saved';
+      $('postButton').disabled=true;
+      return;
+    }
+
     if(publishError||result?.published!==true){
       throw Error(
         'Your item and photos are saved. Publication could not finish: '+
@@ -596,6 +660,11 @@ $('itemForm').addEventListener('submit',async event=>{
       '='+encodeURIComponent(pendingId);
     link.textContent=' View your item';
     $('result').append(link);
+    if(Number.isSafeInteger(Number(result.published_count))&&Number(result.published_count)>1){
+      $('result').append(document.createTextNode('\n'+Number(result.published_count)+' qualifying advertisements have been published together.'));
+    }
+    appendNewAdvertisementLink();
+    minimumSubmissionFinished=true;
 
     $('postButton').textContent='Item Posted';
     $('postButton').disabled=true;
@@ -608,7 +677,7 @@ $('itemForm').addEventListener('submit',async event=>{
     );
   }finally{
     processing=false;
-    if($('postButton').textContent!=='Item Posted'){
+    if(!minimumSubmissionFinished&&$('postButton').textContent!=='Item Posted'){
       $('postButton').disabled=false;
     }
   }
