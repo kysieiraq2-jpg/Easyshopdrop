@@ -1,0 +1,131 @@
+name: ShopDrop HOME-POWDER-GREEN-04 — homepage white block colours only
+'on':
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-home-powder-green-04.yml
+permissions:
+  contents: read
+concurrency:
+  group: shopdrop-home-powder-green-04
+  cancel-in-progress: false
+jobs:
+  patch:
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout integration branch only
+      uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 0
+    - name: Verify fingerprints and add homepage colour-only CSS
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        from pathlib import Path
+        import hashlib, os, subprocess
+        REPO='kysieiraq2-jpg/Easyshopdrop'
+        BRANCH='shopdrop-phase6-integration'
+        TARGET='public/index.html'
+        BEFORE='3f9e530221bfbdc4575be804160e677c05d4aede'
+        AFTER='5925a7fac0e7c58b5b2fea51ea15379b9f4d3c51'
+        PROTECTED={'public/shopdrop-category-search-198d.css': 'ceac8ac28ec761d667cc3cf01d7626eb47639873', 'public/v26-professional.css': '0fbc02c18ead75c27c8a3c42e876f8e43a015221', 'public/shopdrop-unified-cards.css': 'c3794b1625fba2be0ccaf5ddf4a124abb987e2a7', 'public/v26-homepage-layout.js': 'dbd7a68df3d568c54aab179495f5b7b9eb722206', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-cart-address-bridge.js': '2619b373b1c8c6087475d061d36fed3384260359', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', '.github/workflows/shopdrop-fee-notice-style-03.yml': 'f4448759b3ec07a58009c2b3e7a02433cccd88de', 'public/shopdrop-visual-home-v1.webp': '8ece850ec1caa9526c512a5391343311f22b9e11', 'public/help.html': '093fe7e30b75c9926d57c69e37acd7d8bd5d6b21', 'public/sell-item.html': '6d7dea0d2c402f66bd6f36c5b2fa880caf3bcd1f', 'public/checkout.html': '98b7649e41ef2f1c965f0f352599793a06cd0cb5', 'public/product-shopping-194a.html': '95c37921d85dc4f98d1cfeee5ca501410926f2e8', 'public/product.html': 'd34dba44068eee321c891f4b3aa9bc6e065061be', 'public/terms.html': '7bc209a8355dda4fbd05a1a341507f11fee527f8', 'public/seller-provider-rules.html': '4e9a6508897948d95bfb649e5039463db496459c', 'public/returns-policy.html': '8399262ef852bca25e0b141af392d984cd554cb5'}
+        ADDITION='\n<style id="shopdrop-home-powder-green04">\n/* HOME-POWDER-GREEN-04: existing white block colours only; preserve alpha and all photographs. */\n@supports selector(body:has(> header#shopdropHeader)) {\n  @media screen and (forced-colors:none) {\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#v26HomeActionBlock,#contactAdmin,#shopdropHomeSupport198k,#products) {\n      background-color:rgba(235,248,235,.28)!important;\n    }\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help > h1,#v26HomeActionBlock > h2,#contactAdmin > h2,#shopdropHomeSupport198k > h2,#products > h2) {\n      background-color:rgba(235,248,235,.88)!important;\n    }\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #help .shopdrop-keypoints198m,\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p,\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {\n      background-color:rgba(235,248,235,.66)!important;\n    }\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card {\n      background-color:rgba(235,248,235,.74)!important;\n    }\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .v264Section {\n      background-color:rgba(235,248,235,.96)!important;\n    }\n    body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu #shopdrop-language-control {\n      background-color:rgba(235,248,235,1)!important;\n    }\n  }\n}\n</style>\n'
+
+        def require(ok,message):
+            if not ok:
+                raise SystemExit(message)
+
+        def git(*args):
+            return subprocess.check_output(['git',*args],text=True).strip()
+
+        def blob(raw):
+            return hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest()
+
+        def transform(raw):
+            require(blob(raw)==BEFORE,'Source fingerprint changed; refusing to overwrite.')
+            text=raw.decode('utf-8')
+            require(text.count('</head>')==1 and 'shopdrop-home-powder-green04' not in text,'Unexpected homepage anchor.')
+            require('background:rgba(235,248,235,.68)!important;' in text,'Existing approved R250 notice not found.')
+            updated=text.replace('</head>',ADDITION+'</head>',1)
+            require(updated.count(ADDITION)==1 and updated.replace(ADDITION,'',1).encode('utf-8')==raw,'Original page changed outside colour-only addition.')
+            result=updated.encode('utf-8')
+            require(blob(result)==AFTER,'Reviewed output fingerprint mismatch.')
+            return result
+
+        def main():
+            require(os.environ.get('GITHUB_REPOSITORY','').lower()==REPO.lower(),'Wrong repository.')
+            require(os.environ.get('GITHUB_REF')=='refs/heads/'+BRANCH,'Protected branch; refusing to run.')
+            require(git('branch','--show-current')==BRANCH,'Wrong checked-out branch.')
+            require(not git('status','--porcelain'),'Unclean checkout; refusing changes.')
+            for path,sha in PROTECTED.items():
+                require(blob(Path(path).read_bytes())==sha,'Protected file changed: '+path)
+            revised=transform(Path(TARGET).read_bytes())
+            Path(TARGET).write_bytes(revised)
+            require(git('diff','--name-only')==TARGET,'Unexpected file changes.')
+            for path,sha in PROTECTED.items():
+                require(blob(Path(path).read_bytes())==sha,'Protected file altered: '+path)
+            git('diff','--check')
+            print('PASS: only an additive homepage background-color CSS block. All original source, images, transparency levels and functional code retained.')
+
+        if __name__=='__main__':
+            main()
+        PYCODE
+    - name: Commit only approved homepage CSS addition
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        test "$(git branch --show-current)" = shopdrop-phase6-integration
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- public/index.html
+        git diff --cached --check
+        git commit -m "HOME-POWDER-GREEN-04: match white homepage blocks to powder green"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: patch
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+  verify:
+    needs: deploy
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        persist-credentials: false
+    - name: Verify deployed homepage and protected files
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        import subprocess
+        EXPECTED={'public/index.html': '5925a7fac0e7c58b5b2fea51ea15379b9f4d3c51', 'public/shopdrop-category-search-198d.css': 'ceac8ac28ec761d667cc3cf01d7626eb47639873', 'public/v26-professional.css': '0fbc02c18ead75c27c8a3c42e876f8e43a015221', 'public/shopdrop-unified-cards.css': 'c3794b1625fba2be0ccaf5ddf4a124abb987e2a7', 'public/v26-homepage-layout.js': 'dbd7a68df3d568c54aab179495f5b7b9eb722206', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-cart-address-bridge.js': '2619b373b1c8c6087475d061d36fed3384260359', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', '.github/workflows/shopdrop-fee-notice-style-03.yml': 'f4448759b3ec07a58009c2b3e7a02433cccd88de', 'public/shopdrop-visual-home-v1.webp': '8ece850ec1caa9526c512a5391343311f22b9e11', 'public/help.html': '093fe7e30b75c9926d57c69e37acd7d8bd5d6b21', 'public/sell-item.html': '6d7dea0d2c402f66bd6f36c5b2fa880caf3bcd1f', 'public/checkout.html': '98b7649e41ef2f1c965f0f352599793a06cd0cb5', 'public/product-shopping-194a.html': '95c37921d85dc4f98d1cfeee5ca501410926f2e8', 'public/product.html': 'd34dba44068eee321c891f4b3aa9bc6e065061be', 'public/terms.html': '7bc209a8355dda4fbd05a1a341507f11fee527f8', 'public/seller-provider-rules.html': '4e9a6508897948d95bfb649e5039463db496459c', 'public/returns-policy.html': '8399262ef852bca25e0b141af392d984cd554cb5'}
+        for path, sha in EXPECTED.items():
+            actual = subprocess.check_output(['git','hash-object',path],text=True).strip()
+            if actual != sha: raise SystemExit('Unexpected file fingerprint: '+path)
+            print('PASS exact file fingerprint:',path)
+        PYCODE
+        EXPECTED="$(git hash-object public/index.html)"
+        MATCHED=false
+        for ATTEMPT in $(seq 1 12); do
+          if curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://shopadrop.co.za/index.html?homegreenverify=$GITHUB_RUN_ID-$ATTEMPT" -o "$RUNNER_TEMP/home-powder-green-verify.html" && [ "$(git hash-object "$RUNNER_TEMP/home-powder-green-verify.html")" = "$EXPECTED" ]; then MATCHED=true; break; fi
+          sleep 5
+        done
+        if [ "$MATCHED" != true ]; then echo "::error::Published homepage does not match reviewed source"; exit 1; fi
+        echo 'HOME-POWDER-GREEN-04: published homepage matches reviewed colour-only fingerprint; protected files unchanged.' >> "$GITHUB_STEP_SUMMARY"
