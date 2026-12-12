@@ -206,6 +206,34 @@ body #help aside[aria-label="Minimum product purchase"] strong {
   font-weight:700!important;
 }
 </style>
+
+<style id="shopdrop-home-powder-green04">
+/* HOME-POWDER-GREEN-04: existing white block colours only; preserve alpha and all photographs. */
+@supports selector(body:has(> header#shopdropHeader)) {
+  @media screen and (forced-colors:none) {
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help,#v26HomeActionBlock,#contactAdmin,#shopdropHomeSupport198k,#products) {
+      background-color:rgba(235,248,235,.28)!important;
+    }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) :is(#help > h1,#v26HomeActionBlock > h2,#contactAdmin > h2,#shopdropHomeSupport198k > h2,#products > h2) {
+      background-color:rgba(235,248,235,.88)!important;
+    }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #help .shopdrop-keypoints198m,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .shopdrop-browse-all-entry > p,
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #shopdropFooter198l {
+      background-color:rgba(235,248,235,.66)!important;
+    }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #productGrid > article.card {
+      background-color:rgba(235,248,235,.74)!important;
+    }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #v264Homepage:not([hidden]) .v264Section {
+      background-color:rgba(235,248,235,.96)!important;
+    }
+    body:has(> header#shopdropHeader):has(#v26HomeExtension) #menu #shopdrop-language-control {
+      background-color:rgba(235,248,235,1)!important;
+    }
+  }
+}
+</style>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
