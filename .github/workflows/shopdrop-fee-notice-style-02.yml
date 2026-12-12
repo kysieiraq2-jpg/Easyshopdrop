@@ -1,0 +1,164 @@
+name: ShopDrop FEE-NOTICE-STYLE-02 — transparent R250 notices
+'on':
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-fee-notice-style-02.yml
+permissions:
+  contents: read
+concurrency:
+  group: shopdrop-fee-notice-style-02
+  cancel-in-progress: false
+jobs:
+  patch:
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout integration branch only
+      uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 0
+    - name: Verify fingerprints and add only scoped notice CSS
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        from pathlib import Path
+        import hashlib, os, subprocess
+        REPO='kysieiraq2-jpg/Easyshopdrop'
+        BRANCH='shopdrop-phase6-integration'
+        PLAN={'public/index.html': {'before': 'c15684066e85307ed0b9842ee282f4307d2a10e8', 'after': '4d2c344554a34f697e94c31084b13d1e267449bb', 'selectors': ['body #help aside[aria-label="Minimum product purchase"]']}, 'public/help.html': {'before': '6e3e4cb0e087be3cf59839aa98ecc8da9c1b9bfe', 'after': 'e084105a4ea5906f2ff80fc4e0c1980e9897375a', 'selectors': ['body #shopdropSteps198m .shopdrop-steps198l > div[style*="background:#fff5f5"][style*="color:#991b1b"]']}, 'public/sell-item.html': {'before': '07287381a5fd7f891c4e2cc842ef852b4ad7273f', 'after': 'a7568864df75c8718bdcf0494b6702edba0a1aca', 'selectors': ['body #shopdropMinimumSeller', 'body #result.shopdropMinimumSaved']}, 'public/checkout.html': {'before': '57c5584c700becfb85d05be655a5d998b8c29187', 'after': '4f5b94a0a8e1e27639df9260cb3494fcaf4c6304', 'selectors': ['body aside[aria-label="Minimum purchase information"]', 'body #shopdropMin250BuyerNotice']}, 'public/product-shopping-194a.html': {'before': 'e82f5dd670b4fe0d5e63658f6e081fda2b117d30', 'after': '8f44295944c02e7c4527076799570c104153bcb6', 'selectors': ['body aside[aria-label="Minimum purchase information"]']}, 'public/product.html': {'before': '558b3927204a0c642a75951c78e48046f359edde', 'after': '52e20bf57381ab376927cc3c08f70c2d5633b590', 'selectors': ['body aside[aria-label="Minimum purchase information"]']}}
+        PROTECTED={'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-cart-address-bridge.js': '2619b373b1c8c6087475d061d36fed3384260359', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', '.github/workflows/shopdrop-fee-message-01.yml': 'fe21f22c545bcbbb5f24ec54ad58da96ca6ce7bc', 'public/terms.html': '7bc209a8355dda4fbd05a1a341507f11fee527f8', 'public/seller-provider-rules.html': '4e9a6508897948d95bfb649e5039463db496459c', 'public/returns-policy.html': '8399262ef852bca25e0b141af392d984cd554cb5'}
+
+        def require(condition, message):
+            if not condition:
+                raise SystemExit(message)
+
+        def git(*args):
+            return subprocess.check_output(['git', *args], text=True).strip()
+
+        def blob(data):
+            return hashlib.sha1(b'blob '+str(len(data)).encode('ascii')+b'\0'+data).hexdigest()
+
+        def css(sels):
+            return ('\n<style>\n/* FEE-NOTICE-STYLE-02: presentation only, existing R250 notices. */\n'+',\n'.join(sels)+''' {
+          background:rgba(235,248,235,.84)!important;
+          color:#111111!important;
+          border:1px solid rgba(255,255,255,.92)!important;
+          border-radius:10px!important;
+          padding:10px 12px!important;
+          font-size:14px!important;
+          font-weight:700!important;
+          line-height:1.45!important;
+          text-align:left!important;
+          box-shadow:none!important;
+          overflow-wrap:anywhere;
+        }
+        '''+',\n'.join(s+' p' for s in sels)+''' {
+          background:transparent!important;
+          color:inherit!important;
+          font:inherit!important;
+          margin:6px 0 0!important;
+          padding:0!important;
+          text-align:left!important;
+          border:0!important;
+          box-shadow:none!important;
+        }
+        '''+',\n'.join(s+' strong' for s in sels)+''' {
+          color:inherit!important;
+          font-weight:700!important;
+        }
+        '''+('body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!important;}\n' if 'body #result.shopdropMinimumSaved' in sels else '')+'</style>\n')
+
+        def transform(path, raw, spec):
+            require(blob(raw)==spec['before'], 'Source fingerprint changed: '+path+'; refusing to overwrite.')
+            text=raw.decode('utf-8')
+            require(text.count('</head>')==1 and 'FEE-NOTICE-STYLE-02' not in text, 'Unexpected stylesheet anchor: '+path)
+            addition=css(spec['selectors'])
+            updated=text.replace('</head>',addition+'</head>',1)
+            require(updated.count(addition)==1 and updated.replace(addition,'',1)==text, 'Non-style content changed: '+path)
+            require(blob(updated.encode('utf-8'))==spec['after'], 'Reviewed output fingerprint mismatch: '+path)
+            return updated.encode('utf-8')
+
+        def main():
+            require(os.environ.get('GITHUB_REPOSITORY','').lower()==REPO.lower(),'Wrong repository')
+            require(os.environ.get('GITHUB_REF')=='refs/heads/'+BRANCH,'Protected branch: refusing to run')
+            require(git('branch','--show-current')==BRANCH,'Wrong checked-out branch')
+            require(not git('status','--porcelain'),'Unclean checkout; refusing changes')
+            require(set(PLAN).isdisjoint(PROTECTED),'Invalid target list')
+            for path,expected in PROTECTED.items():
+                require(blob(Path(path).read_bytes())==expected,'Protected dependency changed: '+path)
+            # Check all source and reviewed output fingerprints before writing anything.
+            revised={path:transform(path,Path(path).read_bytes(),spec) for path,spec in PLAN.items()}
+            for path,data in revised.items():
+                Path(path).write_bytes(data)
+                print('PASS scoped presentation only:',path,blob(data))
+            require(set(git('diff','--name-only').splitlines())==set(PLAN),'Unexpected files changed')
+            for path,expected in PROTECTED.items():
+                require(blob(Path(path).read_bytes())==expected,'Protected dependency altered: '+path)
+            git('diff','--check')
+            print('PASS: six HTML pages, additive scoped CSS only; all original page content, functional code and policy wording preserved.')
+
+        if __name__=='__main__':
+            main()
+        PYCODE
+    - name: Commit only six approved presentation pages
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        test "$(git branch --show-current)" = shopdrop-phase6-integration
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- public/index.html public/help.html public/sell-item.html public/checkout.html public/product-shopping-194a.html public/product.html
+        git diff --cached --check
+        git commit -m "FEE-NOTICE-STYLE-02: matching transparent R250 notices"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: patch
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+  verify:
+    needs: deploy
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        persist-credentials: false
+    - name: Verify committed and published styles and protected files
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        import subprocess
+        EXPECTED={'public/index.html': '4d2c344554a34f697e94c31084b13d1e267449bb', 'public/help.html': 'e084105a4ea5906f2ff80fc4e0c1980e9897375a', 'public/sell-item.html': 'a7568864df75c8718bdcf0494b6702edba0a1aca', 'public/checkout.html': '4f5b94a0a8e1e27639df9260cb3494fcaf4c6304', 'public/product-shopping-194a.html': '8f44295944c02e7c4527076799570c104153bcb6', 'public/product.html': '52e20bf57381ab376927cc3c08f70c2d5633b590', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-cart-address-bridge.js': '2619b373b1c8c6087475d061d36fed3384260359', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', '.github/workflows/shopdrop-fee-message-01.yml': 'fe21f22c545bcbbb5f24ec54ad58da96ca6ce7bc', 'public/terms.html': '7bc209a8355dda4fbd05a1a341507f11fee527f8', 'public/seller-provider-rules.html': '4e9a6508897948d95bfb649e5039463db496459c', 'public/returns-policy.html': '8399262ef852bca25e0b141af392d984cd554cb5'}
+        for path, sha in EXPECTED.items():
+            actual = subprocess.check_output(['git','hash-object',path],text=True).strip()
+            if actual != sha: raise SystemExit('Unexpected integration-branch file: '+path)
+            print('PASS exact file fingerprint:',path)
+        PYCODE
+        for FILE in index.html help.html sell-item.html checkout.html product-shopping-194a.html product.html; do
+          EXPECTED="$(git hash-object "public/$FILE")"
+          MATCHED=false
+          for ATTEMPT in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://shopadrop.co.za/$FILE?stylenoticeverify=$GITHUB_RUN_ID-$ATTEMPT" -o "$RUNNER_TEMP/fee-message-verify.html" && [ "$(git hash-object "$RUNNER_TEMP/fee-message-verify.html")" = "$EXPECTED" ]; then MATCHED=true; break; fi
+            sleep 5
+          done
+          if [ "$MATCHED" != true ]; then echo "::error::Published page does not match: $FILE"; exit 1; fi
+          echo "PASS published $FILE"
+        done
+        echo 'FEE-NOTICE-STYLE-02: all six published pages match reviewed style-only fingerprints. Original website code and wording preserved.' >> "$GITHUB_STEP_SUMMARY"
