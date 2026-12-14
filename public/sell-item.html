@@ -79,9 +79,7 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 <main>
 <a href="./index.html">← Shop&Drop</a>
 <h1>Sell an Item — FREE</h1>
-<aside id="shopdropMinimumSeller" aria-label="Minimum combined advertising value"><strong>IMPORTANT — MINIMUM COMBINED ADVERTISING VALUE: R250</strong>
-<p>• <strong>FREE registration and advertising.</strong></p><p>• R250 combined available product value; individual products may cost less.</p><p>• Below R250, advertisements are saved privately until enough qualifying stock is added. No manual approval.</p><p>• One seller per checkout because the courier collects from that seller's address.</p><p>• <strong>NO extra card or EFT processing fees</strong> for buyers or sellers. Shop&amp;Drop covers standard processing costs from its 7% or 10% commission. The R250 minimum helps keep payment and delivery costs low.</p>
-</aside>
+<aside id="shopdropMinimumSeller" aria-label="Minimum product listing value"><strong>MINIMUM PRODUCT LISTING VALUE – R250</strong><p>Advertise an individual item for R250 or more, or combine lower-priced items into one combo worth at least R250.</p><p>This minimum helps keep transactions cost-effective by reducing the impact of payment processing and bank settlement fees.</p><p><strong>Advertising remains FREE.</strong> Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.</p></aside>
 <div id="shopdropSellerOverview198i">
 <section class="panel notice"><p>Advertise new, handmade and second-hand products anywhere in South Africa. It is free to register and advertise.</p><p class="muted">Sign in when you want to advertise an item or check your sales. Your private contact details stay protected.</p></section>
 <section class="panel"><h2>Sell Your Products — FREE</h2><p>Advertise your own products, including handmade items and second-hand goods.</p>
@@ -137,12 +135,13 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 <label for="d">Describe your item</label>
 <textarea id="d" maxlength="3000" minlength="10" required placeholder="Condition, size, age, defects and any details a buyer should know"></textarea>
 
-<label for="p">Your selling price per item in rand (R)</label>
-<input id="p" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 80">
+<label for="p">Your selling price per item or complete combo in rand (R)</label>
+<input id="p" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 250">
 <label for="shopdropAvailableQuantity">Available quantity</label>
 <input id="shopdropAvailableQuantity" type="number" min="1" max="10000" step="1" value="1" inputmode="numeric" required aria-describedby="shopdropQuantityHelp shopdropListingValue">
-<p class="muted" id="shopdropQuantityHelp">Enter 1 for a single item or a complete bundle. Enter the number available if you have several identical items at the same price and condition.</p>
-<p id="shopdropListingValue" role="status" aria-live="polite">Total value of this advertisement: —</p>
+<p class="muted" id="shopdropQuantityHelp">Enter 1 for one item or one complete combo. If you have several identical items or complete combos, enter the number available. Each must cost R250 or more.</p>
+<p id="shopdropListingValue" role="status" aria-live="polite">Selling price per item or combo: —</p>
+<aside id="shopdropCombo250Warning" role="status" aria-live="polite" hidden style="background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;line-height:1.5;margin:12px 0"><strong>Minimum selling price – R250</strong><p>Your advertised price is below R250. Combine your item with other items into one combo worth at least R250. Use up to six photographs to show all items included. Enter the packed size and weight of the complete combo.</p></aside>
 
 <label for="condition">Condition</label>
 <select id="condition">
@@ -159,11 +158,11 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 <section>
 <h2>Packed parcel measurements</h2>
 <p class="muted">
-Measure the item after packing it securely.
+Measure the item or complete combo after packing it securely.
 These measurements help calculate courier
 delivery charges. Enter the complete packed
 parcel size, not only the item's size.
-If you are selling several identical units, enter the packed measurements for one unit. For a bundle priced as one item, enter the packed measurements for the entire bundle. The courier must confirm the full order's delivery charge before payment.
+If you are selling several identical units, enter the packed measurements for one unit. For a combo priced as one item, pack all included items safely in one parcel and enter its complete length, width, height and total weight, including packaging. The courier must confirm the full order's delivery charge before payment.
 </p>
 
 <label for="shippingWeightKg">
@@ -212,7 +211,7 @@ when approved courier services are activated.
 <label for="shopdropPhotoCamera">Or take a picture with your phone</label>
 <input id="shopdropPhotoCamera" type="file" accept="image/*" capture="environment">
 
-<p class="muted">The first picture is the main picture. You can add photos in more than one selection.</p>
+<p class="muted">The first picture is the main picture. For a combo, show everything included in the first photo, then use the remaining five photos for individual items or details. You can add or replace photos as needed.</p>
 <div id="savedPhotographs" aria-label="Already uploaded photographs"></div>
 <div id="shopdropPhotoPreview" aria-label="Selected photographs"></div>
 <p id="uploadStatus" class="muted" role="status"></p>
@@ -250,15 +249,20 @@ const sb=createClient(
 const $=id=>document.getElementById(id);
 let pendingId=null,photosAttached=false,processing=false,recoveredListing=false;
 let minimumSubmissionFinished=false;
-// MIN250-S1: local estimate only. The server determines combined eligible stock.
+// COMBO250: the price of one complete listing is the minimum, never quantity multiplied by price.
 const min250Money=cents=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);
+const combo250Minimum=25000;
+const combo250Warning="Your advertised price is below R250. Combine your item with other items into one combo worth at least R250. Use up to six photographs to show all items included. Enter the packed size and weight of the complete combo.";
+function combo250PriceCents(){
+  const raw=$('p').value.trim();
+  const amount=Number(raw);
+  const cents=Math.round(amount*100);
+  return raw!=='' && Number.isFinite(amount) && amount>0 && Number.isSafeInteger(cents) && Math.abs(amount*100-cents)<0.000001 ? cents : null;
+}
 function refreshListingValue(){
-  const price=Number($('p').value);
-  const qty=Number($('shopdropAvailableQuantity').value);
-  const cents=Math.round(price*100);
-  const value=cents*qty;
-  $('shopdropListingValue').textContent='Total value of this advertisement: '+
-    (price>0 && Number.isSafeInteger(qty) && qty>=1 && qty<=10000 && Number.isSafeInteger(value) ? min250Money(value) : '—');
+  const cents=combo250PriceCents();
+  $('shopdropListingValue').textContent='Selling price per item or combo: '+(cents===null?'—':min250Money(cents));
+  $('shopdropCombo250Warning').hidden=cents===null||cents>=combo250Minimum;
 }
 $('p').addEventListener('input',refreshListingValue);
 $('shopdropAvailableQuantity').addEventListener('input',refreshListingValue);
@@ -421,6 +425,13 @@ $('itemForm').addEventListener('submit',async event=>{
   event.preventDefault();
   if(processing||minimumSubmissionFinished)return;
   if(!$('itemForm').reportValidity())return;
+  const listingCents=combo250PriceCents();
+  if(listingCents===null||listingCents<combo250Minimum){
+    refreshListingValue();
+    show(listingCents===null?'Enter a valid selling price with no more than two decimal places.':combo250Warning,true);
+    $('p').focus();
+    return;
+  }
 
   processing=true;
   $('postButton').disabled=true;
@@ -519,8 +530,9 @@ $('itemForm').addEventListener('submit',async event=>{
 
     const amount=Number($('p').value);
 
-    if(!Number.isFinite(amount)||amount<=0){
-      throw Error('Enter a valid price.');
+    if(combo250PriceCents()===null||combo250PriceCents()<combo250Minimum){
+      refreshListingValue();
+      throw Error(combo250Warning);
     }
     const availableQuantity=Number($('shopdropAvailableQuantity').value);
     if(!Number.isSafeInteger(availableQuantity)||availableQuantity<1||availableQuantity>10000){
@@ -654,23 +666,11 @@ $('itemForm').addEventListener('submit',async event=>{
       {body:{product_id:pendingId}}
     );
 
-    // A server-confirmed pending save is a successful outcome, not a posting error.
+    // A rejected price stays editable; preserve the draft and existing photographs.
     if(!publishError && result?.ok===true && result.saved_pending===true && result.published===false){
-      const remaining=Number(result.additional_listing_cents_required);
-      const minimum=Number(result.minimum_product_cents);
-      const combined=Number(result.combined_listing_cents);
-      if(!Number.isSafeInteger(remaining)||remaining<=0||!Number.isSafeInteger(minimum)||minimum<=0||!Number.isSafeInteger(combined)||combined<0||combined+remaining!==minimum){
-        throw Error('Your item is saved. Refresh My Product Advertisements to check its publication status.');
-      }
-      show('ADVERTISEMENT SAVED — NOT YET PUBLISHED\n'+
-        'Combined eligible value: '+min250Money(combined)+'\n'+
-        'Minimum combined value: '+min250Money(minimum)+'\n'+
-        'Please add another '+min250Money(remaining)+' in products or stock. Qualifying submitted advertisements publish automatically once the minimum is reached.');
-      $('result').classList.add('shopdropMinimumSaved');
-      appendNewAdvertisementLink();
-      minimumSubmissionFinished=true;
-      $('postButton').textContent='Advertisement Saved';
-      $('postButton').disabled=true;
+      $('shopdropCombo250Warning').hidden=false;
+      show(combo250Warning,true);
+      $('p').focus();
       return;
     }
 
@@ -693,9 +693,6 @@ $('itemForm').addEventListener('submit',async event=>{
       '='+encodeURIComponent(pendingId);
     link.textContent=' View your item';
     $('result').append(link);
-    if(Number.isSafeInteger(Number(result.published_count))&&Number(result.published_count)>1){
-      $('result').append(document.createTextNode('\n'+Number(result.published_count)+' qualifying advertisements have been published together.'));
-    }
     appendNewAdvertisementLink();
     minimumSubmissionFinished=true;
 

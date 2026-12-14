@@ -22,23 +22,10 @@
   // Keep this display threshold aligned with the approved database policy (25000 cents).
   const MIN250_PRODUCT_CENTS = 25000;
   let min250MissingCents = 0;
-  const min250Money = cents => new Intl.NumberFormat('en-ZA', {style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);
   function min250BlocksNewOrder(){ return !pendingOrderId && min250MissingCents > 0; }
-  function min250Message(){ return 'Please add another '+min250Money(min250MissingCents)+' in products from the same seller to reach the minimum purchase value of '+min250Money(MIN250_PRODUCT_CENTS)+'.'; }
+  function min250Message(){ return 'An advertised product is no longer available at its current price. Refresh your shopping bag or contact support.'; }
   function min250Notice(applicable, verified, subtotalCents){
     min250MissingCents = applicable && verified ? Math.max(0,MIN250_PRODUCT_CENTS-subtotalCents) : 0;
-    let notice=$('shopdropMin250BuyerNotice');
-    if(!notice){
-      notice=document.createElement('aside'); notice.id='shopdropMin250BuyerNotice';
-      notice.setAttribute('role','status'); notice.setAttribute('aria-live','polite');
-      notice.style.cssText='background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0;line-height:1.5;white-space:pre-line';
-      $('total').insertAdjacentElement('afterend',notice);
-    }
-    notice.hidden=!applicable;
-    if(!applicable){notice.textContent='';return;}
-    let summary='IMPORTANT — MINIMUM PURCHASE VALUE: R250 PER SELLER\nTo keep buying, selling and delivery costs as low as possible, buy products worth at least R250 from the same seller. You may combine different products or quantities. Delivery charges and Shop&Drop commission do not count toward the minimum. The courier collects from one seller at a time.';
-    if(verified&&!pendingOrderId){summary+='\n\n'+(min250MissingCents>0?min250Message():'Minimum purchase value reached. Existing delivery and payment requirements still apply.');}
-    notice.textContent=summary;
   }
   let checkoutOwner200b=null,checkoutEpoch200b=0,checkoutLocked200b=false,checkoutReady200b=false,loadSequence200b=0;
   function clearCheckoutDisplay200b(){
