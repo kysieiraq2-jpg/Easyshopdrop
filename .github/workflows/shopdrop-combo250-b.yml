@@ -1,0 +1,250 @@
+name: ShopDrop COMBO250-B — seller listing minimum and combo guidance
+'on':
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-combo250-b.yml
+permissions:
+  contents: read
+concurrency:
+  group: shopdrop-combo250-b
+  cancel-in-progress: false
+jobs:
+  patch:
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout integration branch only
+      uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 0
+    - name: Review fingerprints, apply and test exact COMBO250 changes
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        python3 <<'PYCODE'
+        from pathlib import Path
+        import hashlib, os, re, subprocess, json, tempfile
+        REPO='kysieiraq2-jpg/Easyshopdrop'
+        BRANCH='shopdrop-phase6-integration'
+        PLAN={'public/index.html': ('5925a7fac0e7c58b5b2fea51ea15379b9f4d3c51', '7e9f623351e02a9a97e23a34d93dfa35f187c095'), 'public/sell-item.html': ('6d7dea0d2c402f66bd6f36c5b2fa880caf3bcd1f', '8d24d3d4c4c78d56a003e8ffc504afa2ba5a364d'), 'public/checkout.html': ('98b7649e41ef2f1c965f0f352599793a06cd0cb5', '24112d58cbd9976d9d28fcbfab2e0f76d610fb07'), 'public/product-shopping-194a.html': ('95c37921d85dc4f98d1cfeee5ca501410926f2e8', '9880252b544a997fb88715d819573b148a57d6de'), 'public/product.html': ('d34dba44068eee321c891f4b3aa9bc6e065061be', '410705849713d600ed8ae9f0fc737687d818a1a2'), 'public/help.html': ('093fe7e30b75c9926d57c69e37acd7d8bd5d6b21', '20a1f263793b0ecb1993d88ccbedd0234a29d0bb'), 'public/terms.html': ('7bc209a8355dda4fbd05a1a341507f11fee527f8', '5a9b3977f4d61223643eb068a28313375e132a9d'), 'public/seller-provider-rules.html': ('4e9a6508897948d95bfb649e5039463db496459c', '0cae79d430f0f57119fffeb8f433d257bcb20dd6'), 'public/restricted-listings.html': ('5d2b7ae552f0aa6cf4b0a83ed804e6e22f4d0755', '777560eea62c45381e444ab2d608a7446eae412c'), 'public/returns-policy.html': ('8399262ef852bca25e0b141af392d984cd554cb5', 'a5dcb9876e133a4f1be2c3fd49bb5d60503edc40'), 'public/shopdrop-cart-address-bridge.js': ('2619b373b1c8c6087475d061d36fed3384260359', '447556d51785ed5c1fdf66d50b7a331a9f712da8')}
+        PROTECTED={'public/shopdrop-product-photos.js': 'ff88eb605e4a3134e825333de4808cb81280f772', 'public/shopdrop-product-detail-supabase.js': '4407eadea9b22a89d72eaa204ed295ba7bf8ec9f', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-single-courier-199da.js': '17e8fdfa3001097b41d916e7e0376859ffc3b4fc', 'public/shopdrop-courier-quote-bridge.js': '0a7c071742396002592bb258f48afa37313cf84a', 'public/shopdrop-service-checkout-193e.js': '2f0d77da38d54242ed4cf6b7209f25739caee8a1', 'public/shopdrop-dispatch-checkout-192de.js': '5311579616182c5e172c5bd03c4a85e176f8feb6', 'public/shopdrop-single-checkout-pay04r.js': '39e6b5a3aceca9847485d03154eeff7d3244b075', 'public/shopdrop-category-search-198d.css': 'ceac8ac28ec761d667cc3cf01d7626eb47639873', 'public/v26-professional.css': '0fbc02c18ead75c27c8a3c42e876f8e43a015221', 'public/shopdrop-unified-cards.css': 'c3794b1625fba2be0ccaf5ddf4a124abb987e2a7', 'public/v26-homepage-layout.js': 'dbd7a68df3d568c54aab179495f5b7b9eb722206', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', 'public/shopdrop-visual-home-v1.webp': '8ece850ec1caa9526c512a5391343311f22b9e11'}
+
+        POLICY='Advertise an individual item for R250 or more, or combine lower-priced items into one combo worth at least R250.'
+        WHY='This minimum helps keep transactions cost-effective by reducing the impact of payment processing and bank settlement fees.'
+        FEE='Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.'
+        NEWPARA="Each individual physical-product listing or complete combo must have a seller's asking price of at least R250. Lower-priced items may be combined into one genuine combo with one listing reference and one selling price. For a combo, enter the packed dimensions and weight of the complete parcel, including packaging. Each available unit must independently meet the R250 listing minimum; stock quantity and separate listings do not count toward it. The minimum does not apply to Other Services or Transport Services &amp; Equipment Hire."
+        ORDERPARA='Products in a South African physical-product checkout must be from one seller and the same pickup address. Each published item or complete combo already meets the R250 listing minimum. Buyers may select any individual advertised item or combo without being required to add further items. Delivery and commission are separate. Existing stock reservations, individual references and confirmed courier quotations remain applicable. Other Services and Transport Services &amp; Equipment Hire are exempt from the product listing minimum.'
+        WARN='Your advertised price is below R250. Combine your item with other items into one combo worth at least R250. Use up to six photographs to show all items included. Enter the packed size and weight of the complete combo.'
+        PRICE_JS="""// COMBO250: the price of one complete listing is the minimum, never quantity multiplied by price.
+        const min250Money=cents=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);
+        const combo250Minimum=25000;
+        const combo250Warning="Your advertised price is below R250. Combine your item with other items into one combo worth at least R250. Use up to six photographs to show all items included. Enter the packed size and weight of the complete combo.";
+        function combo250PriceCents(){
+          const raw=$('p').value.trim();
+          const amount=Number(raw);
+          const cents=Math.round(amount*100);
+          return raw!=='' && Number.isFinite(amount) && amount>0 && Number.isSafeInteger(cents) && Math.abs(amount*100-cents)<0.000001 ? cents : null;
+        }
+        function refreshListingValue(){
+          const cents=combo250PriceCents();
+          $('shopdropListingValue').textContent='Selling price per item or combo: '+(cents===null?'—':min250Money(cents));
+          $('shopdropCombo250Warning').hidden=cents===null||cents>=combo250Minimum;
+        }
+        $('p').addEventListener('input',refreshListingValue);
+        $('shopdropAvailableQuantity').addEventListener('input',refreshListingValue);"""
+        SUBMIT_JS="""  if(!$('itemForm').reportValidity())return;
+          const listingCents=combo250PriceCents();
+          if(listingCents===null||listingCents<combo250Minimum){
+            refreshListingValue();
+            show(listingCents===null?'Enter a valid selling price with no more than two decimal places.':combo250Warning,true);
+            $('p').focus();
+            return;
+          }
+
+          processing=true;"""
+        PENDING_JS="""    // A rejected price stays editable; preserve the draft and existing photographs.
+            if(!publishError && result?.ok===true && result.saved_pending===true && result.published===false){
+              $('shopdropCombo250Warning').hidden=false;
+              show(combo250Warning,true);
+              $('p').focus();
+              return;
+            }
+
+        """
+        BUYER_JS="""  function min250Message(){ return 'An advertised product is no longer available at its current price. Refresh your shopping bag or contact support.'; }
+          function min250Notice(applicable, verified, subtotalCents){
+            min250MissingCents = applicable && verified ? Math.max(0,MIN250_PRODUCT_CENTS-subtotalCents) : 0;
+          }
+        """
+        def require(ok,message):
+            if not ok: raise SystemExit(message)
+        def git(*args):
+            return subprocess.check_output(['git',*args],text=True).strip()
+        def blob(raw):
+            return hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest()
+        def transform(path,raw):
+            require(blob(raw)==PLAN[path][0],'Source fingerprint changed: '+path)
+            original=raw.decode('utf-8')
+            s=original
+            def sub(old,new):
+                nonlocal s
+                require(s.count(old)==1,'Anchor missing or duplicated: '+path+' '+old[:80])
+                s=s.replace(old,new,1)
+            def match(pattern,new):
+                matches=list(re.finditer(pattern,s))
+                require(len(matches)==1,'Pattern missing or duplicated: '+path+' '+pattern[:80])
+                sub(matches[0].group(0),new)
+            name=Path(path).name
+            if name=='index.html':
+                tag=re.search(r'<aside aria-label="Minimum product purchase"[^>]*>',s)
+                require(tag is not None,'Homepage notice missing')
+                match(r'<aside aria-label="Minimum product purchase"[^>]*>[\s\S]*?</aside>',tag.group(0)+'<strong>MINIMUM PRODUCT LISTING VALUE – R250</strong><p>'+POLICY+'</p><p>'+WHY+'</p><p><strong>Advertising remains FREE.</strong></p></aside>')
+            elif name=='sell-item.html':
+                match(r'<aside id="shopdropMinimumSeller"[\s\S]*?</aside>','<aside id="shopdropMinimumSeller" aria-label="Minimum product listing value"><strong>MINIMUM PRODUCT LISTING VALUE – R250</strong><p>'+POLICY+'</p><p>'+WHY+'</p><p><strong>Advertising remains FREE.</strong> '+FEE+'</p></aside>')
+                sub('Your selling price per item in rand (R)','Your selling price per item or complete combo in rand (R)')
+                sub('required placeholder="e.g. 80"','required placeholder="e.g. 250"')
+                sub('Enter 1 for a single item or a complete bundle. Enter the number available if you have several identical items at the same price and condition.','Enter 1 for one item or one complete combo. If you have several identical items or complete combos, enter the number available. Each must cost R250 or more.')
+                sub('<p id="shopdropListingValue" role="status" aria-live="polite">Total value of this advertisement: —</p>','<p id="shopdropListingValue" role="status" aria-live="polite">Selling price per item or combo: —</p>\n<aside id="shopdropCombo250Warning" role="status" aria-live="polite" hidden style="background:#fff3f3;color:#991b1b;border:1px solid #b91c1c;border-radius:8px;padding:12px;line-height:1.5;margin:12px 0"><strong>Minimum selling price – R250</strong><p>'+WARN+'</p></aside>')
+                sub('Measure the item after packing it securely.','Measure the item or complete combo after packing it securely.')
+                sub('For a bundle priced as one item, enter the packed measurements for the entire bundle.','For a combo priced as one item, pack all included items safely in one parcel and enter its complete length, width, height and total weight, including packaging.')
+                sub('The first picture is the main picture. You can add photos in more than one selection.','The first picture is the main picture. For a combo, show everything included in the first photo, then use the remaining five photos for individual items or details. You can add or replace photos as needed.')
+                match(r'// MIN250-S1:[\s\S]*?\$\(\'shopdropAvailableQuantity\'\)\.addEventListener\(\'input\',refreshListingValue\);',PRICE_JS)
+                sub("  if(!$('itemForm').reportValidity())return;\n\n  processing=true;",SUBMIT_JS)
+                sub("    if(!Number.isFinite(amount)||amount<=0){\n      throw Error('Enter a valid price.');\n    }","    if(combo250PriceCents()===null||combo250PriceCents()<combo250Minimum){\n      refreshListingValue();\n      throw Error(combo250Warning);\n    }")
+                match(r'    // A server-confirmed pending save[\s\S]*?(?=    if\(publishError\|\|result\?\.published!==true\))',PENDING_JS)
+                match(r'    if\(Number\.isSafeInteger\(Number\(result\.published_count\)\)&&Number\(result\.published_count\)>1\)\{[\s\S]*?\n    \}\n','')
+            elif name in ('checkout.html','product-shopping-194a.html','product.html'):
+                match(r'<aside aria-label="Minimum purchase information"[^>]*>[\s\S]*?</aside>','')
+                if name=='checkout.html': sub('./shopdrop-cart-address-bridge.js?v=200c-min250b1','./shopdrop-cart-address-bridge.js?v=combo250b1')
+            elif name=='help.html':
+                match(r'<div style="border:1px solid #b91c1c;border-radius:8px;padding:12px;background:#fff5f5;color:#991b1b"><strong>WHY R250 AND ONE SELLER PER CHECKOUT\?</strong>[\s\S]*?</div><p>Shop&amp;Drop brings independent sellers[\s\S]*?</p><p>There is no R250 minimum price[\s\S]*?</p>','<div style="border:1px solid #b91c1c;border-radius:8px;padding:12px;background:#fff5f5;color:#991b1b"><strong>R250 MINIMUM PRODUCT LISTING VALUE</strong><p>'+POLICY+'</p><p>'+WHY+'</p><p>'+FEE+'</p><p>Other Services and Transport Services &amp; Equipment Hire are exempt.</p></div><p>Shop&amp;Drop brings independent sellers and buyers together; it is not one shop with all products in one warehouse. Products from different sellers require separate checkouts.</p><p>'+NEWPARA+'</p>')
+            elif name=='terms.html':
+                match(r'<p><strong>Minimum combined advertising value:</strong>[\s\S]*?</p>','<p><strong>Minimum product listing value:</strong> '+NEWPARA+'</p>')
+                match(r'<p><strong>Minimum order and collection:</strong>[\s\S]*?</p>','<p><strong>Product orders and collection:</strong> '+ORDERPARA+'</p>')
+            elif name=='seller-provider-rules.html':
+                match(r'<p>There is no R250 minimum price for an individual product\.[\s\S]*?</p>','<p>'+NEWPARA+'</p>')
+                match(r'<p>Each South African physical-product checkout must contain products from <strong>one seller,[\s\S]*?</p>','<p>'+ORDERPARA+' Sellers must provide the correct collection address.</p>')
+            elif name=='restricted-listings.html':
+                match(r'<p>The R250 combined stock minimum[\s\S]*?</p>','<p>Each individual physical product or complete combo must have a genuine selling price of at least R250. Do not inflate prices or quantities, create fictitious advertisements, or misstate availability, combo contents or parcel measurements. Existing lawful-product and safety requirements continue to apply.</p>')
+            elif name=='returns-policy.html':
+                match(r'<p>For purchase orders, the R250 minimum applies[\s\S]*?</p>','<p>The R250 minimum applies to physical-product listing prices, not to eligibility for lawful refunds, returns or cancellations. Each affected product, combo, quantity and payment component is assessed under the existing applicable refund rules and mandatory consumer rights.</p>')
+                sub('This minimum-order policy does not create a new refund fee','This minimum listing policy does not create a new refund fee')
+            elif name=='shopdrop-cart-address-bridge.js':
+                match(r'  function min250Message\(\)\{[\s\S]*?\n  \}\n(?=  let checkoutOwner200b)',BUYER_JS)
+                sub("  const min250Money = cents => new Intl.NumberFormat('en-ZA', {style:'currency',currency:'ZAR',minimumFractionDigits:2}).format(cents/100);\n",'')
+            else: raise SystemExit('Unexpected target')
+            stale=r'individual (?:items|products) may cost less|There is no R250 minimum price|combined (?:available product|eligible product|product stock)|Please add another.*products from the same seller|MINIMUM PURCHASE VALUE: R250 PER SELLER|MINIMUM PURCHASE: R250 PER SELLER|Qualifying submitted advertisements publish automatically|MINIMUM COMBINED ADVERTISING VALUE'
+            require(not re.search(stale,s,re.I),'Stale wording: '+path)
+            if name.endswith('.html'):
+                refs=lambda value:re.findall(r'<script\b[^>]*src="[^"]+"[^>]*>',value.replace('200c-min250b1','combo250b1'))
+                require(refs(original)==refs(s),'Unrelated script reference changed: '+path)
+            revised=s.encode('utf-8')
+            require(blob(revised)==PLAN[path][1],'Reviewed result fingerprint mismatch: '+path)
+            return revised
+
+        def test_local_rules():
+            # Execute the actual revised price-check and warning helpers with a minimal DOM.
+            fixture="""const assert=require('node:assert/strict');
+        const nodes={p:{value:'',addEventListener(){}},shopdropAvailableQuantity:{value:'1',addEventListener(){}},shopdropListingValue:{},shopdropCombo250Warning:{}};
+        const $=id=>nodes[id];
+        """+PRICE_JS+"""
+        let count=0;
+        for(const [value,quantity,cents,hidden] of [
+         ['25','10',2500,false],['100','3',10000,false],['150','2',15000,false],['249.99','10',24999,false],
+         ['250','1',25000,true],['250','10',25000,true],['250.01','1',25001,true],['300','1',30000,true],
+         ['1000','1',100000,true],['','1',null,true],['0','1',null,true],['-50','1',null,true],['250.001','1',null,true],['NaN','1',null,true]
+        ]){nodes.p.value=value;nodes.shopdropAvailableQuantity.value=quantity;refreshListingValue();assert.equal(combo250PriceCents(),cents);assert.equal(nodes.shopdropCombo250Warning.hidden,hidden);count++;}
+        let min250MissingCents=0;const MIN250_PRODUCT_CENTS=25000;let pendingOrderId=null;
+        function min250BlocksNewOrder(){return !pendingOrderId && min250MissingCents>0;}
+        """+BUYER_JS+"""
+        for(const [applicable,verified,subtotal,expected] of [[true,true,25000,false],[true,true,50000,false],[true,true,24999,true],[false,true,100,false],[true,false,100,false]]){min250Notice(applicable,verified,subtotal);assert.equal(min250BlocksNewOrder(),expected);count++;}
+        min250Notice(true,true,100);pendingOrderId='existing';assert.equal(min250BlocksNewOrder(),false);count++;
+        assert.ok(!min250Message().includes('add another'));count++;
+        console.log('PASS '+count+' focused seller-price and internal checkout safeguard cases');
+        """
+            subprocess.run(['node','-'],input=fixture,text=True,check=True)
+
+        def main():
+            require(os.environ.get('GITHUB_REPOSITORY','').lower()==REPO.lower(),'Wrong repository.')
+            require(os.environ.get('GITHUB_REF')=='refs/heads/'+BRANCH,'Protected branch; refusing to run.')
+            require(git('branch','--show-current')==BRANCH,'Wrong checkout.')
+            require(not git('status','--porcelain'),'Unclean checkout.')
+            for path,sha in PROTECTED.items(): require(blob(Path(path).read_bytes())==sha,'Protected file changed: '+path)
+            revised={path:transform(path,Path(path).read_bytes()) for path in PLAN}
+            test_local_rules()
+            # Parse the real seller ES module and cart JS before writing any source files.
+            with tempfile.TemporaryDirectory() as folder:
+                seller=revised['public/sell-item.html'].decode('utf-8')
+                modules=re.findall(r'<script type="module">([\s\S]*?)</script>',seller)
+                require(len(modules)==1,'Unexpected module count')
+                f=Path(folder)/'seller.mjs'; f.write_text(modules[0],encoding='utf-8'); subprocess.run(['node','--check',str(f)],check=True)
+                f=Path(folder)/'cart.js'; f.write_bytes(revised['public/shopdrop-cart-address-bridge.js']); subprocess.run(['node','--check',str(f)],check=True)
+            for path,raw in revised.items(): Path(path).write_bytes(raw)
+            require(set(git('diff','--name-only').splitlines())==set(PLAN),'Unexpected changed paths')
+            for path,sha in PROTECTED.items(): require(blob(Path(path).read_bytes())==sha,'Protected file altered: '+path)
+            git('diff','--check')
+            print('PASS: exact reviewed output hashes, scoped changes, JavaScript syntax and focused tests. No payment or courier integration code changed.')
+        if __name__=='__main__':
+            main()
+        PYCODE
+    - name: Commit only approved files
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+        test "$(git branch --show-current)" = shopdrop-phase6-integration
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- public/index.html public/sell-item.html public/checkout.html public/product-shopping-194a.html public/product.html public/help.html public/terms.html public/seller-provider-rules.html public/restricted-listings.html public/returns-policy.html public/shopdrop-cart-address-bridge.js
+        git diff --cached --check
+        git commit -m "COMBO250-B: enforce listing-stage guidance and simplify buyer checkout"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: patch
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+  verify:
+    needs: deploy
+    if: github.repository == 'kysieiraq2-jpg/Easyshopdrop' && github.ref == 'refs/heads/shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        persist-credentials: false
+    - name: Verify all deployed files and preserved dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 <<'PYCODE'
+        from pathlib import Path
+        import hashlib
+        EXPECTED={'public/index.html': '7e9f623351e02a9a97e23a34d93dfa35f187c095', 'public/sell-item.html': '8d24d3d4c4c78d56a003e8ffc504afa2ba5a364d', 'public/checkout.html': '24112d58cbd9976d9d28fcbfab2e0f76d610fb07', 'public/product-shopping-194a.html': '9880252b544a997fb88715d819573b148a57d6de', 'public/product.html': '410705849713d600ed8ae9f0fc737687d818a1a2', 'public/help.html': '20a1f263793b0ecb1993d88ccbedd0234a29d0bb', 'public/terms.html': '5a9b3977f4d61223643eb068a28313375e132a9d', 'public/seller-provider-rules.html': '0cae79d430f0f57119fffeb8f433d257bcb20dd6', 'public/restricted-listings.html': '777560eea62c45381e444ab2d608a7446eae412c', 'public/returns-policy.html': 'a5dcb9876e133a4f1be2c3fd49bb5d60503edc40', 'public/shopdrop-cart-address-bridge.js': '447556d51785ed5c1fdf66d50b7a331a9f712da8', 'public/shopdrop-product-photos.js': 'ff88eb605e4a3134e825333de4808cb81280f772', 'public/shopdrop-product-detail-supabase.js': '4407eadea9b22a89d72eaa204ed295ba7bf8ec9f', 'public/shopdrop-checkout-connector.js': '3ee71b42d479f9f88d4128c9f6bb1e3755353e11', 'public/supabase-adapter.js': '8b9ed8399374d7b110dfe458f4fb7805caba4ec1', 'public/shopdrop-single-courier-199da.js': '17e8fdfa3001097b41d916e7e0376859ffc3b4fc', 'public/shopdrop-courier-quote-bridge.js': '0a7c071742396002592bb258f48afa37313cf84a', 'public/shopdrop-service-checkout-193e.js': '2f0d77da38d54242ed4cf6b7209f25739caee8a1', 'public/shopdrop-dispatch-checkout-192de.js': '5311579616182c5e172c5bd03c4a85e176f8feb6', 'public/shopdrop-single-checkout-pay04r.js': '39e6b5a3aceca9847485d03154eeff7d3244b075', 'public/shopdrop-category-search-198d.css': 'ceac8ac28ec761d667cc3cf01d7626eb47639873', 'public/v26-professional.css': '0fbc02c18ead75c27c8a3c42e876f8e43a015221', 'public/shopdrop-unified-cards.css': 'c3794b1625fba2be0ccaf5ddf4a124abb987e2a7', 'public/v26-homepage-layout.js': 'dbd7a68df3d568c54aab179495f5b7b9eb722206', '.github/workflows/shopdrop-integration-pages.yml': '5ca27368c51150bdf8f19a8cba91438c66436a1f', 'public/shopdrop-visual-home-v1.webp': '8ece850ec1caa9526c512a5391343311f22b9e11'}
+        for path,sha in EXPECTED.items():
+            b=Path(path).read_bytes()
+            actual=hashlib.sha1(b'blob '+str(len(b)).encode('ascii')+b'\0'+b).hexdigest()
+            if actual!=sha: raise SystemExit('Unexpected file fingerprint: '+path)
+        PYCODE
+        for FILE in index.html sell-item.html checkout.html product-shopping-194a.html product.html help.html terms.html seller-provider-rules.html restricted-listings.html returns-policy.html shopdrop-cart-address-bridge.js; do
+          EXPECTED="$(git hash-object "public/$FILE")"
+          MATCHED=false
+          for ATTEMPT in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://shopadrop.co.za/$FILE?combo250verify=$GITHUB_RUN_ID-$ATTEMPT" -o "$RUNNER_TEMP/combo250-verify" && [ "$(git hash-object "$RUNNER_TEMP/combo250-verify")" = "$EXPECTED" ]; then MATCHED=true; break; fi
+            sleep 5
+          done
+          if [ "$MATCHED" != true ]; then echo "::error::Published $FILE does not match reviewed source"; exit 1; fi
+          echo "PASS $FILE"
+        done
+        echo 'COMBO250-B: all eleven published files match the reviewed source; protected dependencies unchanged.' >> "$GITHUB_STEP_SUMMARY"
