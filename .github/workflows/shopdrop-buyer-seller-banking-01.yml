@@ -1,0 +1,150 @@
+name: ShopDrop Buyer Seller Banking 01 - guidance only
+
+'on':
+  workflow_dispatch:
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: ['.github/workflows/shopdrop-buyer-seller-banking-01.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: shopdrop-buyer-seller-banking-01
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Verify original sources and add banking guidance only
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+          test "$(git branch --show-current)" = shopdrop-phase6-integration
+          test -z "$(git status --porcelain)"
+          test -f .github/workflows/shopdrop-integration-pages.yml
+          cat > "$RUNNER_TEMP/shopdrop-banking-guidance.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib,json,os
+          SPEC = {'public/register.html': ('403a4b1d811c8948a6bd2f56cea14c58efe68c6a', '<h1>Create your free account</h1>', '\n<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Buying or selling? One free account is all you need.</strong><p style="margin:8px 0 0"><strong>Buyers:</strong> No banking details are required to register or browse. When payments are available, pay for your purchase securely through the approved payment provider at checkout.</p><p style="margin:8px 0 0"><strong>Advertisers:</strong> Before accepting paid sales or bookings, register one verified payout account through TradeSafe using <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. You can register and advertise for free without submitting bank details now. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Seller payout registration never requires your card CVV, card PIN, banking password or one-time banking password.</p></aside>\n'), 'public/sell-item.html': ('8d24d3d4c4c78d56a003e8ffc504afa2ba5a364d', '<section id="shopdropSellerStart198i">', '\n<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>\n'), 'public/seller.html': ('a0cd1043b3559c24ba7cdc6223c8fbb37f61ef58', '<div class=box id="list-service"><h2>List a service — FREE</h2>', '\n<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>\n'), 'public/shopdrop-vehicle-draft-private.html': ('451538319afac5eb5990ef012dc0d893b9da9c33', '<h1>Advertise your transport or equipment service</h1>', '\n<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>\n')}
+          MARKER = b'id="shopdrop-banking-guidance-01"'
+          BACKUP = Path('backups/buyer-seller-banking-01')
+
+          def blob(data):
+              return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+
+          def patched(original, sha, anchor, notice):
+              anchor, notice = anchor.encode('utf-8'), notice.encode('utf-8')
+              if blob(original) != sha or original.count(anchor) != 1 or MARKER in original:
+                  raise ValueError('Source differs from inspected original; no update permitted.')
+              updated = original.replace(anchor, anchor+notice, 1)
+              assert updated.count(MARKER) == 1
+              assert updated.replace(notice,b'',1) == original
+              assert b'<script' not in notice and b'<form' not in notice and b'<input' not in notice
+              assert notice.count(b'href="./my-banking-details-pay01a.html"') == 1
+              return updated
+
+          def plan(specs):
+              planned = []
+              for name,(sha,anchor,notice) in specs.items():
+                  path,backup=Path(name),BACKUP/name
+                  current=path.read_bytes()
+                  if backup.exists():
+                      original=backup.read_bytes()
+                      updated=patched(original,sha,anchor,notice)
+                      if current != updated:
+                          raise ValueError('Existing installation does not match original backup: '+name)
+                      planned.append((path,backup,original,updated,False))
+                  else:
+                      original=current
+                      updated=patched(original,sha,anchor,notice)
+                      planned.append((path,backup,original,updated,True))
+              if len({row[-1] for row in planned}) != 1:
+                  raise ValueError('Partial prior installation; stop safely.')
+              return planned
+
+          def install(specs):
+              planned=plan(specs)
+              # Every source and backup is checked before writing any file.
+              for path,backup,original,updated,write in planned:
+                  if write:
+                      backup.parent.mkdir(parents=True,exist_ok=True)
+                      with backup.open('xb') as f: f.write(original)
+                      path.write_bytes(updated)
+                  assert blob(backup.read_bytes())==specs[str(path)][0]
+                  assert path.read_bytes()==updated
+                  assert updated.replace(specs[str(path)][2].encode(),b'',1)==original
+              return {str(path).removeprefix('public/'):hashlib.sha256(updated).hexdigest() for path,_,_,updated,_ in planned}
+
+          if __name__=='__main__':
+              assert Path('public/my-banking-details-pay01a.html').is_file()
+              assert blob(Path('public/my-banking-details-pay01a.html').read_bytes())=='590f0f0d97f7cad406d1d18cbb6f9e59db9126b2'
+              result=install(SPEC)
+              print('PASS: four notices only; exact original backups; existing form and script bytes preserved.')
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('page_hashes='+json.dumps(result,separators=(',',':'))+'\n')
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-banking-guidance.py"
+          git add -- public/register.html public/sell-item.html public/seller.html public/shopdrop-vehicle-draft-private.html backups/buyer-seller-banking-01/public/register.html backups/buyer-seller-banking-01/public/sell-item.html backups/buyer-seller-banking-01/public/seller.html backups/buyer-seller-banking-01/public/shopdrop-vehicle-draft-private.html
+          if git diff --cached --quiet; then echo 'PASS: already installed'; exit 0; fi
+          printf '%s\n' backups/buyer-seller-banking-01/public/register.html backups/buyer-seller-banking-01/public/sell-item.html backups/buyer-seller-banking-01/public/seller.html backups/buyer-seller-banking-01/public/shopdrop-vehicle-draft-private.html public/register.html public/sell-item.html public/seller.html public/shopdrop-vehicle-draft-private.html | sort > "$RUNNER_TEMP/expected-paths"
+          git diff --cached --name-only | sort > "$RUNNER_TEMP/actual-paths"
+          diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+          git diff --cached --check -- public/register.html public/sell-item.html public/seller.html public/shopdrop-vehicle-draft-private.html
+          test -z "$(git diff --name-only)"
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Buyer Seller Banking 01: clarify optional registration and secure advertiser payouts'
+          git push origin HEAD:shopdrop-phase6-integration
+
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+
+  verify_guidance:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify live pages match the tested originals plus notices
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,time,urllib.request,urllib.parse
+          hashes=json.loads(os.environ['EXPECTED_HASHES'])
+          assert set(hashes)=={'register.html','sell-item.html','seller.html','shopdrop-vehicle-draft-private.html'}
+          for filename,expected in hashes.items():
+              assert len(expected)==64 and all(c in '0123456789abcdef' for c in expected)
+              matched=False
+              for attempt in range(12):
+                  url='https://shopadrop.co.za/'+filename+'?verify='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                  try:
+                      request=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(request,timeout=20) as response:
+                          data=response.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==expected and data.count(b'id="shopdrop-banking-guidance-01"')==1:
+                          matched=True;break
+                  except Exception as exc: print('Verification retry:',type(exc).__name__)
+                  if attempt<11: time.sleep(10)
+              if not matched: raise SystemExit('Published page did not match tested source: '+filename)
+              print('PASS: published '+filename+' matches exact patched source.')
+          PYTHON
