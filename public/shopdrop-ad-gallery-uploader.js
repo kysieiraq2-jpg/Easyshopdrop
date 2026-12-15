@@ -30,11 +30,59 @@
 
   const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+  // SERVICE-PHOTO-SCREEN-01: reuse the original product scanner for both galleries.
+  // Tokens are private, single-use, and bound to the exact selected File objects.
+  const screenedSelections=new WeakMap();
+
+  async function scanGalleryBytes(blobs,onProgress=()=>{}){
+    const scanner=await import('./shopdrop-free-photo-screen.mjs');
+    if(typeof scanner.scanPhotos!=='function')throw Error('Photograph screening unavailable. Refresh and try again.');
+    const results=await scanner.scanPhotos(blobs,onProgress);
+    if(!Array.isArray(results)||results.length!==blobs.length){
+      throw Error('Photograph screening incomplete. Please try again.');
+    }
+    const rejected=results.find(result=>result?.status==='reject');
+    if(rejected)throw Error('Photograph blocked: '+(rejected.reason||'Prohibited content detected')+'. Remove or replace the photograph.');
+    const uncertain=results.find(result=>result?.status!=='preliminary_pass');
+    // Explicit every() also rejects sparse arrays and missing results below.
+    if(uncertain || !Array.from(results).every(result=>result?.status==='preliminary_pass')){
+      throw Error('Photograph check incomplete: '+(uncertain?.reason||'Screening could not be confirmed')+'. Please try again or replace the photograph.');
+    }
+  }
+
+  async function screenGallery(files,onProgress=()=>{}){
+    const selected=Array.from(files||[]);
+    if(selected.length<1||selected.length>6)throw Error('Select between 1 and 6 photographs.');
+    const reader=window.ShopDropSharedPhotoReader;
+    if(!reader?.readSelection)throw Error('Photograph reader unavailable. Refresh and try again.');
+    const prepared=await reader.readSelection(selected);
+    if(!Array.isArray(prepared)||prepared.length!==selected.length||
+       !Array.from(prepared).every(photo=>photo?.blob&&MIME[photo.mime]&&photo.blob.type===photo.mime&&photo.blob.size>0&&photo.blob.size<=10485760)){
+      throw Error('Photograph preparation incomplete. Please try again.');
+    }
+    // The real reader returns frozen descriptors and immutable Blobs.
+    const snapshot=prepared.map(photo=>Object.freeze({blob:photo.blob,mime:photo.mime}));
+    await scanGalleryBytes(snapshot.map(photo=>photo.blob),onProgress);
+    const token=Object.freeze({});
+    screenedSelections.set(token,{selected,prepared:snapshot});
+    return token;
+  }
+
+  function takeScreenedGallery(token,selected){
+    const saved=screenedSelections.get(token);
+    if(!saved||saved.selected.length!==selected.length||saved.selected.some((file,index)=>file!==selected[index])){
+      throw Error('Photograph selection changed. Please submit again to check the photographs.');
+    }
+    screenedSelections.delete(token);
+    return saved.prepared;
+  }
+
   async function uploadGallery({
     client,
     kind,
     advertisementId,
-    files
+    files,
+    screenedGallery=null
   }){
     if(!client?.auth || !client?.storage ||
        !client?.from){
@@ -59,9 +107,11 @@
     // Fix112: Use original-byte reading when available.
     // Preserve the previous uploader when it is absent.
     const reader=window.ShopDropSharedPhotoReader;
-    const prepared=reader?.readSelection
-      ?await reader.readSelection(selected)
-      :null;
+    const prepared=screenedGallery===null
+      ?(reader?.readSelection
+        ?await reader.readSelection(selected)
+        :null)
+      :takeScreenedGallery(screenedGallery,selected);
 
     if(!prepared){
     for(const file of selected){
@@ -118,6 +168,11 @@
         'This advertisement already has photographs. '+
         'Maximum six in total.'
       );
+    }
+
+    // Legacy callers must also pass screening before the first storage write.
+    if(screenedGallery===null){
+      await scanGalleryBytes(selected.map((file,index)=>prepared?.[index]?.blob||file));
     }
 
     const saved=[];
@@ -202,5 +257,5 @@
   }
 
   window.ShopDropAdGalleryUploader=
-    Object.freeze({uploadGallery});
+    Object.freeze({uploadGallery,screenGallery});
 })();

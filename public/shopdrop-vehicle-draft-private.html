@@ -189,7 +189,7 @@ button:disabled{opacity:.5}
 </main>
 
 <script src="./shopdrop-shared-photo-reader.js"></script>
-<script src="./shopdrop-ad-gallery-uploader.js"></script>
+<script src="./shopdrop-ad-gallery-uploader.js?v=service-screen-01"></script>
 <script src="./shopdrop-shared-service-rates.js"></script>
 <script src="./shopdrop-dispatch-equipment-fields.js"></script>
 <script type="module">
@@ -387,6 +387,14 @@ form.addEventListener('submit',async event=>{
       throw Error('Enter at least one valid rate.');
     }
 
+    // SERVICE-PHOTO-SCREEN-01: check all selected photographs before saving.
+    const screeningUploader=window.ShopDropAdGalleryUploader;
+    if(!screeningUploader?.screenGallery)throw Error('Photograph screening unavailable. Refresh and try again.');
+    result.textContent='Checking photographs…';
+    const screenedGallery=await screeningUploader.screenGallery(photos,progress=>{
+      if(progress?.state==='scanning')result.textContent='Checking photograph '+progress.current+' of '+progress.total+'…';
+    });
+
     const record={
       provider_id:userData.user.id,
       vehicle_title:title,
@@ -446,7 +454,8 @@ form.addEventListener('submit',async event=>{
           client,
           kind:'vehicle',
           advertisementId:data.id,
-          files:photos
+          files:photos,
+          screenedGallery
         });
 
       const {

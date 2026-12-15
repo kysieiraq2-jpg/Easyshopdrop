@@ -952,7 +952,13 @@ function initServicePhotos(){
       if(!photoReader?.readSelection){
         throw Error('Photograph reader unavailable.');
       }
-      await photoReader.readSelection(servicePhotos);
+      // SERVICE-PHOTO-SCREEN-01: run the original product scanner before saving.
+      const screeningUploader=window.ShopDropAdGalleryUploader;
+      if(!screeningUploader?.screenGallery)throw Error('Photograph screening unavailable. Refresh and try again.');
+      status.textContent='Checking photographs…';
+      const screenedGallery=await screeningUploader.screenGallery(servicePhotos,progress=>{
+        if(progress?.state==='scanning')status.textContent='Checking photograph '+progress.current+' of '+progress.total+'…';
+      });
 
       const payload={
         provider_id:user.id,
@@ -1010,7 +1016,8 @@ function initServicePhotos(){
         client:sb,
         kind:'service',
         advertisementId:data.id,
-        files:servicePhotos
+        files:servicePhotos,
+        screenedGallery
       });
       if(gallery?.advertisementId!==data.id||gallery.kind!=='service'||gallery.savedCount!==servicePhotos.length){
         throw Error('Photograph upload could not be confirmed.');
