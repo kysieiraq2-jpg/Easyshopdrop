@@ -234,6 +234,19 @@ body #help aside[aria-label="Minimum product purchase"] strong {
   }
 }
 </style>
+<style id="shopdrop-menu-readability-01">
+/* MENU-READABILITY-01: homepage menu surfaces only; preserve all existing rules. */
+@media screen and (forced-colors:none) {
+  header#shopdropHeader nav#menu.shopdrop-main-menu {
+    background:rgba(213,238,220,.98)!important;
+  }
+  header#shopdropHeader nav#menu.shopdrop-main-menu > a:not([hidden]),
+  header#shopdropHeader nav#menu.shopdrop-main-menu > #productsCategoriesButton:not([hidden]) {
+    background:linear-gradient(90deg,rgba(202,232,210,.96),rgba(202,232,210,.94)),url('./shopdrop-tile-categories-v1.webp') center/cover no-repeat!important;
+    color:#172b23!important;
+  }
+}
+</style>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
