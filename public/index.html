@@ -323,9 +323,10 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 
 </section>
 <section class="section" id="products">
-<h2>New & featured products</h2>
+<h2><a data-shopdrop-featured-gallery="1" href="./shopdrop-featured-gallery.html" style="display:block;color:inherit;text-decoration:underline;text-underline-offset:3px">New & featured products</a></h2>
 <div id="status" class="message" hidden></div>
 <div class="grid" id="productGrid"></div>
+<a data-shopdrop-featured-gallery-all="1" class="btn" href="./shopdrop-featured-gallery.html" style="display:block;width:100%;margin-top:12px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box">View all new &amp; featured products</a>
 </section>
 <section class="section" id="contactAdmin" aria-labelledby="contactAdminTitle">
 <h2 id="contactAdminTitle">Contact Shop&Drop Admin</h2>
@@ -660,7 +661,7 @@ homeRender197c();
 const featuredProductsSection=document.getElementById('products');
 if(featuredProductsSection){
  const featuredHeading=featuredProductsSection.querySelector('h2');
- if(featuredHeading){
+ if(featuredHeading&&!featuredHeading.querySelector('a[data-shopdrop-featured-gallery]')){
   featuredHeading.setAttribute('role','button');
   featuredHeading.tabIndex=0;
   const showFeaturedPreview=()=>{
