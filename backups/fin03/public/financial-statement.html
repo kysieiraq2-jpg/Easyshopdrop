@@ -1,0 +1,331 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Financial Statement | Shop&amp;Drop Admin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#f3f5f8;
+ color:#17202a;
+ font:16px Arial,sans-serif;
+ line-height:1.5;
+}
+main{
+ max-width:1150px;
+ margin:auto;
+ padding:20px 14px 40px;
+}
+h1{font-size:clamp(25px,5vw,36px)}
+a{color:#0f766e}
+.panel{
+ background:white;
+ border:1px solid #e2e8f0;
+ border-radius:12px;
+ padding:18px;
+ margin:16px 0;
+}
+.notice{
+ background:#eef2ff;
+ padding:14px;
+ border-radius:9px;
+}
+.warning{
+ background:#fff7ed;
+ padding:14px;
+ border-radius:9px;
+}
+.muted{color:#64748b}
+button{
+ background:#0f766e;
+ color:white;
+ border:0;
+ border-radius:8px;
+ padding:12px 18px;
+ font:inherit;
+ cursor:pointer;
+}
+button:disabled{opacity:.6}
+.tablewrap{overflow-x:auto}
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:13px;
+}
+th,td{
+ text-align:left;
+ padding:10px;
+ border-bottom:1px solid #e2e8f0;
+ vertical-align:top;
+ overflow-wrap:anywhere;
+}
+th{background:#f8fafc}
+#protected[hidden]{display:none}
+</style>
+<!-- SHOPDROP VISUAL ADMIN 05C-1: presentation only -->
+<link rel="stylesheet" href="./shopdrop-visual-admin-05a.css?v=05a">
+</head>
+<body>
+<main>
+
+<a href="./admin.html">← Admin Control Centre</a>
+
+<h1>Financial Statement &amp; Reconciliation</h1>
+
+<div id="access" class="notice" role="status">
+Verifying administrator access...
+</div>
+
+<div id="protected" hidden>
+
+<p class="warning">
+<strong>Read-only financial reporting.</strong>
+Amounts shown are recorded in the Shop&amp;Drop
+database. They are not independently verified
+bank settlements. No payments, refunds or
+payouts can be initiated here.
+</p>
+
+<button id="refresh" type="button">
+Refresh financial records
+</button>
+<button id="previous199fb" type="button" disabled>Previous page</button>
+<button id="next199fb" type="button" disabled>Next page</button>
+
+<p id="message" role="status" aria-live="polite"></p>
+
+<section class="panel">
+<h2>Recorded Financial Transactions</h2>
+
+<p class="muted">
+Payments, allocations, refunds, payout records and release requests are separate records of the same transaction. Do not add these rows or columns to calculate revenue or settlement. Pending and failed amounts are recorded amounts, not money received. A dash means no applicable or supplied amount. Processing and bank charges are not available from this reporting function. Currency is not assumed for records without a stored currency.
+</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Customer payment (recorded)</th>
+<th>Sale/service amount</th>
+<th>Shop&amp;Drop service fee</th>
+<th>Courier</th>
+<th>Release request (not payout)</th>
+<th>Refund/adjustment</th>
+<th>Seller/provider proceeds</th>
+<th>Payout record</th>
+<th>Recorded status</th>
+</tr>
+</thead>
+
+<tbody id="financialRows">
+<tr>
+<td colspan="10">Waiting for administrator verification.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h2>Reconciliation Information</h2>
+
+<p>
+<strong>Payment handling:</strong>
+Shop&amp;Drop uses provider-held marketplace
+allocations. The seller's proceeds are not
+paid out from Shop&amp;Drop's own bank account.
+</p>
+
+<p>
+<strong>Seller payout:</strong>
+The normal process is automatic: physical-product seller release requires independently verified authorised courier collection; service and transport provider release requires verified customer Completion PIN after the agreed work is complete. This page does not authorize or initiate a release.
+</p>
+
+<p>
+<strong>Commission:</strong>
+The existing buyer-paid commission rules
+remain unchanged. This page does not
+recalculate or modify them.
+</p>
+
+<p class="muted">
+Final bank reconciliation requires the
+selected payment provider's authoritative
+settlement and allocation records.
+</p>
+</section>
+
+</div>
+</main>
+
+<script type="module">
+
+import {createClient} from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const supabase=createClient(
+'https://dtkdvvxpwonywtsgqmdx.supabase.co',
+'sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',
+{
+ auth:{
+  persistSession:true,
+  autoRefreshToken:true,
+  detectSessionInUrl:true
+ }
+}
+);
+
+const access=document.getElementById('access');
+const protectedArea=document.getElementById('protected');
+const message=document.getElementById('message');
+const refresh=document.getElementById('refresh');
+const rows=document.getElementById('financialRows');
+
+function deny(reason){
+ protectedArea.hidden=true;
+ access.hidden=false;
+ access.replaceChildren();
+
+ access.append(document.createTextNode(reason+' '));
+
+ const link=document.createElement('a');
+ link.href='./admin-login.html';
+ link.textContent='Administrator Sign In';
+ access.append(link);
+}
+
+async function checkAdmin(){
+
+ const {data:userData,error:userError}=
+ await supabase.auth.getUser();
+
+ if(userError||!userData?.user){
+  deny('Administrator sign-in required.');
+  return false;
+ }
+
+ const {data:allowed,error:adminError}=
+ await supabase.rpc('shopdrop_is_active_admin');
+
+ if(adminError||allowed!==true){
+  deny('Administrator access denied or unavailable.');
+  return false;
+ }
+
+ access.hidden=true;
+ protectedArea.hidden=false;
+ return true;
+}
+
+function money(value,currency){
+
+ if(value===null||value===undefined){
+  return '—';
+ }
+
+ const amount=Number(value);
+
+ if(!Number.isFinite(amount)){
+  return '—';
+ }
+
+ return (currency||'Currency unspecified')+' '+
+ amount.toLocaleString('en-ZA',{
+  minimumFractionDigits:2,
+  maximumFractionDigits:2
+ });
+}
+
+function display(value){
+ return value===null||value===undefined||value===''
+ ?'—':String(value);
+}
+
+function addCell(tr,value){
+ const td=document.createElement('td');
+ td.textContent=display(value);
+ tr.appendChild(td);
+}
+
+function render(records){
+ rows.replaceChildren();
+ if(!records.length){showRow('No financial records on this page.');return;}
+ const categories={product:'Physical products',service:'Other Services',dispatch:'Transport Services & Equipment Hire'};
+ const types={payment:'Payment record',refund:'Refund record',seller_payout:'Seller payout record',provider_payout:'Provider payout record',release_request:'Release request — not proof of payout','allocation:seller':'Seller allocation','allocation:shopdrop_commission':'Shop&Drop commission allocation','allocation:courier':'Courier allocation'};
+ for(const record of records){
+  const tr=document.createElement('tr');
+  const ref=document.createElement('td');
+  const label=document.createElement('strong');
+  label.textContent=(categories[record.category]||display(record.category))+' — '+(types[record.record_type]||display(record.record_type));
+  ref.append(label);
+  for(const [name,value] of [['Order / booking',record.transaction_reference||record.order_id||record.booking_id],['Advertisement',record.advertisement_references],['Record reference',record.record_reference],['Record ID',record.record_id],['Shipment',record.shipment_id],['Provider reference',record.provider_reference]]){
+   if(value){const p=document.createElement('div');p.textContent=name+': '+String(value);ref.append(p);}
+  }
+  tr.append(ref);
+  for(const field of ['customer_payment','sale_service_amount','shopdrop_fee','courier_amount','release_request_amount','refund_amount','provider_proceeds','payout_amount']){
+   addCell(tr,money(record[field],record.currency));
+  }
+  const status=document.createElement('td');
+  const state=document.createElement('strong');state.textContent=display(record.recorded_status).replaceAll('_',' ');status.append(state);
+  const note=document.createElement('div');note.textContent=record.record_type==='release_request'?'Request status only; not bank settlement.':'Recorded status; not independent bank confirmation.';status.append(note);
+  for(const [label,value] of [['Recorded event',record.recorded_event_at],['Created',record.created_at]]){
+   if(value){const dt=new Date(value);if(!Number.isNaN(dt.getTime())){const p=document.createElement('div');p.textContent=label+': '+dt.toLocaleString('en-ZA');status.append(p);}}
+  }
+  tr.append(status);rows.append(tr);
+ }
+}
+
+const previous=document.getElementById('previous199fb');
+const next=document.getElementById('next199fb');
+const PAGE=50;
+let offset=0,busy=false,generation=0,owner=null;
+function showRow(text){rows.replaceChildren();const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=10;td.textContent=text;tr.append(td);rows.append(tr);}
+function clearPrivate(){generation++;owner=null;protectedArea.hidden=true;showRow('Sign in to view financial records.');previous.disabled=true;next.disabled=true;}
+function controls(isBusy,hasNext=false){busy=isBusy;refresh.disabled=isBusy;previous.disabled=isBusy||offset===0;next.disabled=isBusy||!hasNext||offset>=100000;}
+async function loadFinancial(target=0){
+ if(busy)return;
+ if(!Number.isSafeInteger(target)||target<0||target>100000)return;
+ const request=++generation;
+ protectedArea.hidden=true;showRow('Loading financial records…');controls(true);
+ message.textContent='Loading financial records…';
+ let hasNext=false;
+ try{
+  if(!await checkAdmin()){clearPrivate();return;}
+  const {data:session,error:sessionError}=await supabase.auth.getUser();
+  if(sessionError||!session?.user||request!==generation){clearPrivate();return;}
+  const userId=session.user.id;owner=userId;
+  // Fetch one additional record to determine if there is another page.
+  const {data,error}=await supabase.rpc('shopdrop_admin_financial_records_199fa',{p_limit:PAGE+1,p_offset:target});
+  if(request!==generation)return;
+  if(error||!Array.isArray(data)||data.length>PAGE+1)throw Error('Financial records unavailable');
+  const {data:current,error:currentError}=await supabase.auth.getUser();
+  if(request!==generation)return;
+  if(currentError||current?.user?.id!==userId){clearPrivate();deny('Administrator sign-in required.');return;}
+  offset=target;hasNext=data.length>PAGE;
+  render(data.slice(0,PAGE));
+  message.textContent=data.length?'Showing records '+(offset+1)+'–'+(offset+Math.min(PAGE,data.length))+'. Read-only.':'No financial records on this page. Read-only.';
+ }catch(_){
+  if(request!==generation)return;
+  showRow('Financial records unavailable. Please refresh.');message.textContent='Unable to load financial records.';
+ }finally{
+  controls(false,request===generation&&hasNext);
+  if(!owner){previous.disabled=true;next.disabled=true;}
+ }
+}
+refresh.addEventListener('click',()=>loadFinancial(0));
+previous.addEventListener('click',()=>loadFinancial(Math.max(0,offset-PAGE)));
+next.addEventListener('click',()=>loadFinancial(offset+PAGE));
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner)){clearPrivate();deny('Administrator sign-in required.');}
+});
+window.addEventListener('pagehide',clearPrivate);
+window.addEventListener('pageshow',event=>{if(event.persisted)loadFinancial(0);});
+await loadFinancial(0);
+
+</script>
+</body>
+</html>

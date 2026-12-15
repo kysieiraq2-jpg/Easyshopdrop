@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Period Financial Statements | Shop&amp;Drop Admin</title>
+<link rel="stylesheet" href="./shopdrop-visual-admin-05a.css?v=05a">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#172c25;font:16px Arial,sans-serif;line-height:1.5}main{max-width:1140px;margin:auto;padding:18px 14px 40px}a{color:#075b47}h1{font-size:clamp(24px,5vw,34px)}h2{font-size:21px;margin-top:0}h3{font-size:17px;margin:0 0 8px}.panel,.metric{background:#fff;border:1px solid #d7e4dc;border-radius:12px;padding:16px;margin:12px 0}.notice{background:#eef6f2;padding:14px;border-radius:9px}.warning{background:#fff6e9;border-left:3px solid #b97c25;padding:12px}.muted{color:#52625b;font-size:14px}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px}.controls label{display:flex;flex-direction:column;gap:4px;flex:1 1 155px;min-width:0}input,select,button{font:inherit;max-width:100%;padding:10px;border-radius:8px;border:1px solid #abc4b6;background:white;color:#153d2c}button{background:#075b47;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.grid .metric{margin:0}.amounts{margin:0}.amounts div{display:flex;gap:12px;justify-content:space-between;border-top:1px solid #e8eeea;padding:8px 0}.amounts dt{flex:1}.amounts dd{margin:0;text-align:right;font-weight:bold;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:10px;text-align:left;border-bottom:1px solid #e1e9e4;vertical-align:top}th{background:#edf4ef}td:last-child{font-variant-numeric:tabular-nums}ul{padding-left:20px}#protected[hidden],#report[hidden],#access[hidden]{display:none!important}@media print{body{background:white;color:black}main{max-width:none;padding:0}.no-print{display:none!important}.panel,.metric{background:white!important;box-shadow:none!important;border:1px solid #bbb;break-inside:avoid}.tablewrap{overflow:visible}table{font-size:11px}.grid{display:block}.metric{margin:8px 0!important}#report[hidden]{display:none!important}}
+</style>
+</head>
+<body><main>
+<nav class="no-print"><a href="./financial-statement.html">← Financial Statement &amp; Reconciliation</a> · <a href="./admin.html">Admin Control Centre</a></nav>
+<h1>Financial statements by period</h1>
+<div id="access" class="notice" role="status">Verifying administrator access…</div>
+<div id="protected" hidden>
+<p class="notice">Read-only financial oversight. No payments, refunds, courier bookings or payouts can be initiated here. TradeSafe verified production records only; sandbox and other payment routes are not included.</p>
+<form id="periodForm" class="panel no-print">
+<h2>Select reporting period</h2>
+<div class="controls">
+<label>Period<select id="period"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select></label>
+<label>From<input id="from" type="date" required min="2000-01-01" max="2100-12-31"></label>
+<label>Through (inclusive)<input id="through" type="date" required min="2000-01-01" max="2100-12-31"></label>
+<button id="refresh" type="submit">Generate statement</button>
+</div><p class="muted">South African calendar dates. A single report may cover up to 366 days.</p>
+</form>
+<div class="controls no-print"><button id="csv" disabled type="button">Export CSV (Excel)</button><button id="print" disabled type="button">Print / Save as PDF</button></div>
+<p id="message" role="status" aria-live="polite"></p>
+<div id="report" hidden>
+<h2 id="periodHeading"></h2><p id="reportMeta" class="muted"></p><p id="reportNotice" class="warning"></p>
+<section class="panel"><h2>Consolidated financial statement</h2><dl class="amounts" id="consolidated"></dl></section>
+<section class="panel"><h2>Sales and services</h2><div class="grid" id="categories"></div></section>
+<section class="panel"><h2>Courier financial statement</h2><dl class="amounts" id="courier"></dl><p class="muted">Customer courier charges, recorded bookings, invoices and actual bank credits are different measures. They must not be added together as business income.</p></section>
+<section class="panel"><h2>Shop&amp;Drop income and expenses</h2><dl class="amounts" id="income"></dl><p class="muted">Gross commission is not net income. Missing charges or refund data are not zero expenses.</p></section>
+<section class="panel"><h2>Settlement reconciliation</h2><p class="muted">Expected allocations concern sales funded in the selected period. Bank credits during the period can relate to earlier sales. Matching proof received by the report date is shown separately.</p><div class="tablewrap"><table><thead><tr><th>Beneficiary</th><th>Expected amount</th><th>Matched credits for period sales by period end</th><th>Bank credits during period</th><th>Expected allocations</th><th>Without matched evidence</th><th>Recorded amount differences</th></tr></thead><tbody id="settlements"></tbody></table></div></section>
+<section class="panel"><h2>Important reporting notes</h2><ul id="limitations"></ul></section>
+</div></div></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const sb=createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const el=id=>document.getElementById(id);
+const categoryNames={product:'Product sales',service:'Other Services',dispatch:'Transport & Equipment Hire'};
+const roleNames={payee:'Sellers and service providers',shopdrop_commission:'Shop&Drop commission',courier:'Courier'};
+const moneyFormat=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2,maximumFractionDigits:2});
+const unavailable='Not available / not verified';
+let epoch=0,owner=null,busy=false,snapshot=null,exporting=false;
+const contentIds=['consolidated','categories','courier','income','settlements','limitations','periodHeading','reportMeta','reportNotice'];
+function isNumber(value){return typeof value==='number'&&Number.isFinite(value)}
+function amount(value){return value===null||value===undefined?unavailable:moneyFormat.format(value)}
+function requireAmount(value,nullable=false){if(nullable&&value===null)return;if(!isNumber(value)||value<0)throw Error('Unexpected amount');}
+function requireCount(value){if(!Number.isSafeInteger(value)||value<0)throw Error('Unexpected record count');}
+function validateTotals(row){if(!row||typeof row!=='object')throw Error('Missing totals');requireCount(row.confirmed_payment_count);for(const k of ['sale_service_value','gross_commission','courier_collected','customer_funds_confirmed'])requireAmount(row[k]);}
+function validateReport(r,from,end){
+ if(!r||r.report_version!=='finance_period_v1'||r.source!=='TradeSafe verified production records only'||r.currency!=='ZAR'||r.timezone!=='Africa/Johannesburg'||r.period_start!==from||r.period_end_exclusive!==end||!Number.isFinite(Date.parse(r.generated_at)))throw Error('Unexpected report');
+ requireCount(r.production_context_count);validateTotals(r.consolidated);
+ if(!Array.isArray(r.categories)||r.categories.length!==3||new Set(r.categories.map(x=>x.category)).size!==3)throw Error('Missing categories');
+ for(const row of r.categories){if(!Object.hasOwn(categoryNames,row.category))throw Error('Unknown category');validateTotals(row);}
+ if(!Array.isArray(r.settlement_comparison)||r.settlement_comparison.length!==3||new Set(r.settlement_comparison.map(x=>x.role)).size!==3)throw Error('Missing settlement rows');
+ for(const row of r.settlement_comparison){if(!Object.hasOwn(roleNames,row.role))throw Error('Unknown beneficiary');for(const k of ['expected_amount','verified_cohort_bank_credits_to_period_end','verified_bank_credit_amount'])requireAmount(row[k],k!=='expected_amount');for(const k of ['expected_allocation_count','matched_bank_evidence_count','verified_bank_credit_count','allocations_without_matching_bank_evidence','evidenced_amount_differences'])requireCount(row[k]);}
+ requireCount(r.courier_bookings?.recorded_booking_count);requireAmount(r.courier_bookings?.recorded_booking_amount,true);
+ for(const k of ['actual_courier_invoices','actual_processing_fees','net_platform_income'])requireAmount(r[k],true);
+ if(!Array.isArray(r.limitations)||!r.limitations.every(x=>typeof x==='string'&&x.length<=4000))throw Error('Unexpected notes');
+ return r;
+}
+function dateString(d){return d.toISOString().slice(0,10)}
+function parseDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))throw Error('Choose valid dates.');const d=new Date(s+'T00:00:00Z');if(!Number.isFinite(d.getTime())||dateString(d)!==s||s<'2000-01-01'||s>'2100-12-31')throw Error('Choose valid dates.');return d;}
+function addDays(d,n){return new Date(d.getTime()+n*86400000)}
+function periodDates(kind,today){const d=parseDate(today);let from=d,through=d;const y=d.getUTCFullYear(),m=d.getUTCMonth();if(kind==='week'){from=addDays(d,-((d.getUTCDay()+6)%7));through=addDays(from,6);}else if(kind==='month'){from=new Date(Date.UTC(y,m,1));through=new Date(Date.UTC(y,m+1,0));}else if(kind==='year'){from=new Date(Date.UTC(y,0,1));through=new Date(Date.UTC(y,11,31));}return [dateString(from),dateString(through)];}
+function localToday(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>parts.find(p=>p.type===k)?.value;return `${part('year')}-${part('month')}-${part('day')}`;}
+function selection(){const from=el('from').value,through=el('through').value;const a=parseDate(from),b=parseDate(through),end=addDays(b,1);if(end<=a||(end-a)/86400000>366)throw Error('Select a period of 1 to 366 days.');return {from,through,end:dateString(end)};}
+function setPreset(){if(el('period').value==='custom')return;const [a,b]=periodDates(el('period').value,localToday());el('from').value=a;el('through').value=b;}
+function clearReport(){snapshot=null;el('report').hidden=true;for(const id of contentIds)el(id).replaceChildren();el('csv').disabled=true;el('print').disabled=true;}
+function reset(){epoch++;owner=null;busy=false;exporting=false;clearReport();el('protected').hidden=true;el('access').hidden=false;el('refresh').disabled=false;el('message').textContent='';}
+function deny(){reset();el('access').replaceChildren(document.createTextNode('Administrator sign-in required or access unavailable. '));const a=document.createElement('a');a.href='./admin-login.html';a.textContent='Administrator Sign In';el('access').append(a);}
+function row(dl,label,value){const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=label;v.textContent=String(value);d.append(t,v);dl.append(d);}
+function addRows(target,pairs){for(const [a,b] of pairs)row(target,a,b);}
+function totalsRows(t){return [['Confirmed payments',t.confirmed_payment_count],['Sales / service value',amount(t.sale_service_value)],['Gross commission',amount(t.gross_commission)],['Courier charges collected',amount(t.courier_collected)],['Confirmed customer funds',amount(t.customer_funds_confirmed)]];}
+function role(r,k){return r.settlement_comparison.find(x=>x.role===k);}
+function courierRows(r){return [['Courier charges collected',amount(r.consolidated.courier_collected)],['Recorded courier bookings',r.courier_bookings.recorded_booking_count],['Recorded booking amount (not invoice)',amount(r.courier_bookings.recorded_booking_amount)],['Actual courier invoices',amount(r.actual_courier_invoices)],['Verified courier bank credits during period',amount(role(r,'courier').verified_bank_credit_amount)]];}
+function incomeRows(r){return [['Gross Shop&Drop commission',amount(r.consolidated.gross_commission)],['Verified Shop&Drop bank credits during period',amount(role(r,'shopdrop_commission').verified_bank_credit_amount)],['Actual payment processing fees',amount(r.actual_processing_fees)],['Bank charges, refunds and deductions','Not available in this report'],['Net Shop&Drop income',amount(r.net_platform_income)]];}
+function settlementRows(r){return r.settlement_comparison.map(x=>[roleNames[x.role],amount(x.expected_amount),amount(x.verified_cohort_bank_credits_to_period_end),amount(x.verified_bank_credit_amount),x.expected_allocation_count,x.allocations_without_matching_bank_evidence,x.evidenced_amount_differences]);}
+function render(r,selected){
+ clearReport();el('periodHeading').textContent=`${selected.from} through ${selected.through}`;
+ el('reportMeta').textContent=`Currency: ZAR · South African calendar · Generated: ${new Date(r.generated_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})} SAST`;
+ el('reportNotice').textContent=r.production_context_count===0?'No production TradeSafe merchant context is recorded. Zero confirmed amounts mean no qualifying production records; actual settlements remain unverified.':'Only verified production records are included. Missing evidence is not proof that money is overdue or unpaid.';
+ addRows(el('consolidated'),totalsRows(r.consolidated));
+ for(const c of r.categories){const article=document.createElement('article'),h=document.createElement('h3'),dl=document.createElement('dl');article.className='metric';h.textContent=categoryNames[c.category];dl.className='amounts';addRows(dl,totalsRows(c));article.append(h,dl);el('categories').append(article);}
+ addRows(el('courier'),courierRows(r));addRows(el('income'),incomeRows(r));
+ for(const line of settlementRows(r)){const tr=document.createElement('tr');for(const value of line){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}el('settlements').append(tr);}
+ for(const note of r.limitations){const li=document.createElement('li');li.textContent=note;el('limitations').append(li);}
+ snapshot={r,selected};el('report').hidden=false;el('csv').disabled=false;el('print').disabled=false;
+}
+async function identity(){const {data,error}=await sb.auth.getUser();if(error||!data?.user?.id)throw Error('Unauthorized');return data.user.id;}
+async function confirmAdmin(uid,ticket){if(ticket!==epoch)return false;const {data,error}=await sb.rpc('shopdrop_is_active_admin');if(ticket!==epoch)return false;if(error||data!==true)return false;return (await identity())===uid&&ticket===epoch;}
+async function generate(){
+ if(busy||exporting)return;clearReport();let selected;try{selected=selection();}catch(e){el('message').textContent=e.message;return;}
+ const ticket=++epoch;busy=true;el('refresh').disabled=true;el('message').textContent='Checking access and loading statement…';
+ try{
+  const uid=await identity();if(ticket!==epoch)return;owner=uid;
+  if(!await confirmAdmin(uid,ticket)){if(ticket===epoch)deny();return;}
+  el('access').hidden=true;el('protected').hidden=false;
+  const {data,error}=await sb.rpc('shopdrop_admin_finance_period_v1',{p_from:selected.from,p_to_exclusive:selected.end});if(ticket!==epoch)return;
+  if(!await confirmAdmin(uid,ticket)){if(ticket===epoch)deny();return;}
+  if(error)throw Error('Report unavailable');validateReport(data,selected.from,selected.end);if(ticket!==epoch)return;
+  render(data,selected);el('message').textContent='Statement loaded. Read-only.';
+ }catch(_){if(ticket===epoch){clearReport();if(el('protected').hidden)deny();else el('message').textContent='Financial statement unavailable. Verify access and try again.';}}
+ finally{if(ticket===epoch){busy=false;el('refresh').disabled=false;}}
+}
+function numberOrMissing(value){return value===null||value===undefined?'Not available':value;}
+function csvText(r,s){
+ const out=[['Shop&Drop financial statement'],['Source',r.source],['From',s.from],['Through',s.through],['Generated (UTC)',r.generated_at],['Timezone',r.timezone],['Currency','ZAR'],['Production merchant contexts',r.production_context_count],[],['Category','Confirmed payments','Sales/service value','Gross commission','Courier charges collected','Confirmed customer funds']];
+ const values=t=>[t.confirmed_payment_count,t.sale_service_value,t.gross_commission,t.courier_collected,t.customer_funds_confirmed];
+ out.push(['Consolidated',...values(r.consolidated)],...r.categories.map(c=>[categoryNames[c.category],...values(c)]),[],['Courier reporting','Value'],['Collected',r.consolidated.courier_collected],['Recorded bookings',r.courier_bookings.recorded_booking_count],['Recorded booking amount (not invoice)',numberOrMissing(r.courier_bookings.recorded_booking_amount)],['Actual invoices',numberOrMissing(r.actual_courier_invoices)],[],['Income and expenses','Value'],['Gross commission',r.consolidated.gross_commission],['Actual processing fees',numberOrMissing(r.actual_processing_fees)],['Bank charges, refunds and deductions','Not available'],['Net Shop&Drop income',numberOrMissing(r.net_platform_income)],[],['Beneficiary','Expected amount','Matched bank credits for period sales by period end','Bank credits during period','Expected allocations','Without matched evidence','Recorded amount differences']);
+ for(const x of r.settlement_comparison)out.push([roleNames[x.role],x.expected_amount,numberOrMissing(x.verified_cohort_bank_credits_to_period_end),numberOrMissing(x.verified_bank_credit_amount),x.expected_allocation_count,x.allocations_without_matching_bank_evidence,x.evidenced_amount_differences]);
+ out.push([],['Important reporting notes'],...r.limitations.map(x=>[x]));
+ const escape=v=>{if(typeof v==='number')return String(v);let s=String(v);if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ return '\ufeff'+out.map(line=>line.map(escape).join(',')).join('\r\n')+'\r\n';
+}
+async function exportReport(kind){
+ if(busy||exporting||!snapshot||!owner)return;const ticket=epoch,uid=owner,current=snapshot;exporting=true;el('csv').disabled=true;el('print').disabled=true;
+ try{
+  if(!await confirmAdmin(uid,ticket)){if(ticket===epoch)deny();return;}if(ticket!==epoch||snapshot!==current)return;
+  if(kind==='print'){window.print();return;}
+  const blob=new Blob([csvText(current.r,current.selected)],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`ShopDrop-Financial-${current.selected.from}-to-${current.selected.through}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(_){if(ticket===epoch)el('message').textContent='Export unavailable. Refresh and try again.';}
+ finally{if(ticket===epoch){exporting=false;el('csv').disabled=!snapshot;el('print').disabled=!snapshot;}}
+}
+function invalidateSelection(){epoch++;busy=false;exporting=false;clearReport();el('refresh').disabled=false;el('message').textContent='Period changed. Generate a new statement.';}
+el('period').addEventListener('change',()=>{setPreset();invalidateSelection();});
+for(const id of ['from','through'])el(id).addEventListener('change',()=>{el('period').value='custom';invalidateSelection();});
+el('periodForm').addEventListener('submit',e=>{e.preventDefault();void generate();});
+el('csv').addEventListener('click',()=>void exportReport('csv'));el('print').addEventListener('click',()=>void exportReport('print'));
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(owner&&session?.user?.id!==owner))deny();});
+window.addEventListener('pagehide',reset);window.addEventListener('pageshow',e=>{if(e.persisted)void generate();});
+setPreset();await generate();
+</script>
+</body>
+</html>
