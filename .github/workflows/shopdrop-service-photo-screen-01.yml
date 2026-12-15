@@ -1,0 +1,258 @@
+name: ShopDrop Service Photo Screen 01 - existing scanner connection
+
+'on':
+  workflow_dispatch:
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: ['.github/workflows/shopdrop-service-photo-screen-01.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: shopdrop-service-photo-screen-01
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Verify exact sources and connect existing photo scanner
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+          test "$(git branch --show-current)" = shopdrop-phase6-integration
+          test -z "$(git status --porcelain)"
+          test -f .github/workflows/shopdrop-integration-pages.yml
+          cat > "$RUNNER_TEMP/shopdrop-service-photo-screen-install.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib, json, os, subprocess, re
+          from html.parser import HTMLParser
+          PATCHES = {'public/shopdrop-ad-gallery-uploader.js': [('  async function uploadGallery({', "  // SERVICE-PHOTO-SCREEN-01: reuse the original product scanner for both galleries.\n  // Tokens are private, single-use, and bound to the exact selected File objects.\n  const screenedSelections=new WeakMap();\n\n  async function scanGalleryBytes(blobs,onProgress=()=>{}){\n    const scanner=await import('./shopdrop-free-photo-screen.mjs');\n    if(typeof scanner.scanPhotos!=='function')throw Error('Photograph screening unavailable. Refresh and try again.');\n    const results=await scanner.scanPhotos(blobs,onProgress);\n    if(!Array.isArray(results)||results.length!==blobs.length){\n      throw Error('Photograph screening incomplete. Please try again.');\n    }\n    const rejected=results.find(result=>result?.status==='reject');\n    if(rejected)throw Error('Photograph blocked: '+(rejected.reason||'Prohibited content detected')+'. Remove or replace the photograph.');\n    const uncertain=results.find(result=>result?.status!=='preliminary_pass');\n    // Explicit every() also rejects sparse arrays and missing results below.\n    if(uncertain || !Array.from(results).every(result=>result?.status==='preliminary_pass')){\n      throw Error('Photograph check incomplete: '+(uncertain?.reason||'Screening could not be confirmed')+'. Please try again or replace the photograph.');\n    }\n  }\n\n  async function screenGallery(files,onProgress=()=>{}){\n    const selected=Array.from(files||[]);\n    if(selected.length<1||selected.length>6)throw Error('Select between 1 and 6 photographs.');\n    const reader=window.ShopDropSharedPhotoReader;\n    if(!reader?.readSelection)throw Error('Photograph reader unavailable. Refresh and try again.');\n    const prepared=await reader.readSelection(selected);\n    if(!Array.isArray(prepared)||prepared.length!==selected.length||\n       !Array.from(prepared).every(photo=>photo?.blob&&MIME[photo.mime]&&photo.blob.type===photo.mime&&photo.blob.size>0&&photo.blob.size<=10485760)){\n      throw Error('Photograph preparation incomplete. Please try again.');\n    }\n    // The real reader returns frozen descriptors and immutable Blobs.\n    const snapshot=prepared.map(photo=>Object.freeze({blob:photo.blob,mime:photo.mime}));\n    await scanGalleryBytes(snapshot.map(photo=>photo.blob),onProgress);\n    const token=Object.freeze({});\n    screenedSelections.set(token,{selected,prepared:snapshot});\n    return token;\n  }\n\n  function takeScreenedGallery(token,selected){\n    const saved=screenedSelections.get(token);\n    if(!saved||saved.selected.length!==selected.length||saved.selected.some((file,index)=>file!==selected[index])){\n      throw Error('Photograph selection changed. Please submit again to check the photographs.');\n    }\n    screenedSelections.delete(token);\n    return saved.prepared;\n  }\n\n  async function uploadGallery({"), ('    advertisementId,\n    files\n  }){', '    advertisementId,\n    files,\n    screenedGallery=null\n  }){'), ('    const prepared=reader?.readSelection\n      ?await reader.readSelection(selected)\n      :null;', '    const prepared=screenedGallery===null\n      ?(reader?.readSelection\n        ?await reader.readSelection(selected)\n        :null)\n      :takeScreenedGallery(screenedGallery,selected);'), ('    const saved=[];', '    // Legacy callers must also pass screening before the first storage write.\n    if(screenedGallery===null){\n      await scanGalleryBytes(selected.map((file,index)=>prepared?.[index]?.blob||file));\n    }\n\n    const saved=[];'), ('    Object.freeze({uploadGallery});', '    Object.freeze({uploadGallery,screenGallery});')], 'public/shopdrop-seller-product-supabase.js': [('      await photoReader.readSelection(servicePhotos);', "      // SERVICE-PHOTO-SCREEN-01: run the original product scanner before saving.\n      const screeningUploader=window.ShopDropAdGalleryUploader;\n      if(!screeningUploader?.screenGallery)throw Error('Photograph screening unavailable. Refresh and try again.');\n      status.textContent='Checking photographs…';\n      const screenedGallery=await screeningUploader.screenGallery(servicePhotos,progress=>{\n        if(progress?.state==='scanning')status.textContent='Checking photograph '+progress.current+' of '+progress.total+'…';\n      });"), ('        files:servicePhotos\n', '        files:servicePhotos,\n        screenedGallery\n')], 'public/shopdrop-vehicle-draft-private.html': [('    const record={\n      provider_id:userData.user.id,', "    // SERVICE-PHOTO-SCREEN-01: check all selected photographs before saving.\n    const screeningUploader=window.ShopDropAdGalleryUploader;\n    if(!screeningUploader?.screenGallery)throw Error('Photograph screening unavailable. Refresh and try again.');\n    result.textContent='Checking photographs…';\n    const screenedGallery=await screeningUploader.screenGallery(photos,progress=>{\n      if(progress?.state==='scanning')result.textContent='Checking photograph '+progress.current+' of '+progress.total+'…';\n    });\n\n    const record={\n      provider_id:userData.user.id,"), ('          files:photos\n', '          files:photos,\n          screenedGallery\n'), ('<script src="./shopdrop-ad-gallery-uploader.js"></script>', '<script src="./shopdrop-ad-gallery-uploader.js?v=service-screen-01"></script>')], 'public/seller.html': [('<script src="./shopdrop-ad-gallery-uploader.js" defer></script>', '<script src="./shopdrop-ad-gallery-uploader.js?v=service-screen-01" defer></script>'), ('<script src="./shopdrop-seller-product-supabase.js" defer></script>', '<script src="./shopdrop-seller-product-supabase.js?v=service-screen-01" defer></script>')]}
+          ORIGINALS = {'public/shopdrop-ad-gallery-uploader.js': 'df15f7e665f0b292c613d92f6a7269340a6e8b5f', 'public/shopdrop-seller-product-supabase.js': '63cf9f6addecd0bc93dd146cd3fac21eee61cd7b', 'public/shopdrop-vehicle-draft-private.html': 'bcf657a6c68fee7ac0d3a3ab158faf6237323ffc', 'public/seller.html': '209ab0ebd85d1fa25ae50f48f704b3fcb60cc32d'}
+          PROTECTED = {'public/shopdrop-free-photo-screen.mjs': 'cb7702c301897fbe62aa869e1b122f2713a3efaa', 'public/shopdrop-shared-photo-reader.js': '5ff2bc217d74919fd0ef7b16f902afd4862272cd', 'public/shopdrop-product-photos.js': 'ff88eb605e4a3134e825333de4808cb81280f772', 'public/sell-item.html': '8aea8ab367656ecf6e9171fef6dbb3bd068fe8d8'}
+          BACKUP=Path('backups/service-photo-screen-01')
+
+          def blob(data):
+              return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+
+          def transform(path,old):
+              if blob(old)!=ORIGINALS[path]:
+                  raise ValueError('Source does not match inspected original: '+path)
+              result=old
+              for before,after in PATCHES[path]:
+                  before,after=before.encode(),after.encode()
+                  if result.count(before)!=1:
+                      raise ValueError('Expected exactly one patch anchor: '+path)
+                  result=result.replace(before,after,1)
+              restored=result
+              for before,after in reversed(PATCHES[path]):
+                  before,after=before.encode(),after.encode()
+                  if restored.count(after)!=1:
+                      raise ValueError('Cannot uniquely reverse patch: '+path)
+                  restored=restored.replace(after,before,1)
+              if restored!=old:
+                  raise ValueError('Original source is not exactly preserved: '+path)
+              return result
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False); self.current=None; self.scripts=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='script':
+                      a=dict(attrs)
+                      if 'src' not in a and a.get('type','') in ('','module','text/javascript','application/javascript'):
+                          self.current=(a.get('type','')=='module',[])
+              def handle_data(self,data):
+                  if self.current is not None:self.current[1].append(data)
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.current is not None:
+                      self.scripts.append((self.current[0],''.join(self.current[1])));self.current=None
+
+          def check_protected():
+              for path,expected in PROTECTED.items():
+                  if blob(Path(path).read_bytes())!=expected:
+                      raise ValueError('Protected scanner/product source differs: '+path)
+
+          def verify_syntax(plans):
+              scratch=Path(os.environ['RUNNER_TEMP'])/'shopdrop-service-screen-syntax'
+              scratch.mkdir(exist_ok=True)
+              for path,_,_,updated,_ in plans:
+                  if path.suffix=='.js':
+                      dest=scratch/path.name; dest.write_bytes(updated)
+                      subprocess.run(['node','--check',str(dest)],check=True)
+                  else:
+                      parser=Scripts();parser.feed(updated.decode('utf-8'));parser.close()
+                      for i,(module,code) in enumerate(parser.scripts):
+                          dest=scratch/(path.stem+'-'+str(i)+('.mjs' if module else '.cjs'));dest.write_text(code,encoding='utf-8')
+                          subprocess.run(['node','--check',str(dest)],check=True)
+
+          def install():
+              check_protected()
+              plans=[]
+              for path in PATCHES:
+                  target=Path(path); backup=BACKUP/path; current=target.read_bytes()
+                  original=backup.read_bytes() if backup.exists() else current
+                  updated=transform(path,original)
+                  if backup.exists() and current!=updated:
+                      raise ValueError('Installed source differs from expected patch: '+path)
+                  plans.append((target,backup,original,updated,not backup.exists()))
+              if len({p[-1] for p in plans})!=1:raise ValueError('Partial prior installation. No files written.')
+              verify_syntax(plans)
+              by_path={str(p):u.decode() for p,_,_,u,_ in plans}
+              service=by_path['public/shopdrop-seller-product-supabase.js'];transport=by_path['public/shopdrop-vehicle-draft-private.html']
+              assert service.index('const screenedGallery=await screeningUploader.screenGallery(servicePhotos')<service.index('const payload={',service.index('const screenedGallery=await screeningUploader.screenGallery(servicePhotos'))<service.index(".insert(payload)",service.index('const screenedGallery=await screeningUploader.screenGallery(servicePhotos'))
+              assert transport.index('const screenedGallery=await screeningUploader.screenGallery(photos')<transport.index('const record={\n      provider_id:userData.user.id,')<transport.index('.insert(record)')
+              for path in ('public/seller.html','public/shopdrop-vehicle-draft-private.html'):
+                  assert by_path[path].count('shopdrop-ad-gallery-uploader.js?v=service-screen-01')==1
+              assert by_path['public/seller.html'].count('shopdrop-seller-product-supabase.js?v=service-screen-01')==1
+              for path,backup,original,updated,write in plans:
+                  if write:
+                      backup.parent.mkdir(parents=True,exist_ok=True)
+                      with backup.open('xb') as f:f.write(original)
+                      path.write_bytes(updated)
+                  assert blob(backup.read_bytes())==ORIGINALS[str(path)]
+                  assert path.read_bytes()==updated
+              check_protected()
+              hashes={p.name:hashlib.sha256(u).hexdigest() for p,_,_,u,_ in plans}
+              hashes.update({Path(p).name:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in PROTECTED})
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('page_hashes='+json.dumps(hashes,separators=(',',':'))+'\n')
+              print('PASS: pre-save screening connections; cache-busted script references; original files exactly preserved in backups; original product scanner untouched.')
+
+          if __name__=='__main__':install()
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-service-photo-screen-install.py"
+          TEST_DIR="$RUNNER_TEMP/shopdrop-service-photo-screen-tests"
+          mkdir -p "$TEST_DIR"
+          cp public/shopdrop-ad-gallery-uploader.js "$TEST_DIR/shopdrop-ad-gallery-uploader.js"
+          cat > "$TEST_DIR/shopdrop-free-photo-screen.mjs" <<'MOCK'
+          export async function scanPhotos(files,onProgress=()=>{}){
+           const state=globalThis.screenTest;state.scans.push(files.slice());
+           if(state.throwError)throw Error('Simulated scanner unavailable');
+           for(let i=0;i<files.length;i++)onProgress({state:'scanning',current:i+1,total:files.length});
+           const passed=files.map(()=>({status:'preliminary_pass'}));
+           if(state.mode==='reject')passed[0]={status:'reject',reason:'QR code or barcode detected'};
+           if(state.mode==='review')passed[0]={status:'review',reason:'Other writing detected'};
+           if(state.mode==='short')passed.pop();
+           if(state.mode==='extra')passed.push({status:'preliminary_pass'});
+           if(state.mode==='unknown')passed[0]={status:'unknown'};
+           if(state.mode==='sparse')delete passed[0];
+           if(state.mode==='null')return null;
+           return passed;
+          }
+          MOCK
+          cat > "$TEST_DIR/tests.cjs" <<'TESTS'
+          const assert=require('node:assert/strict');
+          const path=require('node:path');
+          const {pathToFileURL}=require('node:url');
+          const folder=process.argv[2];
+          const user='123e4567-e89b-42d3-a456-426614174000';
+          const advert='123e4567-e89b-42d3-a456-426614174001';
+          const jpeg=new File([new Uint8Array([255,216,255,0,1])],'photo.jpg',{type:'image/jpeg'});
+          const png=new File([new Uint8Array([137,80,78,71,13,10,26,10,1])],'photo.png',{type:'image/png'});
+          const another=new File([new Uint8Array([255,216,255,2])],'another.jpg',{type:'image/jpeg'});
+          let tests=0,reads=0;
+          const mocks=globalThis.screenTest={scans:[],mode:'pass',throwError:false};
+          const preparedFiles=new WeakMap();
+          const reader={readSelection:async selected=>{reads++;return selected.map(file=>{const blob=new Blob([file],{type:file.type});preparedFiles.set(file,blob);return Object.freeze({blob,mime:file.type});});}};
+          globalThis.window={ShopDropSharedPhotoReader:reader};
+          function makeClient({owner=true,existing=[],failAt=0}={}){
+           const calls={uploads:[],links:[],removed:[]};
+           const client={auth:{getUser:async()=>({data:{user:{id:user}},error:null})},from(table){
+              const chain={select(){return this},eq(){return this},maybeSingle:async()=>({data:owner?{id:advert}:null,error:null}),then(resolve){return Promise.resolve({data:existing,error:null}).then(resolve)},insert:async record=>{calls.links.push({table,record});return {error:failAt===calls.links.length?{message:'test link error'}:null}}};return chain;
+           },storage:{from(bucket){return {upload:async(file,body,options)=>{calls.uploads.push({bucket,file,body,options});return {error:null}},remove:async files=>{calls.removed.push(...files);return {error:null}}}}}};return {client,calls};
+          }
+          async function test(name,fn){await fn();tests++;console.log('PASS:',name)}
+          (async()=>{
+           await import(pathToFileURL(path.join(folder,'shopdrop-ad-gallery-uploader.js')).href);
+           const uploader=window.ShopDropAdGalleryUploader;
+           const screen=uploader.screenGallery;
+           const upload=(ctx,kind,files,token)=>uploader.uploadGallery({client:ctx.client,kind,advertisementId:advert,files,screenedGallery:token});
+           function reset(){mocks.scans=[];mocks.mode='pass';mocks.throwError=false;reads=0;window.ShopDropSharedPhotoReader=reader}
+           for(const kind of ['service','vehicle']){
+            for(const n of [1,6])await test(kind+' '+n+' photo(s) scanned once, same bytes uploaded',async()=>{
+             reset();const c=makeClient(),files=Array.from({length:n},(_,i)=>i%2?png:jpeg);const progress=[];
+             const token=await screen(files,s=>progress.push(s));assert.equal(mocks.scans.length,1);assert.equal(reads,1);assert.equal(c.calls.uploads.length,0);
+             assert.ok(progress.length);const r=await upload(c,kind,files,token);assert.equal(r.savedCount,n);assert.equal(r.kind,kind);assert.equal(r.advertisementId,advert);assert.equal(c.calls.uploads.length,n);assert.equal(c.calls.links.length,n);assert.equal(mocks.scans.length,1);assert.equal(reads,1);
+             const bucket=kind==='service'?'shopdrop-service-ad-gallery':'shopdrop-vehicle-ad-gallery';
+             for(let i=0;i<n;i++){let u=c.calls.uploads[i];assert.equal(u.bucket,bucket);assert.strictEqual(u.body,mocks.scans[0][i]);assert.equal(u.options.contentType,u.body.type);assert.equal(u.options.upsert,false);assert.ok(u.file.startsWith(user+'/'+advert+'/'));assert.match(u.file.split('/')[2],/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(jpg|png|webp)$/);assert.equal(c.calls.links[i].record.photo_position,i+1);assert.equal(c.calls.links[i].record[kind==='service'?'service_id':'vehicle_advert_id'],advert);}
+            });
+           }
+           for(const mode of ['reject','review','short','extra','unknown','sparse','null'])await test('fail closed on '+mode+' results',async()=>{reset();mocks.mode=mode;const c=makeClient();await assert.rejects(screen([jpeg,png]));await assert.rejects(upload(c,'service',[jpeg,png],null));assert.equal(c.calls.uploads.length,0);assert.equal(c.calls.links.length,0)});
+           await test('scanner failure does not upload',async()=>{reset();mocks.throwError=true;const c=makeClient();await assert.rejects(screen([jpeg]));await assert.rejects(upload(c,'vehicle',[jpeg],null));assert.equal(c.calls.uploads.length,0)});
+           await test('no files and over six files rejected',async()=>{reset();await assert.rejects(screen([]));await assert.rejects(screen(Array(7).fill(jpeg)));assert.equal(mocks.scans.length,0)});
+           await test('missing reader blocks preflight',async()=>{reset();delete window.ShopDropSharedPhotoReader;await assert.rejects(screen([jpeg]));assert.equal(mocks.scans.length,0)});
+           await test('invalid prepared photo count or bytes rejected',async()=>{reset();window.ShopDropSharedPhotoReader={readSelection:async()=>[]};await assert.rejects(screen([jpeg]));window.ShopDropSharedPhotoReader={readSelection:async()=>[{blob:new Blob([],{type:'image/jpeg'}),mime:'image/jpeg'}]};await assert.rejects(screen([jpeg]));assert.equal(mocks.scans.length,0)});
+           await test('forged token, changed files and reused token rejected',async()=>{reset();const c=makeClient();let files=[jpeg,png];const token=await screen(files);await assert.rejects(upload(c,'vehicle',files,{}));await assert.rejects(upload(c,'vehicle',[another,png],token));await assert.rejects(upload(c,'vehicle',[png,jpeg],token));assert.equal(c.calls.uploads.length,0);await upload(c,'vehicle',files,token);await assert.rejects(upload(c,'vehicle',files,token));assert.equal(c.calls.uploads.length,2)});
+           await test('legacy direct upload also scans exact bytes',async()=>{reset();const c=makeClient();await upload(c,'service',[jpeg,png],null);assert.equal(mocks.scans.length,1);assert.equal(reads,1);assert.equal(c.calls.uploads.length,2);for(let i=0;i<2;i++)assert.strictEqual(c.calls.uploads[i].body,mocks.scans[0][i])});
+           await test('legacy missing reader path still scans before upload',async()=>{reset();delete window.ShopDropSharedPhotoReader;const c=makeClient();await upload(c,'service',[jpeg],null);assert.strictEqual(mocks.scans[0][0],jpeg);assert.strictEqual(c.calls.uploads[0].body,jpeg)});
+           await test('existing ownership check retained',async()=>{reset();const c=makeClient({owner:false});const token=await screen([jpeg]);await assert.rejects(upload(c,'vehicle',[jpeg],token),/ownership/);assert.equal(c.calls.uploads.length,0)});
+           await test('existing six-photo maximum retained',async()=>{reset();const c=makeClient({existing:[1,2,3,4,5,6].map(photo_position=>({photo_position}))});const token=await screen([jpeg]);await assert.rejects(upload(c,'vehicle',[jpeg],token),/Maximum six/);assert.equal(c.calls.uploads.length,0)});
+           await test('existing failed-link cleanup retained',async()=>{reset();const c=makeClient({failAt:2});const token=await screen([jpeg,png]);await assert.rejects(upload(c,'service',[jpeg,png],token),/Photograph record failed/);assert.equal(c.calls.uploads.length,2);assert.deepEqual(c.calls.removed,[c.calls.uploads[1].file])});
+           console.log('PASS: '+tests+' mock uploader/scanner integration scenarios. No network, database writes or OCR engine calls.');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          TESTS
+          node "$TEST_DIR/tests.cjs" "$TEST_DIR"
+          git add -- backups/service-photo-screen-01/public/seller.html backups/service-photo-screen-01/public/shopdrop-ad-gallery-uploader.js backups/service-photo-screen-01/public/shopdrop-seller-product-supabase.js backups/service-photo-screen-01/public/shopdrop-vehicle-draft-private.html public/seller.html public/shopdrop-ad-gallery-uploader.js public/shopdrop-seller-product-supabase.js public/shopdrop-vehicle-draft-private.html
+          if git diff --cached --quiet; then echo 'PASS: already installed'; exit 0; fi
+          printf '%s\n' backups/service-photo-screen-01/public/seller.html backups/service-photo-screen-01/public/shopdrop-ad-gallery-uploader.js backups/service-photo-screen-01/public/shopdrop-seller-product-supabase.js backups/service-photo-screen-01/public/shopdrop-vehicle-draft-private.html public/seller.html public/shopdrop-ad-gallery-uploader.js public/shopdrop-seller-product-supabase.js public/shopdrop-vehicle-draft-private.html | sort > "$RUNNER_TEMP/expected-paths"
+          git diff --cached --name-only | sort > "$RUNNER_TEMP/actual-paths"
+          diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+          git diff --cached --check -- public/shopdrop-ad-gallery-uploader.js public/shopdrop-seller-product-supabase.js public/shopdrop-vehicle-draft-private.html public/seller.html
+          test -z "$(git diff --name-only)"
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Service Photo Screen 01: reuse product scanner before service and transport uploads'
+          git push origin HEAD:shopdrop-phase6-integration
+
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+
+  verify_screen:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify live pages and original scanner against exact source hashes
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,time,urllib.request
+          hashes=json.loads(os.environ['EXPECTED_HASHES'])
+          assert set(hashes)=={'shopdrop-seller-product-supabase.js', 'shopdrop-free-photo-screen.mjs', 'seller.html', 'shopdrop-product-photos.js', 'shopdrop-shared-photo-reader.js', 'shopdrop-vehicle-draft-private.html', 'sell-item.html', 'shopdrop-ad-gallery-uploader.js'}
+          for filename,expected in sorted(hashes.items()):
+              assert len(expected)==64 and all(c in '0123456789abcdef' for c in expected)
+              matched=False
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+filename+'?verify='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      request=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(request,timeout=20) as response:
+                          data=response.read(3000000)
+                      if hashlib.sha256(data).hexdigest()==expected:
+                          matched=True;break
+                  except Exception as exc: print('Verification retry:',type(exc).__name__)
+                  if attempt<11:time.sleep(10)
+              if not matched:raise SystemExit('Published source does not match: '+filename)
+              print('PASS: published '+filename+' matches verified source.')
+          PYTHON
