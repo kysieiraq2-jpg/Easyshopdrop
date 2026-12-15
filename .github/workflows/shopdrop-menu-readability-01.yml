@@ -1,0 +1,137 @@
+name: ShopDrop Menu Readability 01 — guarded colour-only update
+
+'on':
+  workflow_dispatch:
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: ['.github/workflows/shopdrop-menu-readability-01.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: shopdrop-menu-readability-01
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      home_hash: ${{ steps.patch.outputs.home_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard branch and add menu-only style
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+          test "$(git branch --show-current)" = shopdrop-phase6-integration
+          test -z "$(git status --porcelain)"
+          test -f .github/workflows/shopdrop-integration-pages.yml
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib, os
+          EXPECTED = '8552072b2c4353ecaaf1cccab044cb06ea0f41da'
+          CSS_EXPECTED = 'ceac8ac28ec761d667cc3cf01d7626eb47639873'
+          HOME = Path('public/index.html')
+          SOURCE_CSS = Path('public/shopdrop-category-search-198d.css')
+          BACKUP = Path('backups/menu-readability-01/public/index.html')
+          MARKER = b'<style id="shopdrop-menu-readability-01">'
+          STYLE = b'<style id="shopdrop-menu-readability-01">\n/* MENU-READABILITY-01: homepage menu surfaces only; preserve all existing rules. */\n@media screen and (forced-colors:none) {\n  header#shopdropHeader nav#menu.shopdrop-main-menu {\n    background:rgba(213,238,220,.98)!important;\n  }\n  header#shopdropHeader nav#menu.shopdrop-main-menu > a:not([hidden]),\n  header#shopdropHeader nav#menu.shopdrop-main-menu > #productsCategoriesButton:not([hidden]) {\n    background:linear-gradient(90deg,rgba(202,232,210,.96),rgba(202,232,210,.94)),url(\'./shopdrop-tile-categories-v1.webp\') center/cover no-repeat!important;\n    color:#172b23!important;\n  }\n}\n</style>\n'
+
+          def blob(data):
+              return hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+
+          def patched(data):
+              if blob(data) != EXPECTED:
+                  raise SystemExit('Homepage differs from inspected version. No changes written.')
+              if data.count(b'</head>') != 1 or MARKER in data:
+                  raise SystemExit('Unexpected homepage structure. No changes written.')
+              for marker in (b'id="shopdropHeader"', b'id="menu"', b'id="productsCategoriesButton"', b'data-shopdrop-featured-gallery="1"', b'data-shopdrop-featured-gallery-all="1"'):
+                  if marker not in data:
+                      raise SystemExit('Required homepage control or gallery link missing. No changes written.')
+              # Byte insertion only; no normalization of encoding or existing line endings.
+              result = data.replace(b'</head>', STYLE + b'</head>', 1)
+              if result.count(STYLE) != 1 or result.replace(STYLE, b'', 1) != data:
+                  raise SystemExit('Byte preservation check failed. No changes written.')
+              return result
+
+          current = HOME.read_bytes()
+          if blob(SOURCE_CSS.read_bytes()) != CSS_EXPECTED:
+              raise SystemExit('Existing menu stylesheet changed. No changes written.')
+          if not Path('public/shopdrop-tile-categories-v1.webp').is_file():
+              raise SystemExit('Existing menu photograph missing. No changes written.')
+          if BACKUP.exists() or MARKER in current:
+              if not BACKUP.is_file() or current != patched(BACKUP.read_bytes()):
+                  raise SystemExit('Existing installation differs from exact expected patch. No changes written.')
+              original = BACKUP.read_bytes()
+              expected = current
+              print('PASS: already installed; original homepage backup verified.')
+          else:
+              original = current
+              expected = patched(original)
+              BACKUP.parent.mkdir(parents=True, exist_ok=True)
+              BACKUP.write_bytes(original)
+              HOME.write_bytes(expected)
+          if blob(BACKUP.read_bytes()) != EXPECTED or HOME.read_bytes() != expected or HOME.read_bytes().replace(STYLE, b'', 1) != BACKUP.read_bytes():
+              raise SystemExit('Exact preservation verification failed.')
+          print('PASS: original homepage byte-for-byte preserved except one scoped style insertion.')
+          print('PASS: menu links, scripts, category controls and featured gallery links preserved.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write('home_hash=' + hashlib.sha256(expected).hexdigest() + '\n')
+          PYTHON
+          git add -- public/index.html backups/menu-readability-01/public/index.html
+          if git diff --cached --quiet; then
+            echo 'PASS: exact installation already present.'
+            exit 0
+          fi
+          printf '%s\n' backups/menu-readability-01/public/index.html public/index.html | sort > "$RUNNER_TEMP/shopdrop-menu-expected"
+          git diff --cached --name-only | sort > "$RUNNER_TEMP/shopdrop-menu-actual"
+          diff -u "$RUNNER_TEMP/shopdrop-menu-expected" "$RUNNER_TEMP/shopdrop-menu-actual"
+          git diff --cached --check -- public/index.html
+          test -z "$(git diff --name-only)"
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Menu Readability 01: strengthen powder-green menu tint only'
+          git push origin HEAD:shopdrop-phase6-integration
+
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+
+  verify_menu:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published homepage matches exact patch
+        shell: bash
+        env:
+          EXPECTED: ${{ needs.install.outputs.home_hash }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          MATCHED=false
+          for ATTEMPT in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://shopadrop.co.za/index.html?verify=${GITHUB_RUN_ID}-${ATTEMPT}" -o "$RUNNER_TEMP/menu-home.html"; then
+              if [ "$(sha256sum "$RUNNER_TEMP/menu-home.html" | cut -d' ' -f1)" = "$EXPECTED" ]; then MATCHED=true; break; fi
+            fi
+            sleep 10
+          done
+          test "$MATCHED" = true
+          grep -Fq 'id="shopdrop-menu-readability-01"' "$RUNNER_TEMP/menu-home.html"
+          grep -Fq 'data-shopdrop-featured-gallery="1"' "$RUNNER_TEMP/menu-home.html"
+          grep -Fq 'data-shopdrop-featured-gallery-all="1"' "$RUNNER_TEMP/menu-home.html"
+          echo 'PASS: live homepage matches exact tested menu-only patch and gallery links.'
