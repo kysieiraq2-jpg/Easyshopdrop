@@ -64,8 +64,8 @@ function createLoader({fetchImpl,endpoint,key,onBatch,onState}){
  return {load,state};
 }
 function mount(doc){
- const gallery=doc.getElementById('featuredGallery'),status=doc.getElementById('galleryStatus'),more=doc.getElementById('galleryMore'),sentinel=doc.getElementById('gallerySentinel');
- if(!gallery||!status||!more||!sentinel)return;
+ const gallery=doc.getElementById('featuredGallery'),status=doc.getElementById('galleryStatus'),more=doc.getElementById('galleryMore');
+ if(!gallery||!status||!more)return;
  const endpoint='https://dtkdvvxpwonywtsgqmdx.supabase.co';
  const key='sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q';
  function onBatch(items){
@@ -88,13 +88,16 @@ function mount(doc){
   if(s.loading)status.textContent=s.total?'Loading more advertisements…':'Loading available advertisements…';
   else if(s.failed)status.textContent='Unable to load advertisements. Tap Retry to continue. Previously loaded advertisements are still available.';
   else if(s.done)status.textContent=s.total?s.total+' advertisement'+(s.total===1?'':'s')+' displayed. You have reached the end.':'No available product advertisements yet.';
-  else status.textContent=s.total+' advertisements displayed. Scroll down for more.';
+  else status.textContent=s.total+' advertisements displayed. Swipe sideways for more, or tap Load more products.';
  }
  const loader=createLoader({fetchImpl:root.fetch.bind(root),endpoint,key,onBatch,onState});
  more.addEventListener('click',()=>loader.load());
- let observer=null;
- if('IntersectionObserver' in root){observer=new root.IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){const s=loader.state();if(!s.loading&&!s.failed&&!s.done)loader.load();}},{rootMargin:'280px 0px'});}
- loader.load().then(()=>{if(observer)observer.observe(sentinel);});
+ // HORIZONTAL-BROWSE-01: load only as the customer approaches the right-hand end.
+ gallery.addEventListener('scroll',()=>{
+  const s=loader.state();
+  if(!s.loading&&!s.failed&&!s.done&&gallery.scrollLeft>0&&gallery.scrollWidth>gallery.clientWidth&&gallery.scrollWidth-gallery.clientWidth-gallery.scrollLeft<=Math.max(160,gallery.clientWidth*.75))loader.load();
+ },{passive:true});
+ loader.load();
 }
 if(typeof module==='object'&&module.exports)module.exports={PAGE_SIZE,productParams,primaryPhotos,photoURL,priceLabel,createLoader};
 else if(root.document)mount(root.document);

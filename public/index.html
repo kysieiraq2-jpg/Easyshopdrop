@@ -252,6 +252,17 @@ body #help aside[aria-label="Minimum product purchase"] strong {
   }
 }
 </style>
+<style id="shopdrop-horizontal-browse-01">
+/* HORIZONTAL-BROWSE-01: homepage only; do not change the existing card presentation. */
+#products{min-width:0;max-width:100%}
+#products #productGrid.grid{display:grid;grid-template-columns:none;grid-template-rows:auto;grid-auto-flow:column;grid-auto-columns:clamp(132px,calc((100% - 10px)/2),270px);gap:10px;align-items:stretch;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:8px;}
+#products #productGrid.grid>article.card{min-width:0;scroll-snap-align:start;overflow-wrap:anywhere}
+#products #productGrid.grid>p:only-child{width:min(100%,270px);min-width:0}
+#products #productGrid:focus-visible{outline:2px solid #075a49;outline-offset:2px}
+#shopdropFeaturedSwipeHint01{margin:6px 0 8px;font-size:13px;font-weight:700;color:#172b23;background:rgba(235,248,235,.88);padding:8px;border-radius:8px;line-height:1.4}
+#shopdropHomeMore01{display:block;min-height:44px;width:100%;margin:8px 0;text-align:center;white-space:normal;font:inherit;font-weight:700}
+#shopdropHomeMore01[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
@@ -343,7 +354,9 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <section class="section" id="products">
 <h2><a data-shopdrop-featured-gallery="1" href="./shopdrop-featured-gallery.html" style="display:block;color:inherit;text-decoration:underline;text-underline-offset:3px">New & featured products</a></h2>
 <div id="status" class="message" hidden></div>
-<div class="grid" id="productGrid"></div>
+<p id="shopdropFeaturedSwipeHint01">Swipe left or right to browse more advertisements. On a computer, use the horizontal scrollbar or arrow keys.</p>
+<div class="grid" id="productGrid" tabindex="0" role="region" aria-label="New and featured advertisements — scroll horizontally" aria-describedby="shopdropFeaturedSwipeHint01"></div>
+<button type="button" class="btn" id="shopdropHomeMore01" hidden>Load more advertisements</button>
 <a data-shopdrop-featured-gallery-all="1" class="btn" href="./shopdrop-featured-gallery.html" style="display:block;width:100%;margin-top:12px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box">View all new &amp; featured products</a>
 </section>
 <section class="section" id="contactAdmin" aria-labelledby="contactAdminTitle">
@@ -391,27 +404,51 @@ function card(p){
  const name=p.name||'Product advertisement';
  return `<article class=card><a class="pic shopdrop-home-photo-link01" href="${href}" aria-label="View advertisement for ${esc(name)}">${p.image_url?`<img src="${esc(p.image_url)}" loading="lazy" decoding="async" alt="${esc(p.name || 'Product photograph')}">`:'Product image'}</a><div class=body><h3><a href="${href}">${esc(name)}</a></h3><div class=price>${money(p.price_cents,p.currency_code)}</div><p>${esc(({new:'New',like_new:'Like New',used:'Used / Pre-Owned',refurbished:'Refurbished'}[p.condition]||p.condition||'New'))} · ${p.stock>0?'In stock':'Out of stock'}</p><a class="shopdrop-home-view-ad01" href="${href}" aria-label="View advertisement for ${esc(name)}">View Advertisement</a></div></article>`;
 }
-async function loadProducts(userInitiated=false){
- const query=search.value.trim();
- status.hidden=false;
- status.textContent='Loading Shop&Drop advertisements…';
+// HORIZONTAL-BROWSE-01: bounded public listing batches; append without replacing earlier cards.
+const homeBrowse01={cursor:null,seen:new Set(),done:false,loading:false,failed:false,query:''};
+const homeMore01=document.getElementById('shopdropHomeMore01');
+function homeCursor01(row){
+ const id=String(row?.id||''),created_at=row?.created_at;
+ if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)||typeof created_at!=='string'||!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})$/i.test(created_at)||!Number.isFinite(Date.parse(created_at)))throw Error('Invalid advertisement reference. Please refresh.');
+ return {id,created_at};
+}
+function homeBrowseControls01(){
+ homeMore01.hidden=homeBrowse01.done||(!homeBrowse01.cursor&&!homeBrowse01.failed);
+ homeMore01.disabled=homeBrowse01.loading;
+ homeMore01.textContent=homeBrowse01.loading?'Loading more advertisements…':homeBrowse01.failed?'Retry loading advertisements':'Load more advertisements';
+}
+function homeNearEnd01(el){return el.scrollLeft>0&&el.scrollWidth>el.clientWidth&&el.scrollWidth-el.clientWidth-el.scrollLeft<=Math.max(160,el.clientWidth*.75);}
+async function loadProducts(userInitiated=false,append=false){
+ if(homeBrowse01.loading||append&&(homeBrowse01.done||!homeBrowse01.cursor))return;
+ const safe=append?homeBrowse01.query:search.value.trim().replace(/[(),.*%]/g,' ').trim();
+ if(!append){homeBrowse01.cursor=null;homeBrowse01.seen.clear();homeBrowse01.done=false;homeBrowse01.query=safe;}
+ homeBrowse01.loading=true;homeBrowse01.failed=false;homeBrowseControls01();
+ if(!append){status.hidden=false;status.textContent='Loading Shop&Drop advertisements…';}
  try{
    const endpoint='https://dtkdvvxpwonywtsgqmdx.supabase.co';
    const key='sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q';
    const headers={apikey:key,Accept:'application/json'};
    const params=new URLSearchParams({
-     select:'id,title,price,currency,condition,quantity',
+     select:'id,title,price,currency,condition,quantity,created_at',
      listing_status:'eq.active',quantity:'gt.0',country_code:'eq.ZA',
-     order:'created_at.desc',limit:'24'
+     order:'created_at.desc,id.desc',limit:'24'
    });
-   const safe=query.replace(/[(),.*%]/g,' ').trim();
-   if(safe)params.set('or','(title.ilike.*'+safe+'*,description.ilike.*'+safe+'*)');
+   const terms=safe?'(title.ilike.*'+safe+'*,description.ilike.*'+safe+'*)':'';
+   const cursor=append?homeBrowse01.cursor:null;
+   const nextPage=cursor?'(created_at.lt.'+cursor.created_at+',and(created_at.eq.'+cursor.created_at+',id.lt.'+cursor.id+'))':'';
+   if(terms&&nextPage)params.set('and','(or'+terms+',or'+nextPage+')');
+   else if(terms||nextPage)params.set('or',terms||nextPage);
    const response=await fetch(endpoint+'/rest/v1/products?'+params.toString(),{headers});
    if(!response.ok)throw Error('Public advertisements are temporarily unavailable.');
    const rows=await response.json();
-   if(!Array.isArray(rows))throw Error('Invalid marketplace response.');
+   if(!Array.isArray(rows)||rows.length>24)throw Error('Invalid marketplace response.');
+   rows.forEach(homeCursor01);
+   const next=rows.length?homeCursor01(rows[rows.length-1]):null;
+   if(cursor&&next&&cursor.id===next.id&&cursor.created_at===next.created_at)throw Error('Catalogue did not advance. Please refresh.');
+   const batch=new Set();
+   const fresh=rows.filter(p=>{if(homeBrowse01.seen.has(p.id)||batch.has(p.id))return false;batch.add(p.id);return true;});
    const imageMap=new Map();
-   const ids=rows.map(x=>x.id).filter(x=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(x)));
+   const ids=fresh.map(x=>x.id).filter(x=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(x)));
    if(ids.length){
      try{
        const options=new URLSearchParams({
@@ -431,12 +468,17 @@ async function loadProducts(userInitiated=false){
        }
      }catch(e){console.warn('Product picture preview unavailable:',e);}
    }
-   productGrid.innerHTML=rows.map(p=>card({
+   const html=fresh.map(p=>card({
      id:p.id,name:p.title,condition:p.condition,
      stock:Number(p.quantity),currency_code:p.currency||'ZAR',
      price_cents:Math.round(Number(p.price)*100),
      image_url:imageMap.get(p.id)||null
-   })).join('')||'<p>No advertisements match your search.</p>';
+   })).join('');
+   if(append){if(html)productGrid.insertAdjacentHTML('beforeend',html);}
+   else{productGrid.innerHTML=html||'<p>No advertisements match your search.</p>';productGrid.scrollLeft=0;}
+   for(const p of fresh)homeBrowse01.seen.add(p.id);
+   if(next)homeBrowse01.cursor=next;
+   homeBrowse01.done=rows.length<24;
    status.hidden=true;
    if(userInitiated){
      searchFeedback.textContent=rows.length+' available advertisement(s).';
@@ -444,10 +486,11 @@ async function loadProducts(userInitiated=false){
      searchFeedback.scrollIntoView({behavior:'smooth',block:'start'});
    }
  }catch(e){
-   productGrid.innerHTML='';
+   homeBrowse01.failed=true;
+   if(!append)productGrid.innerHTML='';
    status.hidden=false;
-   status.textContent=e?.message||'Unable to load marketplace products.';
- }
+   status.textContent=append?'Unable to load more advertisements. Existing advertisements are still available. Tap Retry.':e?.message||'Unable to load marketplace products.';
+ }finally{homeBrowse01.loading=false;homeBrowseControls01();}
 }
 const mainMenuButton=document.getElementById('menuButton'),mainMenu=document.getElementById('menu');
 function setMainMenu(open){
@@ -707,6 +750,10 @@ if(featuredProductsSection){
  }
 }
 if(ShopDrop.isStatic)preview.hidden=false;
+homeMore01.addEventListener('click',()=>loadProducts(false,Boolean(homeBrowse01.cursor)));
+productGrid.addEventListener('scroll',()=>{
+ if(!homeBrowse01.loading&&!homeBrowse01.done&&!homeBrowse01.failed&&homeNearEnd01(productGrid))loadProducts(false,true);
+},{passive:true});
 loadProducts(false);
 </script>
 <script src="v26-bridge.js"></script>
