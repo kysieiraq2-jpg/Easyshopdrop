@@ -1,0 +1,279 @@
+name: ShopDrop Auth Resend 01 - confirmation recovery only
+'on':
+  workflow_dispatch:
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: ['.github/workflows/shopdrop-auth-resend-01.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-auth-resend-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Test and add confirmation resend without rewriting original forms
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+          test "$(git branch --show-current)" = shopdrop-phase6-integration
+          test -z "$(git status --porcelain)"
+          test -f .github/workflows/shopdrop-integration-pages.yml
+          cat > "$RUNNER_TEMP/shopdrop-auth-resend.js" <<'JS'
+          // AUTH-RESEND-01: use the existing authenticated project's public Auth client.
+          // No changes to signup, sign-in, password handling or existing redirects.
+          (function mountShopDropResend01(authClient) {
+            const button = document.getElementById('shopdropResend01');
+            const status = document.getElementById('shopdropResendStatus01');
+            const emailField = document.getElementById('email');
+            const originalForm = document.getElementById('form');
+            if (!button || !status || !emailField || !originalForm ||
+                typeof authClient?.auth?.resend !== 'function') return;
+
+            const KEY = 'shopdrop_confirmation_resend_until_v1';
+            const DELAY = 60000;
+            const DESTINATION = 'https://shopadrop.co.za/';
+            let busy = false, until = 0, timer;
+            const say = text => { status.textContent = text; };
+
+            function remaining() {
+              const now = Date.now();
+              let shared = 0;
+              try {
+                const value = Number(localStorage.getItem(KEY));
+                if (Number.isFinite(value) && value > now) shared = Math.min(value, now + DELAY);
+              } catch (_) { /* Storage can be blocked; retain the in-page delay. */ }
+              return Math.max(0, Math.ceil((Math.max(shared, until) - now) / 1000));
+            }
+            function refresh() {
+              clearTimeout(timer);
+              const seconds = remaining();
+              button.disabled = busy || seconds > 0;
+              button.textContent = busy ? 'Requesting confirmation email…' : seconds > 0
+                ? 'Resend confirmation email (' + seconds + 's)' : 'Resend Confirmation Email';
+              if (seconds > 0) timer = setTimeout(refresh, 1000);
+            }
+            function startDelay() {
+              until = Date.now() + DELAY;
+              try { localStorage.setItem(KEY, String(until)); } catch (_) {}
+            }
+
+            button.addEventListener('click', async function () {
+              if (busy || remaining() > 0) { refresh(); return; }
+              if (originalForm.querySelector('button')?.disabled) {
+                say('Please wait for your current registration or sign-in request to finish.');
+                return;
+              }
+              const email = emailField.value.trim();
+              if (!email || !emailField.checkValidity() || email.length > 254) {
+                say('Enter your registered email address in the email field above.');
+                emailField.focus();
+                return;
+              }
+              busy = true;
+              startDelay();
+              refresh();
+              say('Requesting a fresh confirmation link. Please do not register again.');
+              try {
+                const {error} = await authClient.auth.resend({
+                  type: 'signup', email,
+                  options: {emailRedirectTo: DESTINATION}
+                });
+                if (error) {
+                  if (Number(error.status) === 429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(error.code)) {
+                    say('Email requests are temporarily limited. Please try again later. Do not create another account.');
+                  } else {
+                    say('A new confirmation request could not be confirmed. If you have already verified your email, sign in. Otherwise try again later.');
+                  }
+                } else {
+                  say('If your registered email is still awaiting confirmation, a fresh confirmation email has been requested. Check your inbox and spam folder. Use the newest link, then sign in.');
+                }
+              } catch (_) {
+                say('The confirmation request could not be confirmed. Check your connection and try again later. If already confirmed, sign in.');
+              } finally {
+                startDelay();
+                busy = false;
+                refresh();
+              }
+            });
+            window.addEventListener('storage', event => { if (event.key === KEY) refresh(); });
+            refresh();
+          })(AUTH_CLIENT);
+          JS
+          cat > "$RUNNER_TEMP/shopdrop-auth-resend-tests.cjs" <<'NODE'
+          const assert=require('node:assert/strict');
+          const vm=require('node:vm');
+          const fs=require('node:fs');
+          const script=fs.readFileSync(process.argv[2],'utf8');
+          const shared=new Map();
+          let count=0;
+          function test(name, fn){return Promise.resolve().then(fn).then(()=>{count++;console.log('PASS: '+name);});}
+          function setup({store=new Map(),reply=async()=>({error:null}),value='customer@example.com',valid=true,blockedStorage=false,missing=false}={}){
+            let now=1700000000000, nextTimer=0, focused=0;
+            const calls=[], button={disabled:true,textContent:'',addEventListener(_,f){this.click=f;}}, status={textContent:''};
+            const email={value,checkValidity:()=>valid,focus:()=>focused++}, submit={disabled:false};
+            const form={querySelector:()=>submit};
+            const events={};
+            const context={AUTH_CLIENT:{auth:missing?{}:{resend:async args=>{calls.push(args);return reply(args);}}},
+              document:{getElementById:id=>({shopdropResend01:button,shopdropResendStatus01:status,email,form})[id]},
+              window:{addEventListener:(n,f)=>{events[n]=f;}},
+              localStorage:{getItem:k=>{if(blockedStorage)throw Error('blocked');return store.get(k)||null;},setItem:(k,v)=>{if(blockedStorage)throw Error('blocked');store.set(k,v);}},
+              Date:{now:()=>now},clearTimeout(){},setTimeout(){return ++nextTimer;}};
+            vm.runInNewContext(script,context);
+            return {calls,button,status,email,submit,events,store,focused:()=>focused,advance:ms=>{now+=ms;events.storage?.({key:'shopdrop_confirmation_resend_until_v1'});}};
+          }
+          (async()=>{
+           await test('valid resend uses existing auth client, signup type, email only and exact live redirect',async()=>{
+            const s=setup();assert.equal(s.button.disabled,false);await s.button.click();assert.equal(s.calls.length,1);assert.deepEqual(JSON.parse(JSON.stringify(s.calls[0])),{type:'signup',email:'customer@example.com',options:{emailRedirectTo:'https://shopadrop.co.za/'}});assert.match(s.status.textContent,/has been requested/);assert.match(s.status.textContent,/If your registered email/);
+           });
+           await test('empty address blocked without request',async()=>{const s=setup({value:''});await s.button.click();assert.equal(s.calls.length,0);assert.equal(s.focused(),1);});
+           await test('invalid email blocked without request',async()=>{const s=setup({value:'invalid',valid:false});await s.button.click();assert.equal(s.calls.length,0);});
+           await test('oversized email blocked',async()=>{const s=setup({value:'a'.repeat(250)+'@x.com'});await s.button.click();assert.equal(s.calls.length,0);});
+           await test('normal form request in progress remains untouched',async()=>{const s=setup();s.submit.disabled=true;await s.button.click();assert.equal(s.calls.length,0);assert.equal(s.submit.disabled,true);});
+           await test('double click sends only one request, delay expires after 60 seconds',async()=>{const s=setup();await s.button.click();assert.equal(s.button.disabled,true);await s.button.click();assert.equal(s.calls.length,1);s.advance(59000);assert.equal(s.button.disabled,true);s.advance(1000);assert.equal(s.button.disabled,false);await s.button.click();assert.equal(s.calls.length,2);});
+           await test('requests in flight cannot be duplicated',async()=>{let resolve;const s=setup({reply:()=>new Promise(r=>resolve=r)});const pending=s.button.click();await s.button.click();assert.equal(s.calls.length,1);resolve({error:null});await pending;assert.equal(s.button.disabled,true);});
+           await test('rate limit gives a useful message and retains cooldown',async()=>{const s=setup({reply:async()=>({error:{status:429,code:'over_email_send_rate_limit'}})});await s.button.click();assert.match(s.status.textContent,/temporarily limited/);assert.equal(s.button.disabled,true);});
+           await test('other provider errors are not presented as successful delivery',async()=>{const s=setup({reply:async()=>({error:{message:'private upstream detail'}})});await s.button.click();assert.match(s.status.textContent,/could not be confirmed/);assert.doesNotMatch(s.status.textContent,/private upstream detail/);});
+           await test('network failure recovers without a false success claim',async()=>{const s=setup({reply:async()=>{throw Error('network');}});await s.button.click();assert.match(s.status.textContent,/could not be confirmed/);s.advance(60000);assert.equal(s.button.disabled,false);});
+           await test('cooldown shared between registration and sign-in pages',async()=>{const s=setup({store:shared});await s.button.click();const t=setup({store:shared});assert.equal(t.button.disabled,true);await t.button.click();assert.equal(t.calls.length,0);assert.equal(shared.size,1);assert.match([...shared.values()][0],/^\d+$/);});
+           await test('blocked browser storage retains in-page cooldown',async()=>{const s=setup({blockedStorage:true});await s.button.click();await s.button.click();assert.equal(s.calls.length,1);s.advance(60000);assert.equal(s.button.disabled,false);});
+           await test('missing resend API leaves original form untouched',async()=>{const s=setup({missing:true});assert.equal(s.button.disabled,true);assert.equal(s.submit.disabled,false);assert.equal(s.button.click,undefined);});
+           console.log('PASS: '+count+' mocked browser scenarios; no actual email or database requests.');
+          })().catch(e=>{console.error(e);process.exit(1);});
+          NODE
+          node --check "$RUNNER_TEMP/shopdrop-auth-resend.js"
+          node "$RUNNER_TEMP/shopdrop-auth-resend-tests.cjs" "$RUNNER_TEMP/shopdrop-auth-resend.js"
+          cat > "$RUNNER_TEMP/shopdrop-auth-resend-install.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib,json,os,re,subprocess
+          SPEC = {
+           'public/register.html': ('a84a9b80a42cfc2308acf0e806ca97730262cde5', 'supabase'),
+           'public/sign-in.html': ('f9ea0b80929ae38655083836b7023389b2b3a00b', 'client')
+          }
+          BACKUP=Path('backups/auth-resend-01')
+          UI_ANCHOR=b'<p id=message class=message hidden></p>'
+          JS_ANCHOR=b'</script><script src="v26-bridge.js">'
+          NOTICE='\n<aside id="shopdropResendPanel01" aria-label="Email confirmation assistance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;overflow-wrap:anywhere;">\n  <strong>Already registered but waiting for your confirmation email?</strong>\n  <p style="margin:8px 0">Enter your registered email address in the Email field above and request a fresh confirmation link. No password is needed for this request. Check your inbox and spam folder. Do not create another account.</p>\n  <button type="button" id="shopdropResend01" aria-describedby="shopdropResendStatus01" disabled>Resend Confirmation Email</button>\n  <p id="shopdropResendStatus01" role="status" aria-live="polite" style="margin:8px 0 0"></p>\n</aside>\n'.encode('utf-8')
+          CODE="// AUTH-RESEND-01: use the existing authenticated project's public Auth client.\n// No changes to signup, sign-in, password handling or existing redirects.\n(function mountShopDropResend01(authClient) {\n  const button = document.getElementById('shopdropResend01');\n  const status = document.getElementById('shopdropResendStatus01');\n  const emailField = document.getElementById('email');\n  const originalForm = document.getElementById('form');\n  if (!button || !status || !emailField || !originalForm ||\n      typeof authClient?.auth?.resend !== 'function') return;\n\n  const KEY = 'shopdrop_confirmation_resend_until_v1';\n  const DELAY = 60000;\n  const DESTINATION = 'https://shopadrop.co.za/';\n  let busy = false, until = 0, timer;\n  const say = text => { status.textContent = text; };\n\n  function remaining() {\n    const now = Date.now();\n    let shared = 0;\n    try {\n      const value = Number(localStorage.getItem(KEY));\n      if (Number.isFinite(value) && value > now) shared = Math.min(value, now + DELAY);\n    } catch (_) { /* Storage can be blocked; retain the in-page delay. */ }\n    return Math.max(0, Math.ceil((Math.max(shared, until) - now) / 1000));\n  }\n  function refresh() {\n    clearTimeout(timer);\n    const seconds = remaining();\n    button.disabled = busy || seconds > 0;\n    button.textContent = busy ? 'Requesting confirmation email…' : seconds > 0\n      ? 'Resend confirmation email (' + seconds + 's)' : 'Resend Confirmation Email';\n    if (seconds > 0) timer = setTimeout(refresh, 1000);\n  }\n  function startDelay() {\n    until = Date.now() + DELAY;\n    try { localStorage.setItem(KEY, String(until)); } catch (_) {}\n  }\n\n  button.addEventListener('click', async function () {\n    if (busy || remaining() > 0) { refresh(); return; }\n    if (originalForm.querySelector('button')?.disabled) {\n      say('Please wait for your current registration or sign-in request to finish.');\n      return;\n    }\n    const email = emailField.value.trim();\n    if (!email || !emailField.checkValidity() || email.length > 254) {\n      say('Enter your registered email address in the email field above.');\n      emailField.focus();\n      return;\n    }\n    busy = true;\n    startDelay();\n    refresh();\n    say('Requesting a fresh confirmation link. Please do not register again.');\n    try {\n      const {error} = await authClient.auth.resend({\n        type: 'signup', email,\n        options: {emailRedirectTo: DESTINATION}\n      });\n      if (error) {\n        if (Number(error.status) === 429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(error.code)) {\n          say('Email requests are temporarily limited. Please try again later. Do not create another account.');\n        } else {\n          say('A new confirmation request could not be confirmed. If you have already verified your email, sign in. Otherwise try again later.');\n        }\n      } else {\n        say('If your registered email is still awaiting confirmation, a fresh confirmation email has been requested. Check your inbox and spam folder. Use the newest link, then sign in.');\n      }\n    } catch (_) {\n      say('The confirmation request could not be confirmed. Check your connection and try again later. If already confirmed, sign in.');\n    } finally {\n      startDelay();\n      busy = false;\n      refresh();\n    }\n  });\n  window.addEventListener('storage', event => { if (event.key === KEY) refresh(); });\n  refresh();\n})(AUTH_CLIENT);\n"
+
+          def blob(data):
+              return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+
+          def additions(client):
+              return NOTICE, ('\n'+CODE.replace('})(AUTH_CLIENT);','})('+client+');',1)+'\n').encode('utf-8')
+
+          def patch(original, sha, client):
+              if blob(original)!=sha or original.count(UI_ANCHOR)!=1 or original.count(JS_ANCHOR)!=1:
+                  raise ValueError('Original source differs from inspected source. Stop safely.')
+              if b'shopdropResend01' in original or b'mountShopDropResend01' in original:
+                  raise ValueError('Existing resend code detected. Stop safely.')
+              if ('const '+client+'=createClient(').encode() not in original:
+                  raise ValueError('Expected original auth client missing.')
+              notice,script=additions(client)
+              updated=original.replace(UI_ANCHOR,UI_ANCHOR+notice,1).replace(JS_ANCHOR,script+JS_ANCHOR,1)
+              if updated.replace(notice,b'',1).replace(script,b'',1)!=original:
+                  raise ValueError('Existing source bytes were not preserved.')
+              assert updated.count(b'id="shopdropResend01"')==1
+              assert updated.count(b'function mountShopDropResend01')==1
+              assert b'type="button" id="shopdropResend01"' in notice
+              assert b'<form' not in notice and b'<input' not in notice
+              return updated
+
+          def plan():
+              planned=[]
+              for name,(sha,client) in SPEC.items():
+                  p,b=Path(name),BACKUP/name
+                  current=p.read_bytes()
+                  original=b.read_bytes() if b.exists() else current
+                  updated=patch(original,sha,client)
+                  if b.exists() and current!=updated:
+                      raise ValueError('Installed file does not match expected patch: '+name)
+                  planned.append((p,b,original,updated,not b.exists()))
+              if len({x[4] for x in planned})!=1:
+                  raise ValueError('Partial prior installation. Stop safely.')
+              return planned
+
+          if __name__=='__main__':
+              planned=plan()
+              temp=Path(os.environ['RUNNER_TEMP'])
+              # Check the syntax of the complete original and patched inline modules before writing.
+              for p,b,original,updated,write in planned:
+                  for kind,source in [('original',original),('patched',updated)]:
+                      modules=re.findall(rb'<script type="module">(.*?)</script>',source,re.S)
+                      assert len(modules)==1, 'Unexpected module layout: '+str(p)
+                      f=temp/(p.stem+'-'+kind+'.mjs')
+                      f.write_bytes(modules[0])
+                      subprocess.run(['node','--check',str(f)],check=True)
+              for p,b,original,updated,write in planned:
+                  if write:
+                      b.parent.mkdir(parents=True,exist_ok=True)
+                      with b.open('xb') as f: f.write(original)
+                      p.write_bytes(updated)
+                  notice,script=additions(SPEC[str(p)][1])
+                  assert blob(b.read_bytes())==SPEC[str(p)][0]
+                  assert p.read_bytes()==updated
+                  assert updated.replace(notice,b'',1).replace(script,b'',1)==b.read_bytes()
+                  print('PASS: '+str(p)+' original bytes preserved; only resend controls and handler added.')
+              result={p.name:hashlib.sha256(updated).hexdigest() for p,b,original,updated,write in planned}
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('page_hashes='+json.dumps(result,separators=(',',':'))+'\n')
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-auth-resend-install.py"
+          git add -- public/register.html public/sign-in.html backups/auth-resend-01/public/register.html backups/auth-resend-01/public/sign-in.html
+          if git diff --cached --quiet; then echo 'PASS: already installed'; exit 0; fi
+          printf '%s\n' backups/auth-resend-01/public/register.html backups/auth-resend-01/public/sign-in.html public/register.html public/sign-in.html | sort > "$RUNNER_TEMP/expected-paths"
+          git diff --cached --name-only | sort > "$RUNNER_TEMP/actual-paths"
+          diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+          git diff --cached --check -- public/register.html public/sign-in.html
+          test -z "$(git diff --name-only)"
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Auth Resend 01: add confirmation email recovery to existing forms'
+          git push origin HEAD:shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_resend:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify both published pages match exact tested source
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          assert set(expected)=={'register.html','sign-in.html'}
+          for filename,digest in expected.items():
+              assert len(digest)==64 and all(c in '0123456789abcdef' for c in digest)
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+filename+'?verify-resend='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as response: data=response.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest and data.count(b'id="shopdropResend01"')==1:
+                          print('PASS: published '+filename+' matches exact verified source.');break
+                  except Exception as exc: print('Verification retry:',type(exc).__name__)
+                  if attempt<11: time.sleep(10)
+              else: raise SystemExit('Published page did not match verified source: '+filename)
+          PYTHON
