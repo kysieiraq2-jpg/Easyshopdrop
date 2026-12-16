@@ -1,8 +1,9 @@
 // Phase6C A85: private, account-owned courier contact and address editor.
 // No public listing, cross-user access, or courier disclosure is implemented here.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const sb = createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const {data:{user},error:authError}=await sb.auth.getUser();
+import {verifiedUser,sharedAccountClient} from './shopdrop-auth-session-01.js?v=01';
+const sb = sharedAccountClient(()=>createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));
+const {data:{user},error:authError}=await verifiedUser(sb);
 if(authError||!user) { /* Account page already handles signed-out users. */ }
 else {
  const panel=document.createElement('section');panel.className='panel';
@@ -39,7 +40,8 @@ else {
    e.preventDefault();if(button.disabled)return;button.disabled=true;message.textContent='Saving…';
    let profileSaved=false;
    try {
-    const {data:verified,error:verifyError}=await sb.auth.getUser();
+    const {data:verified,error:verifyError}=await verifiedUser(sb);
+    if(verifyError?.shopdropTemporary)throw verifyError;
     if(verifyError||verified?.user?.id!==user.id)throw Error('Your sign-in changed. Refresh this page and sign in again.');
     const cc=country.value.trim().toUpperCase();const mobile=phone.value.trim();
     if(!/^[A-Z]{2}$/.test(cc))throw Error('Enter a valid two-letter country code.');

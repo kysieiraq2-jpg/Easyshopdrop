@@ -27,10 +27,10 @@ async function session(){
  if(!clientPromise)clientPromise=import('https://esm.sh/@supabase/supabase-js@2.49.4').then(({createClient})=>createClient(BASE,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})).catch(e=>{clientPromise=undefined;throw e;});
  const db=await clientPromise;
  if(!watching){watching=true;db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(owner&&s?.user?.id!==owner))signedOut('Your sign-in changed. Sign in again or refresh.');});}
- const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.access_token)throw needSignIn();
- const token=s.session.access_token;
- const {data:u,error:ue}=await db.auth.getUser(token);if(ue||!uuid(u?.user?.id)||u.user.is_anonymous===true)throw needSignIn();
- return {db,uid:u.user.id,token};
+ const checked=await (await import('./shopdrop-auth-session-01.js?v=01')).verifiedSession(db);
+ if(checked.state==='temporary')throw Object.assign(Error('Authentication temporarily unavailable'),{temporaryAuth:true});
+ if(checked.state!=='ok'||!uuid(checked.user?.id)||checked.user.is_anonymous===true)throw needSignIn();
+ return {db,uid:checked.user.id,token:checked.token};
 }
 function ownerQuery(db,uid,k,from){if(!uuid(uid)||!Object.hasOwn(configs,k)||!Number.isSafeInteger(from)||from<0)throw Error('Invalid advertisement request');const c=configs[k];return db.from(c.table).select(c.fields).eq(c.owner,uid).order('created_at',{ascending:false}).order('id',{ascending:true}).range(from,from+PAGE-1);}
 function safePath(path){return typeof path==='string'&&path.length>0&&path.length<1000&&!path.startsWith('/')&&!/[\\\x00-\x1f]/.test(path)&&path.split('/').every(p=>p!==''&&p!=='.'&&p!=='..');}
@@ -71,7 +71,7 @@ async function load(append=false){
   const pictures=await photos(db,k,data,uid);if(generation!==epoch||owner!==uid)return;
   for(const p of data)if(!rowsById.has(p.id))list.append(card(p,k,pictures.get(p.id)));
   offset=from+data.length;hasMore=data.length===PAGE;ready=true;status.textContent=offset?rowsById.size+' of your advertisement(s) displayed.':'You have no advertisements in this division.';
- }catch(e){if(generation!==epoch)return;if(e.auth)signedOut();else{wipe();signIn.hidden=true;status.textContent='Your advertisements are temporarily unavailable. Refresh to try again.';}}
+ }catch(e){if(generation!==epoch)return;if(e.auth)signedOut();else{wipe();signIn.hidden=true;status.textContent=e.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to try again.':'Your advertisements are temporarily unavailable. Refresh to try again.';}}
  finally{busy=false;controls();}
 }
 async function requestRemoval(token,k,id){
@@ -90,9 +90,13 @@ async function remove(p,k){
  try{const {uid,token}=await session();if(generation!==epoch)return;if(uid!==expected){signedOut();return;}
  const result=await requestRemoval(token,k,p.id);if(generation!==epoch||owner!==expected)return;
  if(result.ok){p.listing_status='archived';row.state.textContent='Status: Removed from public listings';row.button.hidden=true;row.article.querySelector('img')?.remove();row.message.textContent='Advertisement removed successfully. Existing records have been retained.';}
- else if(result.code==='sign_in_required')signedOut('Your sign-in expired. Sign in again to manage your advertisements.');
+ else if(result.code==='sign_in_required'){
+  const fresh=await session();if(generation!==epoch||owner!==expected)return;
+  if(fresh.uid!==expected){signedOut();return;}
+  row.message.textContent='Your sign-in is still valid. Removal could not be confirmed. Refresh to check the advertisement before trying again.';
+ }
  else row.message.textContent=messages[result.code]||messages.removal_unconfirmed;
- }catch(e){if(generation===epoch){if(e.auth)signedOut();else row.message.textContent=messages.removal_unconfirmed;}}
+ }catch(e){if(generation===epoch){if(e.auth)signedOut();else row.message.textContent=e.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to check the advertisement before trying again.':messages.removal_unconfirmed;}}
  finally{busy=false;controls();}
 }
 const initial=new URLSearchParams(location.search).get('kind');if(initial&&Object.hasOwn(configs,initial))kind.value=initial;

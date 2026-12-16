@@ -24,9 +24,10 @@
   if(!clientPromise)clientPromise=import('https://esm.sh/@supabase/supabase-js@2.49.4').then(({createClient})=>createClient(BASE,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})).catch(e=>{clientPromise=undefined;throw e;});
   const db=await clientPromise;
   if(!watching){watching=true;db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(owner&&s?.user?.id!==owner)){clearPrivate();status.textContent='Your sign-in changed. Refresh to view your advertisements.';}});}
-  const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.access_token)throw authRequired();
-  const {data:u,error:ue}=await db.auth.getUser(s.session.access_token);if(ue||!uuid(u?.user?.id)||u.user.is_anonymous===true)throw authRequired();
-  return {db,uid:u.user.id};
+  const checked=await (await import('./shopdrop-auth-session-01.js?v=01')).verifiedSession(db);
+  if(checked.state==='temporary')throw Object.assign(Error('Authentication temporarily unavailable'),{temporaryAuth:true});
+  if(checked.state!=='ok'||!uuid(checked.user?.id)||checked.user.is_anonymous===true)throw authRequired();
+  return {db,uid:checked.user.id};
  }
  async function photos(db,rows){
   const ids=rows.filter(r=>r.listing_status==='active'&&Number(r.quantity)>0).map(r=>r.id).filter(uuid),result=new Map();
@@ -58,7 +59,7 @@
    for(const p of data)list.append(card(p,pictures.get(p.id)));
    offset+=data.length;more.hidden=data.length<PAGE;
    status.textContent=offset?offset+' of your advertisement(s) displayed.':'No advertisements match this selection.';
-  }catch(e){clearPrivate();status.textContent=e?.needsSignIn?'Sign in to view your private advertisements.':'Your advertisements are temporarily unavailable. Refresh to try again.';if(e?.needsSignIn)status.append(link('Sign in','./sign-in.html?next=my-product-advertisements-194d.html'));}
+  }catch(e){clearPrivate();status.textContent=e?.needsSignIn?'Sign in to view your private advertisements.':e?.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to try again.':'Your advertisements are temporarily unavailable. Refresh to try again.';if(e?.needsSignIn)status.append(link('Sign in','./sign-in.html?next=my-product-advertisements-194d.html'));}
   finally{controls(false);}
  }
  filter.addEventListener('change',()=>load());refresh.addEventListener('click',()=>load());more.addEventListener('click',()=>load(true));window.addEventListener('pagehide',clearPrivate);window.addEventListener('pageshow',e=>{if(e.persisted)load();});load();

@@ -237,6 +237,7 @@ when approved courier services are activated.
 <script src="./shopdrop-seller-category-198e.js?v=198f"></script>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import {verifiedUser} from './shopdrop-auth-session-01.js?v=01';
 
 const sb=createClient(
   'https://dtkdvvxpwonywtsgqmdx.supabase.co',
@@ -376,9 +377,9 @@ async function resumeItem(product){
 
 async function setup(){
   try{
-    const {data:{user}}=await sb.auth.getUser();
+    const {data:{user},error:authCheckError}=await verifiedUser(sb);
 
-    $('accountStatus').textContent=user
+    $('accountStatus').textContent=authCheckError?.shopdropTemporary?authCheckError.message:user
       ?'Signed in. You can post your item now.'
       :'Sign in to post. You can fill in the form and select photos first.';
     const response=await fetch(
@@ -442,8 +443,9 @@ $('itemForm').addEventListener('submit',async event=>{
     const {
       data:{user},
       error:authError
-    }=await sb.auth.getUser();
+    }=await verifiedUser(sb);
 
+    if(authError?.shopdropTemporary)throw authError;
     if(authError||!user){
       throw Error(
         'Please sign in to your free Shop&Drop account, then return to post your item.'

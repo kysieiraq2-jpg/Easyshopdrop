@@ -10,6 +10,7 @@
   const URL='https://dtkdvvxpwonywtsgqmdx.supabase.co';
   const KEY='sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q';
   let clientPromise;
+  const checkedUser=async sb=>(await import('./shopdrop-auth-session-01.js?v=01')).verifiedUser(sb);
 
   function client(){
     return clientPromise ||= import('https://esm.sh/@supabase/supabase-js@2')
@@ -120,7 +121,7 @@ async function verifySeller(sb,userId){
   async function initPickupAddress(){
     try{
       const sb=await client();
-      const {data:{user}}=await sb.auth.getUser();
+      const {data:{user}}=await checkedUser(sb);
 
       if(user){
         await preparePickupAddresses(sb,user.id);
@@ -159,8 +160,9 @@ async function verifySeller(sb,userId){
       const {
         data:{user},
         error:authError
-      }=await sb.auth.getUser();
+      }=await checkedUser(sb);
 
+      if(authError?.shopdropTemporary)throw authError;
       if(authError||!user){
         throw Error(
           'Sign in to your seller account first.'
@@ -749,7 +751,8 @@ function initServicePhotos(){
       if(submit)submit.disabled=true;
       try{
         const sb=await client();
-        const {data:{user},error}=await sb.auth.getUser();
+        const {data:{user},error}=await checkedUser(sb);
+        if(error?.shopdropTemporary)throw error;
         if(error||!user||user.is_anonymous===true||user.id!==owner ||
            savedServicePublication09b(owner)?.service_id!==record.service_id){
           throw Error('Sign in to the original advertiser account to retry.');
@@ -798,8 +801,9 @@ function initServicePhotos(){
       const {
         data:{user},
         error:authError
-      }=await sb.auth.getUser();
+      }=await checkedUser(sb);
 
+      if(authError?.shopdropTemporary)throw authError;
       if(authError||!user||user.is_anonymous===true){
         throw Error(
           'Sign in before advertising a service.'

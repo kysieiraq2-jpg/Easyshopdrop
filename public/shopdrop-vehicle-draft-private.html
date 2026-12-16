@@ -195,6 +195,7 @@ button:disabled{opacity:.5}
 <script type="module">
 import {createClient} from
   'https://esm.sh/@supabase/supabase-js@2';
+import {verifiedUser} from './shopdrop-auth-session-01.js?v=01';
 
 const client=createClient(
   'https://dtkdvvxpwonywtsgqmdx.supabase.co',
@@ -324,8 +325,9 @@ form.addEventListener('submit',async event=>{
 
   try{
     const {data:userData,error:userError}=
-      await client.auth.getUser();
+      await verifiedUser(client);
 
+    if(userError?.shopdropTemporary)throw userError;
     if(userError || !userData?.user?.id){
       throw Error(
         'Please sign in to Shop&Drop first.'
