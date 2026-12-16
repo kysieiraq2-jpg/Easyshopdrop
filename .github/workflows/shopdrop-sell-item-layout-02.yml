@@ -1,0 +1,190 @@
+name: ShopDrop SELL-ITEM-LAYOUT-02 - separate menu and advertisement form
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install the separate views or restore the exact original page
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-sell-item-layout-02.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-sell-item-layout-02
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hash: ${{ steps.install.outputs.page_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard original source, test preserved controls, back up and install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-sell-item-layout-02.py" <<'PYTHON'
+          from collections import Counter
+          from html.parser import HTMLParser
+          import re
+          MARKER='SELL-ITEM-LAYOUT-02'
+          STYLE='<style id="shopdrop-sell-item-layout-02">\n/* SELL-ITEM-LAYOUT-02: mutually exclusive menu and advertisement views. */\nhtml[data-sd-sell-view02="menu"] main > :is(#shopdropSellerStart198i,#unfinishedSection,#itemForm,details.sd-sell-help01){display:none!important}\nhtml[data-sd-sell-view02="form"] main > :is(#shopdropSellerOverview198i,.sd-sell-intro01){display:none!important}\n</style>'
+          SCRIPT="(function(){\n 'use strict';\n // Keep one form in the DOM. Browser history and the existing anchors select the view.\n const root=document.documentElement;\n const formAnchors=new Set(['shopdropSellerStart198i','unfinishedSection','itemForm']);\n const menuAnchors=new Set(['shopdropSellerOverview198i','shopdropMinimumSeller']);\n function targetId(){try{return decodeURIComponent(location.hash.slice(1));}catch(_){return '';}}\n function selectView(){\n   const id=targetId();\n   if(menuAnchors.has(id))return 'menu';\n   if(formAnchors.has(id))return 'form';\n   const target=id?document.getElementById(id):null;\n   if(target?.closest('#shopdropSellerStart198i,#unfinishedSection,#itemForm'))return 'form';\n   if(!id&&new URLSearchParams(location.search).get('new')==='1')return 'form';\n   return 'menu';\n }\n function apply(move){\n   const view=selectView();\n   const old=root.getAttribute('data-sd-sell-view02');\n   root.setAttribute('data-sd-sell-view02',view);\n   if(move){\n     requestAnimationFrame(()=>{\n       if(root.getAttribute('data-sd-sell-view02')!==view)return;\n       if(view==='menu'){window.scrollTo(0,0);return;}\n       const target=document.getElementById(targetId());\n       const start=document.getElementById('shopdropSellerStart198i');\n       const visible=target&&target.closest('#shopdropSellerStart198i,#unfinishedSection,#itemForm')&&target.getClientRects().length;\n       (visible?target:start)?.scrollIntoView({block:'start',behavior:'auto'});\n     });\n   }\n   return old!==view;\n }\n apply(false);\n document.addEventListener('DOMContentLoaded',()=>{\n   const changed=apply(false);\n   if(changed||selectView()==='form'&&targetId())apply(true);\n },{once:true});\n window.addEventListener('hashchange',()=>apply(true));\n window.addEventListener('pageshow',()=>apply(false));\n})();"
+          
+          class Snapshot(HTMLParser):
+              def __init__(self,data):
+                  super().__init__(convert_charrefs=False)
+                  self.ids=[];self.controls=[];self.scripts=[];self.inline=[];self.links=[];self.script=None;self.formdepth=0;self.details=[];self.closed_controls=[];self.text=[]
+                  self.feed(data.decode('utf-8'));self.close()
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append((tag,a['id'],tuple(sorted(attrs))))
+                  if tag=='details':self.details.append(a)
+                  if tag=='form':self.formdepth+=1
+                  if tag in ('input','select','textarea','button','option','form'):
+                      self.controls.append((tag,tuple(sorted(attrs))))
+                      if self.formdepth and self.details:self.closed_controls.append((tag,a.get('id')))
+                  if tag=='a':self.links.append((a.get('href'),a.get('target'),a.get('rel')))
+                  if tag=='script':self.scripts.append(tuple(sorted(attrs)));self.script=[]
+              def handle_data(self,data):
+                  if self.script is not None:self.script.append(data)
+                  else:self.text.append(data)
+              def handle_endtag(self,tag):
+                  if tag=='details':assert self.details;self.details.pop()
+                  if tag=='form':self.formdepth-=1
+                  if tag=='script' and self.script is not None:self.inline.append(''.join(self.script));self.script=None
+          
+          
+          def transform(raw):
+              s=raw.decode('utf-8')
+              assert MARKER not in s
+              for anchor in ['id="shopdrop-sell-item-layout-01"','id="shopdropSellerOverview198i"','id="shopdropSellerStart198i"','id="unfinishedSection"','id="itemForm"','href="#shopdropSellerStart198i"','href="#shopdropSellerOverview198i"','</head>']:
+                  assert s.count(anchor)==1, 'Missing or duplicated expected anchor: '+anchor
+              addition=STYLE+'\n<script id="shopdrop-sell-item-view-02">\n'+SCRIPT+'\n</script>\n'
+              return s.replace('</head>',addition+'</head>',1).encode('utf-8')
+          
+          def validate(before,after):
+              a,b=Snapshot(before),Snapshot(after)
+              assert a.controls==b.controls,'Original controls changed'
+              assert a.links==b.links,'Original navigation links changed'
+              assert not Counter(a.ids)-Counter(b.ids),'Original IDs or attributes changed'
+              assert len({x[1] for x in b.ids})==len(b.ids),'Duplicate IDs'
+              # Only one new script, inserted before all original scripts; preserve the rest byte-for-byte.
+              assert b.scripts[1:]==a.scripts and b.inline[1:]==a.inline
+              assert b.inline[0].strip()==SCRIPT.strip()
+              assert b.scripts[0]==(('id','shopdrop-sell-item-view-02'),)
+              s=after.decode('utf-8')
+              assert s.count(MARKER)==1
+              assert s.count('<form id="itemForm">')==1
+              assert '[data-sd-sell-view02="menu"] main > :is(#shopdropSellerStart198i,#unfinishedSection,#itemForm,details.sd-sell-help01)' in s
+              assert '[data-sd-sell-view02="form"] main > :is(#shopdropSellerOverview198i,.sd-sell-intro01)' in s
+              assert s.index('id="shopdrop-sell-item-view-02"')<s.index('</head>')
+              print('PASS: identical controls, links, original scripts and single advertisement form')
+          
+          import hashlib,json,os,subprocess,tempfile
+          from pathlib import Path
+          MODE=os.environ['MODE'];assert MODE in ('install','rollback')
+          BRANCH='shopdrop-phase6-integration'
+          assert os.environ['GITHUB_REF_NAME']==BRANCH
+          assert subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD'],text=True).strip()==BRANCH
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Checkout must be clean'
+          TARGET=Path('public/sell-item.html')
+          BACKUP=Path('backups/sell-item-layout-02/public/sell-item.html')
+          EXPECTED='d387ce4e193ced224d5f2592593b366a1f8dbf4a'
+          def blob(data):return hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest()
+          assert TARGET.is_file() and not TARGET.is_symlink() and not BACKUP.is_symlink()
+          current=TARGET.read_bytes()
+          if blob(current)==EXPECTED:original=current
+          else:
+              assert BACKUP.is_file(),'Unexpected current source, no exact original backup. Stop.'
+              original=BACKUP.read_bytes()
+              assert blob(original)==EXPECTED,'Original backup does not match expected source'
+              assert current==transform(original),'Unexpected source changes; refusing to overwrite'
+          if BACKUP.exists():assert BACKUP.read_bytes()==original,'Original backup mismatch'
+          if MODE=='rollback':
+              assert BACKUP.is_file(),'Exact original backup required for rollback'
+              output=original
+              assert blob(output)==EXPECTED
+              print('PASS: rollback restores exact original source')
+          else:
+              output=transform(original)
+              validate(original,output)
+              index=Path('public/index.html').read_text(encoding='utf-8')
+              assert index.count('href="./sell-item.html?v=198j"')>=2,'Expected homepage and menu entry links are missing'
+              assert Path('public/shopdrop-manage-advertisements-01.html').is_file()
+              assert Path('public/my-product-advertisements-194d.html').is_file()
+              # Check every original inline script with Node, without executing app logic or network requests.
+              with tempfile.TemporaryDirectory(prefix='sell-item-layout-02-',dir=os.environ.get('RUNNER_TEMP')) as tmp:
+                  for i,js in enumerate(Snapshot(output).inline):
+                      f=Path(tmp)/('script-'+str(i)+'.mjs');f.write_text(js,encoding='utf-8')
+                      subprocess.run(['node','--check',str(f)],check=True)
+              with tempfile.TemporaryDirectory(prefix='sell-view-test-',dir=os.environ.get('RUNNER_TEMP')) as tmp:
+                  f=Path(tmp)/'view.js';f.write_text(SCRIPT,encoding='utf-8')
+                  t=Path(tmp)/'test.cjs';t.write_text("const vm=require('node:vm'),assert=require('node:assert/strict');\nconst code=require('node:fs').readFileSync(process.argv[2],'utf8');\nlet state='',scrolls=[],handlers={},docHandlers={};\nconst elements={};\nfor(const id of ['shopdropSellerStart198i','unfinishedSection','itemForm','n','postButton','shopdropSellerOverview198i','shopdropMinimumSeller']){\n const inside=!id.startsWith('shopdropSellerOverview')&&id!=='shopdropMinimumSeller';\n elements[id]={closest:()=>inside?{}:null,getClientRects:()=>[{}],scrollIntoView:()=>scrolls.push(id)};\n}\nconst location={hash:'',search:'?v=198j'};\nconst document={documentElement:{getAttribute:()=>state,setAttribute:(_,v)=>state=v},getElementById:id=>elements[id]||null,addEventListener:(k,v)=>docHandlers[k]=v};\nconst window={addEventListener:(k,v)=>handlers[k]=v,scrollTo:()=>scrolls.push('top')};\nvm.runInNewContext(code,{document,window,location,URLSearchParams,Set,decodeURIComponent,requestAnimationFrame:f=>f()});\nassert.equal(state,'menu');docHandlers.DOMContentLoaded();assert.equal(state,'menu');\nfunction go(hash,expected){location.hash=hash;handlers.hashchange();assert.equal(state,expected);}\ngo('#shopdropSellerStart198i','form');assert.equal(scrolls.at(-1),'shopdropSellerStart198i');\ngo('#itemForm','form');go('#postButton','form');go('#shopdropSellerOverview198i','menu');assert.equal(scrolls.at(-1),'top');\ngo('','menu');go('#shopdropSellerStart198i','form');go('','menu');\ngo('#n','form');go('#shopdropMinimumSeller','menu');go('#%ZZ','menu');\nlocation.search='?new=1';go('','form');go('#shopdropSellerOverview198i','menu');\nhandlers.pageshow();assert.equal(state,'menu');console.log('PASS: menu, form, deep links, new advertisement, and history view transitions');\n",encoding='utf-8')
+                  subprocess.run(['node',str(t),str(f)],check=True)
+              print('PASS: production controls, existing script contents, syntax and both entry links verified')
+          # Only after all checks pass, preserve the original outside the published directory.
+          if MODE=='install' and not BACKUP.exists():BACKUP.parent.mkdir(parents=True,exist_ok=True);BACKUP.write_bytes(original)
+          TARGET.write_bytes(output)
+          allowed={str(TARGET),str(BACKUP)}
+          subprocess.run(['git','add','--',str(TARGET),str(BACKUP)],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          assert changed<=allowed,'Unexpected staged files'
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip(),'Unexpected unstaged changes'
+          if changed:
+              subprocess.run(['git','config','user.name','github-actions[bot]'],check=True)
+              subprocess.run(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'],check=True)
+              subprocess.run(['git','commit','-m','SELL-ITEM-LAYOUT-02: '+MODE+' separate selling menu from advertisement form'],check=True)
+              subprocess.run(['git','push','origin','HEAD:refs/heads/'+BRANCH],check=True)
+          else:print('Already at the requested verified source')
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('page_hash='+hashlib.sha256(output).hexdigest(),file=f)
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-sell-item-layout-02.py"
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published Sell an Item source exactly matches tested source
+        env:
+          EXPECTED_HASH: ${{ needs.install.outputs.page_hash }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,os,re,time,urllib.request
+          expected=os.environ['EXPECTED_HASH'];assert re.fullmatch('[0-9a-f]{64}',expected)
+          for attempt in range(12):
+              try:
+                  url='https://shopadrop.co.za/sell-item.html?verify-sell-item-layout-02='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                  with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+                  if hashlib.sha256(data).hexdigest()==expected:
+                      print('PASS: published Sell an Item page matches exact tested source');break
+              except Exception as e:print(type(e).__name__)
+              if attempt<11:time.sleep(10)
+          else:raise SystemExit('Published Sell an Item page mismatch')
+          PYTHON
