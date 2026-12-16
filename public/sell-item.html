@@ -74,6 +74,10 @@ body #result.shopdropMinimumSaved strong {
 }
 body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!important;}
 </style>
+<style id="shopdrop-contact-warning-style01">
+#shopdropContactWarning01[hidden]{display:none!important}
+#shopdropContactWarning01:not([hidden]){background:rgba(235,248,235,.96);color:#172b23;border:2px solid #668a70;border-radius:9px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <main>
@@ -135,7 +139,9 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 </select>
 
 <label for="d">Describe your item</label>
-<textarea id="d" maxlength="3000" minlength="10" required placeholder="Condition, size, age, defects and any details a buyer should know"></textarea>
+<textarea id="d" maxlength="3000" minlength="10" required aria-describedby="shopdropContactHelp01 shopdropContactWarning01" placeholder="Condition, size, age, defects and any details a buyer should know"></textarea>
+<p id="shopdropContactHelp01" class="muted">Describe your item, not your contact details. Do not include telephone or WhatsApp numbers or email addresses. Shop&amp;Drop arranges delivery through its checkout process.</p>
+<p id="shopdropContactWarning01" class="message error" role="status" aria-live="polite" hidden>Remove personal telephone / WhatsApp numbers or email addresses from your item name or description before posting.</p>
 
 <label for="p">Your selling price per item or complete combo in rand (R)</label>
 <input id="p" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 250">
@@ -305,6 +311,47 @@ function show(message,error=false){
 }
 
 
+// ANTIQUES-CONTACT-01: match the existing server-side contact rule; do not weaken it.
+function productContactMatch01(value){
+  const words=String(value||'');
+  return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(words)||
+    /(?:\+27|0)[\s-]?[6-8](?:[\s-]?\d){8}/.test(words);
+}
+const contactWarning01='Remove personal telephone / WhatsApp numbers and email addresses from the item name or description. If a product number resembles a telephone number, check the wording. Contact details stay private. Your advertisement can be posted once corrected.';
+function contactField01(){
+  const title=$('n'),description=$('d');
+  if(!productContactMatch01(title.value.trim()+' '+description.value.trim()))return null;
+  return productContactMatch01(title.value)?title:description;
+}
+function refreshContactWarning01(){
+  const field=contactField01();
+  $('shopdropContactWarning01').hidden=!field;
+  return field;
+}
+function checkProductContact01(){
+  const field=refreshContactWarning01();
+  if(!field)return true;
+  show(contactWarning01,true);
+  field.focus();
+  return false;
+}
+async function isPublicationContactError01(result,error){
+  const code='remove_private_contact_details_from_advert';
+  if(result?.error===code)return true;
+  try{
+    const response=error?.context;
+    if(response&&typeof response.clone==='function'){
+      const data=await response.clone().json();
+      return data?.error===code;
+    }
+  }catch(_){/* Preserve the existing generic retry path for unknown errors. */}
+  return false;
+}
+$('n').addEventListener('input',refreshContactWarning01);
+$('d').addEventListener('input',refreshContactWarning01);
+// END ANTIQUES-CONTACT-01
+
+
 // Recovery is account-bound and uses existing Supabase RLS.
 async function loadUnfinished(user){
   const {data, error}=await sb.from('products')
@@ -342,6 +389,7 @@ async function resumeItem(product){
     recoveredListing=true;
     $('n').value=product.title||'';
     $('d').value=product.description||'';
+    refreshContactWarning01();
     $('p').value=product.price||'';
     $('shopdropAvailableQuantity').value=product.quantity??1;
     refreshListingValue();
@@ -431,6 +479,7 @@ $('itemForm').addEventListener('submit',async event=>{
   event.preventDefault();
   if(processing||minimumSubmissionFinished)return;
   if(!$('itemForm').reportValidity())return;
+  if(!checkProductContact01())return;
   const listingCents=combo250PriceCents();
   if(listingCents===null||listingCents<combo250Minimum){
     refreshListingValue();
@@ -519,6 +568,7 @@ $('itemForm').addEventListener('submit',async event=>{
       }
     }
 
+    if(!checkProductContact01())return;
     const description=$('d').value.trim();
 
     if(description.length<10){
@@ -682,6 +732,12 @@ $('itemForm').addEventListener('submit',async event=>{
     }
 
     if(publishError||result?.published!==true){
+      if(await isPublicationContactError01(result,publishError)){
+        $('shopdropContactWarning01').hidden=false;
+        show('Your item and photographs are saved. '+contactWarning01+' Press Post My Item again after correcting the text; do not create a duplicate.',true);
+        (contactField01()||$('d')).focus();
+        return;
+      }
       throw Error(
         'Your item and photos are saved. Publication could not finish: '+
         (result?.error||'Please try again')+

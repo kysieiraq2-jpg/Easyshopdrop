@@ -40,6 +40,21 @@
       ]
     },
     {
+      "name": "Antiques",
+      "subcategories": [
+        "Antique clocks & watches",
+        "Antique furniture",
+        "Antique glassware",
+        "Antique jewellery",
+        "Antique ornaments",
+        "Antique paintings & artwork",
+        "Antique porcelain & ceramics",
+        "Antique silverware",
+        "Other antiques",
+        "Vintage household items"
+      ]
+    },
+    {
       "name": "Appliances",
       "subcategories": [
         "Heating & Cooling",
@@ -1842,6 +1857,21 @@
         "Heating and cooling (general)",
         "Humidifiers",
         "Spare parts"
+      ]
+    },
+    {
+      "name": "Antiques",
+      "subcategories": [
+        "Antique clocks & watches",
+        "Antique furniture",
+        "Antique glassware",
+        "Antique jewellery",
+        "Antique ornaments",
+        "Antique paintings & artwork",
+        "Antique porcelain & ceramics",
+        "Antique silverware",
+        "Other antiques",
+        "Vintage household items"
       ]
     },
     {
@@ -5587,6 +5617,12 @@
     ]
   ],
   "related": {
+    "Antiques": [
+      "Collectibles & Antiques"
+    ],
+    "Collectibles & Antiques": [
+      "Antiques"
+    ],
     "Braai & Barbecue": [
       "Braai Wood & Charcoal",
       "Sauces & Marinades",
