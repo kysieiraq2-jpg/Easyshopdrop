@@ -1,0 +1,134 @@
+name: ShopDrop ANTIQUES-CONTACT-01 - guarded Antiques category and contact guidance
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install category and contact guidance or restore exact original files
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-antiques-contact-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-antiques-contact-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard original files, test categories and contact checks, back up and install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-antiques-contact-01.py" <<'PYTHON'
+          import base64,hashlib,json,os,subprocess,tempfile,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          exec(compile(base64.b64decode('aW1wb3J0IGpzb24scmUKZnJvbSBjb3B5IGltcG9ydCBkZWVwY29weQpBTlRJUVVFUz17J25hbWUnOidBbnRpcXVlcycsJ3N1YmNhdGVnb3JpZXMnOlsnQW50aXF1ZSBjbG9ja3MgJiB3YXRjaGVzJywnQW50aXF1ZSBmdXJuaXR1cmUnLCdBbnRpcXVlIGdsYXNzd2FyZScsJ0FudGlxdWUgamV3ZWxsZXJ5JywnQW50aXF1ZSBvcm5hbWVudHMnLCdBbnRpcXVlIHBhaW50aW5ncyAmIGFydHdvcmsnLCdBbnRpcXVlIHBvcmNlbGFpbiAmIGNlcmFtaWNzJywnQW50aXF1ZSBzaWx2ZXJ3YXJlJywnT3RoZXIgYW50aXF1ZXMnLCdWaW50YWdlIGhvdXNlaG9sZCBpdGVtcyddfQpPTEQ9J0NvbGxlY3RpYmxlcyAmIEFudGlxdWVzJwpkZWYgb25jZShzLGEsYik6CiAgICBhc3NlcnQgcy5jb3VudChhKT09MSwnRXhwZWN0ZWQgb25lIHNvdXJjZSBhbmNob3I6ICcrYVs6MTIwXQogICAgcmV0dXJuIHMucmVwbGFjZShhLGIsMSkKZGVmIHRheF9wYXRjaChkYXRhKToKICAgIHM9ZGF0YS5kZWNvZGUoJ3V0Zi04Jyk7b2xkPWpzb24ubG9hZHMocykKICAgIGZvciBrIGluICgnZGVwYXJ0bWVudHMnLCdwdWJsaWNEZXBhcnRtZW50cycpOgogICAgICAgIGRzPW9sZFtrXQogICAgICAgIGFzc2VydCBub3QgYW55KGRbJ25hbWUnXT09J0FudGlxdWVzJyBmb3IgZCBpbiBkcykKICAgICAgICBhc3NlcnQgc3VtKGRbJ25hbWUnXT09T0xEIGZvciBkIGluIGRzKT09MQogICAgICAgIGFzc2VydCBbZFsnbmFtZSddLmNhc2Vmb2xkKCkgZm9yIGQgaW4gZHNdPT1zb3J0ZWQoZFsnbmFtZSddLmNhc2Vmb2xkKCkgZm9yIGQgaW4gZHMpCiAgICAgICAgIyBBZGQgb25lIG9iamVjdCBpbW1lZGlhdGVseSBiZWZvcmUgaXRzIGFscGhhYmV0aWMgc3VjY2Vzc29yOyByZXRhaW4gYWxsIGV4aXN0aW5nIGJ5dGVzLgogICAgICAgIG5leHRfbmFtZT1uZXh0KGRbJ25hbWUnXSBmb3IgZCBpbiBkcyBpZiBkWyduYW1lJ10uY2FzZWZvbGQoKT4nYW50aXF1ZXMnKQogICAgICAgIGFuY2hvcj0nIicraysnIjogWycKICAgICAgICBhc3NlcnQgcy5jb3VudChhbmNob3IpPT0xCiAgICAgICAgc3RhcnQ9cy5pbmRleChhbmNob3IpK2xlbihhbmNob3IpCiAgICAgICAgXyxlbmQ9anNvbi5KU09ORGVjb2RlcigpLnJhd19kZWNvZGUocyxzLmluZGV4KCdbJyxzLmluZGV4KGFuY2hvcikpKQogICAgICAgIGFycj1zW3N0YXJ0OmVuZF0KICAgICAgICBtYXJrPScgICAge1xuICAgICAgIm5hbWUiOiAnK2pzb24uZHVtcHMobmV4dF9uYW1lLGVuc3VyZV9hc2NpaT1GYWxzZSkrJywnCiAgICAgICAgb2JqPSdcbicuam9pbignICAgICcrbGluZSBmb3IgbGluZSBpbiBqc29uLmR1bXBzKEFOVElRVUVTLGVuc3VyZV9hc2NpaT1GYWxzZSxpbmRlbnQ9Mikuc3BsaXRsaW5lcygpKQogICAgICAgIGFycjI9b25jZShhcnIsbWFyayxvYmorJyxcbicrbWFyaykKICAgICAgICBzPXNbOnN0YXJ0XSthcnIyK3NbZW5kOl0KICAgIGFzc2VydCAnQW50aXF1ZXMnIG5vdCBpbiBvbGRbJ3JlbGF0ZWQnXSBhbmQgT0xEIG5vdCBpbiBvbGRbJ3JlbGF0ZWQnXQogICAgcz1vbmNlKHMsJyJyZWxhdGVkIjogeycsJyJyZWxhdGVkIjoge1xuICAgICJBbnRpcXVlcyI6IFtcbiAgICAgICJDb2xsZWN0aWJsZXMgJiBBbnRpcXVlcyJcbiAgICBdLFxuICAgICJDb2xsZWN0aWJsZXMgJiBBbnRpcXVlcyI6IFtcbiAgICAgICJBbnRpcXVlcyJcbiAgICBdLCcpCiAgICBleHBlY3RlZD1kZWVwY29weShvbGQpCiAgICBmb3IgayBpbiAoJ2RlcGFydG1lbnRzJywncHVibGljRGVwYXJ0bWVudHMnKToKICAgICAgICBpPW5leHQoaSBmb3IgaSxkIGluIGVudW1lcmF0ZShleHBlY3RlZFtrXSkgaWYgZFsnbmFtZSddLmNhc2Vmb2xkKCk+J2FudGlxdWVzJykKICAgICAgICBleHBlY3RlZFtrXS5pbnNlcnQoaSxBTlRJUVVFUykKICAgIGV4cGVjdGVkWydyZWxhdGVkJ11bJ0FudGlxdWVzJ109W09MRF07ZXhwZWN0ZWRbJ3JlbGF0ZWQnXVtPTERdPVsnQW50aXF1ZXMnXQogICAgYXNzZXJ0IGpzb24ubG9hZHMocyk9PWV4cGVjdGVkLCdVbnJlbGF0ZWQgdGF4b25vbXkgY2hhbmdlZCcKICAgIHJldHVybiBzLmVuY29kZSgndXRmLTgnKQoKQ09OVEFDVF9KUz1yJycnLy8gQU5USVFVRVMtQ09OVEFDVC0wMTogbWF0Y2ggdGhlIGV4aXN0aW5nIHNlcnZlci1zaWRlIGNvbnRhY3QgcnVsZTsgZG8gbm90IHdlYWtlbiBpdC4KZnVuY3Rpb24gcHJvZHVjdENvbnRhY3RNYXRjaDAxKHZhbHVlKXsKICBjb25zdCB3b3Jkcz1TdHJpbmcodmFsdWV8fCcnKTsKICByZXR1cm4gL1tBLVowLTkuXyUrLV0rQFtBLVowLTkuLV0rXC5bQS1aXXsyLH0vaS50ZXN0KHdvcmRzKXx8CiAgICAvKD86XCsyN3wwKVtccy1dP1s2LThdKD86W1xzLV0/XGQpezh9Ly50ZXN0KHdvcmRzKTsKfQpjb25zdCBjb250YWN0V2FybmluZzAxPSdSZW1vdmUgcGVyc29uYWwgdGVsZXBob25lIC8gV2hhdHNBcHAgbnVtYmVycyBhbmQgZW1haWwgYWRkcmVzc2VzIGZyb20gdGhlIGl0ZW0gbmFtZSBvciBkZXNjcmlwdGlvbi4gSWYgYSBwcm9kdWN0IG51bWJlciByZXNlbWJsZXMgYSB0ZWxlcGhvbmUgbnVtYmVyLCBjaGVjayB0aGUgd29yZGluZy4gQ29udGFjdCBkZXRhaWxzIHN0YXkgcHJpdmF0ZS4gWW91ciBhZHZlcnRpc2VtZW50IGNhbiBiZSBwb3N0ZWQgb25jZSBjb3JyZWN0ZWQuJzsKZnVuY3Rpb24gY29udGFjdEZpZWxkMDEoKXsKICBjb25zdCB0aXRsZT0kKCduJyksZGVzY3JpcHRpb249JCgnZCcpOwogIGlmKCFwcm9kdWN0Q29udGFjdE1hdGNoMDEodGl0bGUudmFsdWUudHJpbSgpKycgJytkZXNjcmlwdGlvbi52YWx1ZS50cmltKCkpKXJldHVybiBudWxsOwogIHJldHVybiBwcm9kdWN0Q29udGFjdE1hdGNoMDEodGl0bGUudmFsdWUpP3RpdGxlOmRlc2NyaXB0aW9uOwp9CmZ1bmN0aW9uIHJlZnJlc2hDb250YWN0V2FybmluZzAxKCl7CiAgY29uc3QgZmllbGQ9Y29udGFjdEZpZWxkMDEoKTsKICAkKCdzaG9wZHJvcENvbnRhY3RXYXJuaW5nMDEnKS5oaWRkZW49IWZpZWxkOwogIHJldHVybiBmaWVsZDsKfQpmdW5jdGlvbiBjaGVja1Byb2R1Y3RDb250YWN0MDEoKXsKICBjb25zdCBmaWVsZD1yZWZyZXNoQ29udGFjdFdhcm5pbmcwMSgpOwogIGlmKCFmaWVsZClyZXR1cm4gdHJ1ZTsKICBzaG93KGNvbnRhY3RXYXJuaW5nMDEsdHJ1ZSk7CiAgZmllbGQuZm9jdXMoKTsKICByZXR1cm4gZmFsc2U7Cn0KYXN5bmMgZnVuY3Rpb24gaXNQdWJsaWNhdGlvbkNvbnRhY3RFcnJvcjAxKHJlc3VsdCxlcnJvcil7CiAgY29uc3QgY29kZT0ncmVtb3ZlX3ByaXZhdGVfY29udGFjdF9kZXRhaWxzX2Zyb21fYWR2ZXJ0JzsKICBpZihyZXN1bHQ/LmVycm9yPT09Y29kZSlyZXR1cm4gdHJ1ZTsKICB0cnl7CiAgICBjb25zdCByZXNwb25zZT1lcnJvcj8uY29udGV4dDsKICAgIGlmKHJlc3BvbnNlJiZ0eXBlb2YgcmVzcG9uc2UuY2xvbmU9PT0nZnVuY3Rpb24nKXsKICAgICAgY29uc3QgZGF0YT1hd2FpdCByZXNwb25zZS5jbG9uZSgpLmpzb24oKTsKICAgICAgcmV0dXJuIGRhdGE/LmVycm9yPT09Y29kZTsKICAgIH0KICB9Y2F0Y2goXyl7LyogUHJlc2VydmUgdGhlIGV4aXN0aW5nIGdlbmVyaWMgcmV0cnkgcGF0aCBmb3IgdW5rbm93biBlcnJvcnMuICovfQogIHJldHVybiBmYWxzZTsKfQokKCduJykuYWRkRXZlbnRMaXN0ZW5lcignaW5wdXQnLHJlZnJlc2hDb250YWN0V2FybmluZzAxKTsKJCgnZCcpLmFkZEV2ZW50TGlzdGVuZXIoJ2lucHV0JyxyZWZyZXNoQ29udGFjdFdhcm5pbmcwMSk7Ci8vIEVORCBBTlRJUVVFUy1DT05UQUNULTAxCicnJwpURVhUQVJFQT0nPHRleHRhcmVhIGlkPSJkIiBtYXhsZW5ndGg9IjMwMDAiIG1pbmxlbmd0aD0iMTAiIHJlcXVpcmVkIHBsYWNlaG9sZGVyPSJDb25kaXRpb24sIHNpemUsIGFnZSwgZGVmZWN0cyBhbmQgYW55IGRldGFpbHMgYSBidXllciBzaG91bGQga25vdyI+PC90ZXh0YXJlYT4nCk5PVElDRT0nJyc8cCBpZD0ic2hvcGRyb3BDb250YWN0SGVscDAxIiBjbGFzcz0ibXV0ZWQiPkRlc2NyaWJlIHlvdXIgaXRlbSwgbm90IHlvdXIgY29udGFjdCBkZXRhaWxzLiBEbyBub3QgaW5jbHVkZSB0ZWxlcGhvbmUgb3IgV2hhdHNBcHAgbnVtYmVycyBvciBlbWFpbCBhZGRyZXNzZXMuIFNob3AmYW1wO0Ryb3AgYXJyYW5nZXMgZGVsaXZlcnkgdGhyb3VnaCBpdHMgY2hlY2tvdXQgcHJvY2Vzcy48L3A+CjxwIGlkPSJzaG9wZHJvcENvbnRhY3RXYXJuaW5nMDEiIGNsYXNzPSJtZXNzYWdlIGVycm9yIiByb2xlPSJzdGF0dXMiIGFyaWEtbGl2ZT0icG9saXRlIiBoaWRkZW4+UmVtb3ZlIHBlcnNvbmFsIHRlbGVwaG9uZSAvIFdoYXRzQXBwIG51bWJlcnMgb3IgZW1haWwgYWRkcmVzc2VzIGZyb20geW91ciBpdGVtIG5hbWUgb3IgZGVzY3JpcHRpb24gYmVmb3JlIHBvc3RpbmcuPC9wPicnJwpBTkNIT1I9IlxuXG4vLyBSZWNvdmVyeSBpcyBhY2NvdW50LWJvdW5kIGFuZCB1c2VzIGV4aXN0aW5nIFN1cGFiYXNlIFJMUy4iClNVQk1JVD0iICBpZighJCgnaXRlbUZvcm0nKS5yZXBvcnRWYWxpZGl0eSgpKXJldHVybjtcbiIKREVTQz0iICAgIGNvbnN0IGRlc2NyaXB0aW9uPSQoJ2QnKS52YWx1ZS50cmltKCk7XG4iClJFU1VNRT0iICAgICQoJ2QnKS52YWx1ZT1wcm9kdWN0LmRlc2NyaXB0aW9ufHwnJztcbiIKUFVCTElTSD0iICAgIGlmKHB1Ymxpc2hFcnJvcnx8cmVzdWx0Py5wdWJsaXNoZWQhPT10cnVlKXtcbiIKQ1NTPSc8c3R5bGUgaWQ9InNob3Bkcm9wLWNvbnRhY3Qtd2FybmluZy1zdHlsZTAxIj5cbiNzaG9wZHJvcENvbnRhY3RXYXJuaW5nMDFbaGlkZGVuXXtkaXNwbGF5Om5vbmUhaW1wb3J0YW50fVxuI3Nob3Bkcm9wQ29udGFjdFdhcm5pbmcwMTpub3QoW2hpZGRlbl0pe2JhY2tncm91bmQ6cmdiYSgyMzUsMjQ4LDIzNSwuOTYpO2NvbG9yOiMxNzJiMjM7Ym9yZGVyOjJweCBzb2xpZCAjNjY4YTcwO2JvcmRlci1yYWRpdXM6OXB4O2ZvbnQtd2VpZ2h0OjcwMDtsaW5lLWhlaWdodDoxLjQ1O292ZXJmbG93LXdyYXA6YW55d2hlcmV9XG48L3N0eWxlPlxuJwpkZWYgaHRtbF9wYXRjaChkYXRhKToKICAgIHM9ZGF0YS5kZWNvZGUoJ3V0Zi04JykKICAgIHM9b25jZShzLCc8L2hlYWQ+JyxDU1MrJzwvaGVhZD4nKQogICAgcz1vbmNlKHMsVEVYVEFSRUEsVEVYVEFSRUEucmVwbGFjZSgncmVxdWlyZWQgcGxhY2Vob2xkZXInLCdyZXF1aXJlZCBhcmlhLWRlc2NyaWJlZGJ5PSJzaG9wZHJvcENvbnRhY3RIZWxwMDEgc2hvcGRyb3BDb250YWN0V2FybmluZzAxIiBwbGFjZWhvbGRlcicpKydcbicrTk9USUNFKQogICAgcz1vbmNlKHMsQU5DSE9SLCdcblxuJytDT05UQUNUX0pTK0FOQ0hPUikKICAgIHM9b25jZShzLFJFU1VNRSxSRVNVTUUrJyAgICByZWZyZXNoQ29udGFjdFdhcm5pbmcwMSgpO1xuJykKICAgIHM9b25jZShzLFNVQk1JVCxTVUJNSVQrJyAgaWYoIWNoZWNrUHJvZHVjdENvbnRhY3QwMSgpKXJldHVybjtcbicpCiAgICBzPW9uY2UocyxERVNDLCcgICAgaWYoIWNoZWNrUHJvZHVjdENvbnRhY3QwMSgpKXJldHVybjtcbicrREVTQykKICAgIHM9b25jZShzLFBVQkxJU0gsUFVCTElTSCsnJycgICAgICBpZihhd2FpdCBpc1B1YmxpY2F0aW9uQ29udGFjdEVycm9yMDEocmVzdWx0LHB1Ymxpc2hFcnJvcikpewogICAgICAgICQoJ3Nob3Bkcm9wQ29udGFjdFdhcm5pbmcwMScpLmhpZGRlbj1mYWxzZTsKICAgICAgICBzaG93KCdZb3VyIGl0ZW0gYW5kIHBob3RvZ3JhcGhzIGFyZSBzYXZlZC4gJytjb250YWN0V2FybmluZzAxKycgUHJlc3MgUG9zdCBNeSBJdGVtIGFnYWluIGFmdGVyIGNvcnJlY3RpbmcgdGhlIHRleHQ7IGRvIG5vdCBjcmVhdGUgYSBkdXBsaWNhdGUuJyx0cnVlKTsKICAgICAgICAoY29udGFjdEZpZWxkMDEoKXx8JCgnZCcpKS5mb2N1cygpOwogICAgICAgIHJldHVybjsKICAgICAgfQonJycpCiAgICByZXR1cm4gcy5lbmNvZGUoJ3V0Zi04JykK'),'patch.py','exec'))
+          TEST=base64.b64decode('Y29uc3QgYXNzZXJ0PXJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcpLGZzPXJlcXVpcmUoJ25vZGU6ZnMnKSx2bT1yZXF1aXJlKCdub2RlOnZtJykscGF0aD1yZXF1aXJlKCdub2RlOnBhdGgnKTsKY29uc3Qgcm9vdD1wcm9jZXNzLmFyZ3ZbMl07Y29uc3QgaHRtbD1mcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsJ3NlbGwtaXRlbS5odG1sJyksJ3V0ZjgnKTtjb25zdCB0YXg9SlNPTi5wYXJzZShmcy5yZWFkRmlsZVN5bmMocGF0aC5qb2luKHJvb3QsJ3RheG9ub215Lmpzb24nKSwndXRmOCcpKTsKY29uc3QgZXhwZWN0ZWQ9WydBbnRpcXVlIGNsb2NrcyAmIHdhdGNoZXMnLCdBbnRpcXVlIGZ1cm5pdHVyZScsJ0FudGlxdWUgZ2xhc3N3YXJlJywnQW50aXF1ZSBqZXdlbGxlcnknLCdBbnRpcXVlIG9ybmFtZW50cycsJ0FudGlxdWUgcGFpbnRpbmdzICYgYXJ0d29yaycsJ0FudGlxdWUgcG9yY2VsYWluICYgY2VyYW1pY3MnLCdBbnRpcXVlIHNpbHZlcndhcmUnLCdPdGhlciBhbnRpcXVlcycsJ1ZpbnRhZ2UgaG91c2Vob2xkIGl0ZW1zJ107CmZvcihjb25zdCBrZXkgb2YgWydkZXBhcnRtZW50cycsJ3B1YmxpY0RlcGFydG1lbnRzJ10pewogY29uc3QgYT10YXhba2V5XTthc3NlcnQuZXF1YWwoYS5maWx0ZXIoeD0+eC5uYW1lPT09J0FudGlxdWVzJykubGVuZ3RoLDEpO2Fzc2VydC5kZWVwRXF1YWwoYS5maW5kKHg9PngubmFtZT09PSdBbnRpcXVlcycpLnN1YmNhdGVnb3JpZXMsZXhwZWN0ZWQpO2Fzc2VydChhLmZpbmQoeD0+eC5uYW1lPT09J0NvbGxlY3RpYmxlcyAmIEFudGlxdWVzJykuc3ViY2F0ZWdvcmllcy5pbmNsdWRlcygnQW50aXF1ZXMgYW5kIHZpbnRhZ2UgaXRlbXMgKGdlbmVyYWwpJykpOwp9CmNvbnN0IGhlbHBlcj1wYXRoLmpvaW4ocm9vdCwnc2hvcGRyb3AtY2F0ZWdvcnktMTk4YS5qcycpOwppZihmcy5leGlzdHNTeW5jKGhlbHBlcikpewogcmVxdWlyZShoZWxwZXIpO2NvbnN0IGM9Z2xvYmFsLlNob3BEcm9wQ2F0ZWdvcnkxOThhOwogZm9yKGNvbnN0IHN1YiBvZiBleHBlY3RlZCl7YXNzZXJ0KGMuaGFzUGFpcih0YXgsJ0FudGlxdWVzJyxzdWIpKTtsZXQgcD1uZXcgVVJMU2VhcmNoUGFyYW1zKCk7Yy5hcHBseUNhdGVnb3J5KHAsdGF4LCdBbnRpcXVlcycsc3ViKTthc3NlcnQuZXF1YWwocC5nZXQoJ2NhdGVnb3J5JyksJ2VxLkFudGlxdWVzJyk7YXNzZXJ0LmVxdWFsKHAuZ2V0KCdzdWJjYXRlZ29yeScpLCdlcS4nK3N1Yik7YXNzZXJ0LmRlZXBFcXVhbChjLnJlY292ZXIodGF4LCdBbnRpcXVlcycsc3ViKSxbJ0FudGlxdWVzJyxzdWJdKTt9CiBjb25zdCBvcmlnaW5hbD1bJ0NvbGxlY3RpYmxlcyAmIEFudGlxdWVzJywnQW50aXF1ZXMgYW5kIHZpbnRhZ2UgaXRlbXMgKGdlbmVyYWwpJ107YXNzZXJ0LmRlZXBFcXVhbChjLnJlY292ZXIodGF4LC4uLm9yaWdpbmFsKSxvcmlnaW5hbCk7YXNzZXJ0LmRlZXBFcXVhbChjLnN0b3JlZEZvcih0YXgsLi4ub3JpZ2luYWwsb3JpZ2luYWwpLG9yaWdpbmFsKTsKIGFzc2VydChjLnBhaXJzKHRheCwuLi5vcmlnaW5hbCkuc29tZShyPT5yWzBdPT09b3JpZ2luYWxbMF0mJnJbMV09PT1vcmlnaW5hbFsxXSkpO2Fzc2VydChjLnBhaXJzKHRheCwuLi5vcmlnaW5hbCkuc29tZShyPT5yWzBdPT09J0NvbGxlY3RpYmxlcyAmIEhvYmJpZXMnJiZyWzFdPT09J0FudGlxdWVzICYgVmludGFnZScpKTsKIGFzc2VydC5kZWVwRXF1YWwoYy5yZWxhdGVkKHRheCwnQW50aXF1ZXMnKSxbJ0NvbGxlY3RpYmxlcyAmIEFudGlxdWVzJ10pO2Fzc2VydChjLnJlbGF0ZWQodGF4LCdDb2xsZWN0aWJsZXMgJiBBbnRpcXVlcycpLmluY2x1ZGVzKCdBbnRpcXVlcycpKTsKfQpjb25zdCBjb2RlPWh0bWwuc2xpY2UoaHRtbC5pbmRleE9mKCcvLyBBTlRJUVVFUy1DT05UQUNULTAxOicpLGh0bWwuaW5kZXhPZignLy8gRU5EIEFOVElRVUVTLUNPTlRBQ1QtMDEnKSk7CmNvbnN0IGZpZWxkcz17bjp7dmFsdWU6JycsYWRkRXZlbnRMaXN0ZW5lcigpe30sZm9jdXMoKXt0aGlzLmZvY3VzZWQ9dHJ1ZX19LGQ6e3ZhbHVlOicnLGFkZEV2ZW50TGlzdGVuZXIoKXt9LGZvY3VzKCl7dGhpcy5mb2N1c2VkPXRydWV9fSxzaG9wZHJvcENvbnRhY3RXYXJuaW5nMDE6e2hpZGRlbjp0cnVlfX07bGV0IG1zZzsKY29uc3QgY3R4PXZtLmNyZWF0ZUNvbnRleHQoeyQ6aWQ9PmZpZWxkc1tpZF0sc2hvdzpzPT5tc2c9c30pO3ZtLnJ1bkluQ29udGV4dChjb2RlLGN0eCk7CmNvbnN0IG1hdGNoZXM9cz0+Y3R4LnByb2R1Y3RDb250YWN0TWF0Y2gwMShzKTsKZm9yKGNvbnN0IHMgb2YgWydXaGF0c0FwcCBvbmx5IDA4MiAxMjMgNDU2NycsJ0NhbGwgKzI3IDgyIDEyMyA0NTY3JywnMDg0LTEyMy00NTY3JywnZW1haWwgc2VsbGVyQGV4YW1wbGUuY29tJ10pYXNzZXJ0KG1hdGNoZXMocykscyk7CmZvcihjb25zdCBzIG9mIFsnQmxhY2sgbWV0YWwgZGlzcGxheSBncmlkIDEwMGNtIHggNTBjbSwgUjQwMCBlYWNoJywnVG90YWwgUjQzNjAuMDA7IDYgaG9va3MnLCdWaW50YWdlIGNsb2NrIG1vZGVsIDEyMzQ1JywnMjAxMCBhbnRpcXVlIGNhYmluZXQnLCdObyBjb250YWN0IGRldGFpbHMnXSlhc3NlcnQoIW1hdGNoZXMocykscyk7CmZpZWxkcy5uLnZhbHVlPSdNZXRhbCBkaXNwbGF5JztmaWVsZHMuZC52YWx1ZT0nV2hhdHNBcHAgb25seSAwODIgMTIzIDQ1NjcnO2Fzc2VydC5lcXVhbChjdHguY2hlY2tQcm9kdWN0Q29udGFjdDAxKCksZmFsc2UpO2Fzc2VydChmaWVsZHMuZC5mb2N1c2VkKTthc3NlcnQoIWZpZWxkcy5zaG9wZHJvcENvbnRhY3RXYXJuaW5nMDEuaGlkZGVuKTthc3NlcnQobXNnLmluY2x1ZGVzKCdXaGF0c0FwcCcpKTsKZmllbGRzLmQudmFsdWU9J0Rpc3BsYXkgc2hlbHZlcyBhbmQgaG9va3MuIFI0MzYwIHRvdGFsLic7YXNzZXJ0LmVxdWFsKGN0eC5jaGVja1Byb2R1Y3RDb250YWN0MDEoKSx0cnVlKTthc3NlcnQoZmllbGRzLnNob3Bkcm9wQ29udGFjdFdhcm5pbmcwMS5oaWRkZW4pOwpmaWVsZHMubi52YWx1ZT0nQ2FsbCAwODIxMjM0NTY3Jzthc3NlcnQuZXF1YWwoY3R4LmNoZWNrUHJvZHVjdENvbnRhY3QwMSgpLGZhbHNlKTthc3NlcnQoZmllbGRzLm4uZm9jdXNlZCk7CmFzc2VydChodG1sLmluZGV4T2YoJ2lmKCFjaGVja1Byb2R1Y3RDb250YWN0MDEoKSlyZXR1cm47Jyk8aHRtbC5pbmRleE9mKCdhd2FpdCBwaG90b3MucmVhZHkoKScpKTsKYXNzZXJ0KGh0bWwuaW5kZXhPZigiICAgIGlmKCFjaGVja1Byb2R1Y3RDb250YWN0MDEoKSlyZXR1cm47XG4gICAgY29uc3QgZGVzY3JpcHRpb249Iik+PTApOwphc3NlcnQoaHRtbC5pbmNsdWRlcygiJ3Nob3Bkcm9wLXF1aWNrLXB1Ymxpc2gnIikpO2Fzc2VydChodG1sLmluY2x1ZGVzKCdQcmVzcyBQb3N0IE15IEl0ZW0gYWdhaW4gYWZ0ZXIgY29ycmVjdGluZyB0aGUgdGV4dDsgZG8gbm90IGNyZWF0ZSBhIGR1cGxpY2F0ZS4nKSk7Cihhc3luYygpPT57YXNzZXJ0KGF3YWl0IGN0eC5pc1B1YmxpY2F0aW9uQ29udGFjdEVycm9yMDEoe2Vycm9yOidyZW1vdmVfcHJpdmF0ZV9jb250YWN0X2RldGFpbHNfZnJvbV9hZHZlcnQnfSxudWxsKSk7YXNzZXJ0KGF3YWl0IGN0eC5pc1B1YmxpY2F0aW9uQ29udGFjdEVycm9yMDEobnVsbCx7Y29udGV4dDp7Y2xvbmU6KCk9Pih7anNvbjphc3luYygpPT4oe2Vycm9yOidyZW1vdmVfcHJpdmF0ZV9jb250YWN0X2RldGFpbHNfZnJvbV9hZHZlcnQnfSl9KX19KSk7YXNzZXJ0LmVxdWFsKGF3YWl0IGN0eC5pc1B1YmxpY2F0aW9uQ29udGFjdEVycm9yMDEobnVsbCx7Y29udGV4dDp7Y2xvbmU6KCk9Pih7anNvbjphc3luYygpPT57dGhyb3cgRXJyb3IoJ25ldHdvcmsnKX19KX19KSxmYWxzZSk7YXNzZXJ0LmVxdWFsKGF3YWl0IGN0eC5pc1B1YmxpY2F0aW9uQ29udGFjdEVycm9yMDEoe2Vycm9yOidwdWJsaWNhdGlvbl9ub3RfY29uZmlybWVkJ30sbnVsbCksZmFsc2UpO2NvbnNvbGUubG9nKCdQQVNTOiBjYXRlZ29yeSBwcmVzZXJ2YXRpb24sIHJlbGF0ZWQgbGlua3MsIGNvbnRhY3QgZGV0ZWN0aW9uLCByZXRyeSBoYW5kbGluZyBhbmQgbm8gY2hhbmdlIHRvIHB1YmxpY2F0aW9uIGVuZHBvaW50Jyk7fSkoKS5jYXRjaChlPT57Y29uc29sZS5lcnJvcihlKTtwcm9jZXNzLmV4aXRDb2RlPTE7fSk7Cg==')
+          MODE=os.environ['MODE'];assert MODE in ('install','rollback')
+          BRANCH='shopdrop-phase6-integration';assert os.environ['GITHUB_REF_NAME']==BRANCH
+          assert subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD'],text=True).strip()==BRANCH
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Checkout must be clean'
+          SPECS={'public/taxonomy.json':('43d0163d8238ebaabdba04b919c75e3c8b696191',tax_patch),'public/sell-item.html':('2061b05cd60b8d786fe9b60d062cf2a92f63ed43',html_patch)}
+          def blob(b):return hashlib.sha1(('blob '+str(len(b))+'\0').encode()+b).hexdigest()
+          helper=Path('public/shopdrop-category-198a.js');assert blob(helper.read_bytes())=='bc86afd548d8a74df45ce7bb6b137efb140fbd94','Category helper changed: stop rather than risk old routes'
+          class Scripts(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=False);self.s=None;self.items=[]
+              def handle_starttag(self,t,a):
+                  a=dict(a)
+                  if t=='script' and 'src' not in a and a.get('type','') in ('','text/javascript','application/javascript','module'):self.s=[]
+              def handle_data(self,x):
+                  if self.s is not None:self.s.append(x)
+              def handle_endtag(self,t):
+                  if t=='script' and self.s is not None:self.items.append(''.join(self.s));self.s=None
+          originals={};targets={};backups={}
+          for f,(expected,patch) in SPECS.items():
+              p=Path(f);b=Path('backups/antiques-contact-01')/p
+              assert p.is_file() and not p.is_symlink() and not b.is_symlink()
+              current=p.read_bytes()
+              if blob(current)==expected:original=current
+              else:
+                  assert b.is_file(),'Unexpected source without original backup: '+f
+                  original=b.read_bytes();assert blob(original)==expected,'Original backup mismatch: '+f
+                  assert current==patch(original),'Source changed since installation; do not overwrite: '+f
+              if b.exists():assert b.read_bytes()==original
+              if MODE=='rollback':assert b.is_file(),'Rollback requires exact backup'
+              originals[f]=original;backups[f]=b;targets[f]=patch(original) if MODE=='install' else original
+          with tempfile.TemporaryDirectory(prefix='antiques-contact-01-',dir=os.environ.get('RUNNER_TEMP')) as temp:
+              t=Path(temp)
+              for f,data in targets.items():
+                  dest=t/Path(f).name;dest.write_bytes(data)
+                  if dest.suffix=='.html':
+                      parser=Scripts();parser.feed(data.decode('utf-8'))
+                      for i,script in enumerate(parser.items):
+                          js=t/('script-'+str(i)+'.mjs');js.write_text(script,encoding='utf-8');subprocess.run(['node','--check',str(js)],check=True)
+              (t/helper.name).write_bytes(helper.read_bytes())
+              if MODE=='install':
+                  test=t/'test.cjs';test.write_bytes(TEST);subprocess.run(['node',str(test),str(t)],check=True)
+              else:
+                  assert all(blob(b)==SPECS[f][0] for f,b in targets.items());print('PASS: exact original source restored')
+          for f,b in backups.items():
+              if MODE=='install' and not b.exists():b.parent.mkdir(parents=True,exist_ok=True);b.write_bytes(originals[f])
+              Path(f).write_bytes(targets[f])
+          allowed=set(SPECS)|{str(p) for p in backups.values()};subprocess.run(['git','add','--',*sorted(allowed)],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines());assert changed<=allowed
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip()
+          if changed:
+              subprocess.run(['git','config','user.name','github-actions[bot]'],check=True);subprocess.run(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'],check=True)
+              subprocess.run(['git','commit','-m','ANTIQUES-CONTACT-01: '+MODE+' guarded category and contact guidance'],check=True);subprocess.run(['git','push','origin','HEAD:refs/heads/'+BRANCH],check=True)
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('page_hashes='+json.dumps({Path(k).name:hashlib.sha256(v).hexdigest() for k,v in targets.items()},separators=(',',':')),file=f)
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-antiques-contact-01.py"
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact published files
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          assert set(expected)=={'taxonomy.json','sell-item.html'} and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-antiques-contact-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS: published',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
