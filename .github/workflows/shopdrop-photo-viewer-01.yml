@@ -1,0 +1,165 @@
+name: ShopDrop PHOTO-VIEWER-01 - swipe gallery and public advertiser name shortcuts
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install the photo viewer and account shortcuts or restore the original files
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-photo-viewer-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-photo-viewer-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+      mode: ${{ steps.install.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard original files, test photo viewer and name shortcuts, back up and install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-photo-viewer-01.py" <<'PYTHON'
+          import base64,hashlib,json,os,subprocess,tempfile
+          from pathlib import Path
+          from html.parser import HTMLParser
+          VIEWER_CSS=base64.b64decode('LyogUEhPVE8tVklFV0VSLTAxOiBzY29wZWQgdG8gdGhlIGluLXBhZ2UgcGhvdG9ncmFwaCB2aWV3ZXIuICovCmJvZHkuc2Rwdi1vcGVuMDF7b3ZlcmZsb3c6aGlkZGVufQojc2hvcGRyb3BQaG90b1ZpZXdlcjAxe2JveC1zaXppbmc6Ym9yZGVyLWJveDt3aWR0aDptaW4oOTZ2dywxMDUwcHgpO21heC13aWR0aDo5NnZ3O2hlaWdodDptaW4oOTR2aCw4NTBweCk7aGVpZ2h0Om1pbig5NGR2aCw4NTBweCk7bWF4LWhlaWdodDo5NHZoO21heC1oZWlnaHQ6OTRkdmg7cGFkZGluZzowO2JvcmRlcjoxcHggc29saWQgI2E5YzhiNjtib3JkZXItcmFkaXVzOjEycHg7YmFja2dyb3VuZDojMTcyNDFlO2NvbG9yOiNmZmY7b3ZlcmZsb3c6aGlkZGVuO3otaW5kZXg6MTAwMH0KI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMTo6YmFja2Ryb3B7YmFja2dyb3VuZDpyZ2JhKDAsMCwwLC44Nil9CiNzaG9wZHJvcFBob3RvVmlld2VyMDEgLnNkcHYtZnJhbWV7aGVpZ2h0OjEwMCU7ZGlzcGxheTpncmlkO2dyaWQtdGVtcGxhdGUtcm93czphdXRvIG1pbm1heCgwLDFmcikgYXV0bzttaW4td2lkdGg6MH0KI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSAuc2Rwdi1iYXIsI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSAuc2Rwdi1uYXZ7ZGlzcGxheTpmbGV4O2dhcDo4cHg7YWxpZ24taXRlbXM6Y2VudGVyO2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO3BhZGRpbmc6OHB4O2JhY2tncm91bmQ6IzA3NWE0OX0KI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSAuc2Rwdi1iYXIgc3Ryb25ne3BhZGRpbmc6NnB4O3doaXRlLXNwYWNlOm5vd3JhcDtmb250LXZhcmlhbnQtbnVtZXJpYzp0YWJ1bGFyLW51bXN9CiNzaG9wZHJvcFBob3RvVmlld2VyMDEgYnV0dG9ue2JveC1zaXppbmc6Ym9yZGVyLWJveDtmbGV4OjAgMCBhdXRvO21pbi1oZWlnaHQ6NDRweDttaW4td2lkdGg6NDRweDt3aWR0aDphdXRvO3BhZGRpbmc6OHB4IDExcHg7bWFyZ2luOjA7Ym9yZGVyOjFweCBzb2xpZCAjYzhlMWQxO2JvcmRlci1yYWRpdXM6OHB4O2JhY2tncm91bmQ6IzA3NWE0OTtjb2xvcjojZmZmO2ZvbnQ6NzAwIDE0cHggQXJpYWwsc2Fucy1zZXJpZjtjdXJzb3I6cG9pbnRlcn0KI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSBidXR0b246ZGlzYWJsZWR7b3BhY2l0eTouNDU7Y3Vyc29yOmRlZmF1bHR9CiNzaG9wZHJvcFBob3RvVmlld2VyMDEgYnV0dG9uOmZvY3VzLXZpc2libGV7b3V0bGluZTozcHggc29saWQgI2ZmZjtvdXRsaW5lLW9mZnNldDoycHh9CiNzaG9wZHJvcFBob3RvVmlld2VyMDEgLnNkcHYtc3RhZ2V7bWluLWhlaWdodDowO21pbi13aWR0aDowO2Rpc3BsYXk6Z3JpZDtwbGFjZS1pdGVtczpjZW50ZXI7YmFja2dyb3VuZDojMTExO3RvdWNoLWFjdGlvbjpwYW4teSBwaW5jaC16b29tO3VzZXItc2VsZWN0Om5vbmU7b3ZlcmZsb3c6aGlkZGVufQojc2hvcGRyb3BQaG90b1ZpZXdlcjAxIC5zZHB2LXN0YWdlIGltZ3t3aWR0aDoxMDAlO2hlaWdodDoxMDAlO21heC13aWR0aDoxMDAlO21heC1oZWlnaHQ6MTAwJTttaW4taGVpZ2h0OjA7b2JqZWN0LWZpdDpjb250YWluO2Rpc3BsYXk6YmxvY2s7cG9pbnRlci1ldmVudHM6bm9uZX0KI3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSAuc2Rwdi1zdGFnZSBwe3BhZGRpbmc6MTRweDt0ZXh0LWFsaWduOmNlbnRlcjtjb2xvcjojZmZmO2JhY2tncm91bmQ6dHJhbnNwYXJlbnR9CiNzaG9wZHJvcFBob3RvVmlld2VyMDEgLnNkcHYtY2FwdGlvbntmb250OjEzcHgvMS4yNSBBcmlhbCxzYW5zLXNlcmlmO21pbi13aWR0aDowO3RleHQtYWxpZ246Y2VudGVyO292ZXJmbG93LXdyYXA6YW55d2hlcmU7ZGlzcGxheTotd2Via2l0LWJveDstd2Via2l0LWxpbmUtY2xhbXA6Mjstd2Via2l0LWJveC1vcmllbnQ6dmVydGljYWw7b3ZlcmZsb3c6aGlkZGVufQojc2hvcGRyb3BQaG90b1ZpZXdlcjAxIFtoaWRkZW5de2Rpc3BsYXk6bm9uZSFpbXBvcnRhbnR9CkBtZWRpYShtYXgtd2lkdGg6NDIwcHgpeyNzaG9wZHJvcFBob3RvVmlld2VyMDEgLnNkcHYtbmF2e2dhcDo1cHg7cGFkZGluZzo3cHh9I3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSBidXR0b257Zm9udC1zaXplOjEycHg7cGFkZGluZzo4cHh9fQo=').decode('utf-8')
+          HELPER=base64.b64decode('LyogUEhPVE8tVklFV0VSLTAxOiB2aWV3IHRoZSBleGlzdGluZyBwdWJsaWMgcHJvZHVjdCBwaG90b3MgaW4gcGxhY2UuCiAgIE5vIEFQSSwgYWNjb3VudCwgYWR2ZXJ0aXNlbWVudCwgcGF5bWVudCBvciBzaG9wcGluZy1iYWcgY2hhbmdlcy4gKi8KKGZ1bmN0aW9uKHJvb3QpewogJ3VzZSBzdHJpY3QnOwogY29uc3Qgb3JpZ2luPSdodHRwczovL2R0a2R2dnhwd29ueXd0c2dxbWR4LnN1cGFiYXNlLmNvJzsKIGNvbnN0IHByZWZpeD0nL3N0b3JhZ2UvdjEvb2JqZWN0L3B1YmxpYy9saXN0aW5nLWltYWdlcy8nOwogZnVuY3Rpb24gcGhvdG9VcmwocmF3KXsKICB0cnl7CiAgIGNvbnN0IHU9bmV3IFVSTChyYXcpOwogICBpZih1Lm9yaWdpbiE9PW9yaWdpbnx8dS5wcm90b2NvbCE9PSdodHRwczonfHx1LnVzZXJuYW1lfHx1LnBhc3N3b3JkfHwhdS5wYXRobmFtZS5zdGFydHNXaXRoKHByZWZpeCl8fHUuc2VhcmNofHx1Lmhhc2gpcmV0dXJuIG51bGw7CiAgIGNvbnN0IHNlZ21lbnRzPXUucGF0aG5hbWUuc2xpY2UocHJlZml4Lmxlbmd0aCkuc3BsaXQoJy8nKS5tYXAoZGVjb2RlVVJJQ29tcG9uZW50KTsKICAgaWYoc2VnbWVudHMubGVuZ3RoPDJ8fHNlZ21lbnRzLnNvbWUocz0+IXN8fHM9PT0nLid8fHM9PT0nLi4nfHwvW1xcL1x4MDAtXHgxZlx4N2ZdLy50ZXN0KHMpKSlyZXR1cm4gbnVsbDsKICAgcmV0dXJuIHUuaHJlZjsKICB9Y2F0Y2h7cmV0dXJuIG51bGw7fQogfQogZnVuY3Rpb24gc3dpcGVEaXJlY3Rpb24oZHgsZHkpewogIHJldHVybiBOdW1iZXIuaXNGaW5pdGUoZHgpJiZOdW1iZXIuaXNGaW5pdGUoZHkpJiZNYXRoLmFicyhkeCk+PTQ1JiZNYXRoLmFicyhkeCk+TWF0aC5hYnMoZHkpKjEuMzU/KGR4PDA/MTotMSk6MDsKIH0KIGZ1bmN0aW9uIG5leHRJbmRleChpbmRleCxzdGVwLGxlbmd0aCl7cmV0dXJuIE1hdGgubWF4KDAsTWF0aC5taW4obGVuZ3RoLTEsaW5kZXgrc3RlcCkpO30KIGZ1bmN0aW9uIG1vdW50KGRvYyl7CiAgY29uc3QgZGV0YWlsPWRvYy5nZXRFbGVtZW50QnlJZCgnZGV0YWlsJyk7CiAgaWYoIWRldGFpbHx8ZGV0YWlsLmRhdGFzZXQucGhvdG9WaWV3ZXIwMSlyZXR1cm4gZmFsc2U7CiAgY29uc3QgcHJvYmU9ZG9jLmNyZWF0ZUVsZW1lbnQoJ2RpYWxvZycpOwogIGlmKHR5cGVvZiBwcm9iZS5zaG93TW9kYWwhPT0nZnVuY3Rpb24nKXJldHVybiBmYWxzZTsgLy8gcmV0YWluIHRoZSBvcmlnaW5hbCBwaG90byBsaW5rcyBvbiBvbGRlciBicm93c2VycwogIGRldGFpbC5kYXRhc2V0LnBob3RvVmlld2VyMDE9J3JlYWR5JzsKICBsZXQgZGlhbG9nPW51bGwsc3RhZ2U9bnVsbCxwaG90bz1udWxsLGNhcHRpb249bnVsbCxjb3VudD1udWxsLHByZXZpb3VzPW51bGwsbmV4dD1udWxsLGNsb3NlQnV0dG9uPW51bGwsbWlzc2luZz1udWxsLGl0ZW1zPVtdLGluZGV4PTAscmV0dXJuRm9jdXM9bnVsbCxnZXN0dXJlPW51bGw7CiAgY29uc3Qgbm9kZT0odGFnLHRleHQpPT57Y29uc3QgZWw9ZG9jLmNyZWF0ZUVsZW1lbnQodGFnKTtpZih0ZXh0IT09dW5kZWZpbmVkKWVsLnRleHRDb250ZW50PXRleHQ7cmV0dXJuIGVsO307CiAgZnVuY3Rpb24gYnV0dG9uKGxhYmVsLGFyaWEpe2NvbnN0IGI9bm9kZSgnYnV0dG9uJyxsYWJlbCk7Yi50eXBlPSdidXR0b24nO2lmKGFyaWEpYi5zZXRBdHRyaWJ1dGUoJ2FyaWEtbGFiZWwnLGFyaWEpO3JldHVybiBiO30KICBmdW5jdGlvbiB1cGRhdGUoKXsKICAgY29uc3QgZW50cnk9aXRlbXNbaW5kZXhdO2lmKCFlbnRyeSlyZXR1cm47CiAgIG1pc3NpbmcuaGlkZGVuPXRydWU7cGhvdG8uaGlkZGVuPWZhbHNlO3Bob3RvLmFsdD1lbnRyeS5hbHQ7cGhvdG8uc3JjPWVudHJ5LnVybDsKICAgY291bnQudGV4dENvbnRlbnQ9KGluZGV4KzEpKycgb2YgJytpdGVtcy5sZW5ndGg7CiAgIGNhcHRpb24udGV4dENvbnRlbnQ9ZW50cnkuYWx0OwogICBwcmV2aW91cy5kaXNhYmxlZD1pbmRleD09PTA7bmV4dC5kaXNhYmxlZD1pbmRleD09PWl0ZW1zLmxlbmd0aC0xOwogICBwcmV2aW91cy5oaWRkZW49bmV4dC5oaWRkZW49aXRlbXMubGVuZ3RoPT09MTsKICB9CiAgZnVuY3Rpb24gbW92ZShzdGVwKXtpZighZGlhbG9nPy5vcGVuKXJldHVybjtjb25zdCB0YXJnZXQ9bmV4dEluZGV4KGluZGV4LHN0ZXAsaXRlbXMubGVuZ3RoKTtpZih0YXJnZXQhPT1pbmRleCl7aW5kZXg9dGFyZ2V0O3VwZGF0ZSgpO319CiAgZnVuY3Rpb24gY3JlYXRlKCl7CiAgIGRpYWxvZz1wcm9iZTtkaWFsb2cuaWQ9J3Nob3Bkcm9wUGhvdG9WaWV3ZXIwMSc7ZGlhbG9nLnNldEF0dHJpYnV0ZSgnYXJpYS1sYWJlbCcsJ1Byb2R1Y3QgcGhvdG9ncmFwaCB2aWV3ZXInKTsKICAgY29uc3QgZnJhbWU9bm9kZSgnZGl2Jyk7ZnJhbWUuY2xhc3NOYW1lPSdzZHB2LWZyYW1lJzsKICAgY29uc3QgYmFyPW5vZGUoJ2RpdicpO2Jhci5jbGFzc05hbWU9J3NkcHYtYmFyJzsKICAgY291bnQ9bm9kZSgnc3Ryb25nJyk7Y291bnQuc2V0QXR0cmlidXRlKCdyb2xlJywnc3RhdHVzJyk7Y291bnQuc2V0QXR0cmlidXRlKCdhcmlhLWxpdmUnLCdwb2xpdGUnKTsKICAgY2xvc2VCdXR0b249YnV0dG9uKCdDbG9zZSDinJUnLCdDbG9zZSBwaG90b2dyYXBoIHZpZXdlcicpO2Nsb3NlQnV0dG9uLmNsYXNzTmFtZT0nc2Rwdi1jbG9zZSc7CiAgIGJhci5hcHBlbmQoY291bnQsY2xvc2VCdXR0b24pOwogICBzdGFnZT1ub2RlKCdkaXYnKTtzdGFnZS5jbGFzc05hbWU9J3NkcHYtc3RhZ2UnOwogICBwaG90bz1ub2RlKCdpbWcnKTtwaG90by5hbHQ9Jyc7cGhvdG8uZGVjb2Rpbmc9J2FzeW5jJztwaG90by5kcmFnZ2FibGU9ZmFsc2U7CiAgIG1pc3Npbmc9bm9kZSgncCcsJ1Bob3RvZ3JhcGggdW5hdmFpbGFibGUuIFlvdSBjYW4gc3RpbGwgYnJvd3NlIHRoZSBvdGhlciBwaG90b2dyYXBocy4nKTttaXNzaW5nLmhpZGRlbj10cnVlOwogICBwaG90by5hZGRFdmVudExpc3RlbmVyKCdlcnJvcicsKCk9PntpZihkaWFsb2cub3Blbil7cGhvdG8uaGlkZGVuPXRydWU7bWlzc2luZy5oaWRkZW49ZmFsc2U7fX0pOwogICBzdGFnZS5hcHBlbmQocGhvdG8sbWlzc2luZyk7CiAgIGNvbnN0IG5hdj1ub2RlKCdkaXYnKTtuYXYuY2xhc3NOYW1lPSdzZHB2LW5hdic7cHJldmlvdXM9YnV0dG9uKCfigLkgUHJldmlvdXMnLCdQcmV2aW91cyBwaG90b2dyYXBoJyk7bmV4dD1idXR0b24oJ05leHQg4oC6JywnTmV4dCBwaG90b2dyYXBoJyk7CiAgIGNhcHRpb249bm9kZSgnc3BhbicpO2NhcHRpb24uY2xhc3NOYW1lPSdzZHB2LWNhcHRpb24nOwogICBuYXYuYXBwZW5kKHByZXZpb3VzLGNhcHRpb24sbmV4dCk7ZnJhbWUuYXBwZW5kKGJhcixzdGFnZSxuYXYpO2RpYWxvZy5hcHBlbmQoZnJhbWUpO2RvYy5ib2R5LmFwcGVuZChkaWFsb2cpOwogICBwcmV2aW91cy5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsKCk9Pm1vdmUoLTEpKTtuZXh0LmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywoKT0+bW92ZSgxKSk7CiAgIGNsb3NlQnV0dG9uLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywoKT0+ZGlhbG9nLmNsb3NlKCkpOwogICBkaWFsb2cuYWRkRXZlbnRMaXN0ZW5lcigna2V5ZG93bicsZT0+e2lmKGUua2V5PT09J0Fycm93TGVmdCd8fGUua2V5PT09J0Fycm93UmlnaHQnKXtlLnByZXZlbnREZWZhdWx0KCk7bW92ZShlLmtleT09PSdBcnJvd0xlZnQnPy0xOjEpO319KTsKICAgc3RhZ2UuYWRkRXZlbnRMaXN0ZW5lcigncG9pbnRlcmRvd24nLGU9PntnZXN0dXJlPWUuaXNQcmltYXJ5JiZlLmJ1dHRvbj09PTA/e2lkOmUucG9pbnRlcklkLHg6ZS5jbGllbnRYLHk6ZS5jbGllbnRZfTpudWxsO30pOwogICBzdGFnZS5hZGRFdmVudExpc3RlbmVyKCdwb2ludGVydXAnLGU9Pntjb25zdCBnPWdlc3R1cmU7Z2VzdHVyZT1udWxsO2lmKGcmJmcuaWQ9PT1lLnBvaW50ZXJJZCl7Y29uc3Qgc3RlcD1zd2lwZURpcmVjdGlvbihlLmNsaWVudFgtZy54LGUuY2xpZW50WS1nLnkpO2lmKHN0ZXApbW92ZShzdGVwKTt9fSk7CiAgIHN0YWdlLmFkZEV2ZW50TGlzdGVuZXIoJ3BvaW50ZXJjYW5jZWwnLCgpPT57Z2VzdHVyZT1udWxsO30pOwogICBkaWFsb2cuYWRkRXZlbnRMaXN0ZW5lcignY2xvc2UnLCgpPT57Z2VzdHVyZT1udWxsO3Bob3RvLnJlbW92ZUF0dHJpYnV0ZSgnc3JjJyk7aXRlbXM9W107ZG9jLmJvZHkuY2xhc3NMaXN0LnJlbW92ZSgnc2Rwdi1vcGVuMDEnKTtjb25zdCBvbGQ9cmV0dXJuRm9jdXM7cmV0dXJuRm9jdXM9bnVsbDtpZihvbGQ/LmlzQ29ubmVjdGVkKW9sZC5mb2N1cyh7cHJldmVudFNjcm9sbDp0cnVlfSk7fSk7CiAgIGRpYWxvZy5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsZT0+e2lmKGUudGFyZ2V0PT09ZGlhbG9nKXtjb25zdCByPWRpYWxvZy5nZXRCb3VuZGluZ0NsaWVudFJlY3QoKTtpZihlLmNsaWVudFg8ci5sZWZ0fHxlLmNsaWVudFg+ci5yaWdodHx8ZS5jbGllbnRZPHIudG9wfHxlLmNsaWVudFk+ci5ib3R0b20pZGlhbG9nLmNsb3NlKCk7fX0pOwogIH0KICBkZXRhaWwuYWRkRXZlbnRMaXN0ZW5lcignY2xpY2snLGU9PnsKICAgaWYoZS5kZWZhdWx0UHJldmVudGVkfHxlLmJ1dHRvbiE9PTB8fGUuY3RybEtleXx8ZS5tZXRhS2V5fHxlLnNoaWZ0S2V5fHxlLmFsdEtleSlyZXR1cm47CiAgIGNvbnN0IGE9ZS50YXJnZXQuY2xvc2VzdD8uKCdhW2hyZWZdJyk7Y29uc3QgZ2FsbGVyeT1hPy5jbG9zZXN0KCdzZWN0aW9uW2FyaWEtbGFiZWw9IlByb2R1Y3QgcGhvdG9ncmFwaHMiXScpOwogICBpZighZ2FsbGVyeXx8IWRldGFpbC5jb250YWlucyhnYWxsZXJ5KXx8IWEucXVlcnlTZWxlY3RvcignaW1nJykpcmV0dXJuOwogICBjb25zdCBsaW5rcz1BcnJheS5mcm9tKGdhbGxlcnkucXVlcnlTZWxlY3RvckFsbCgnYVtocmVmXScpKS5maWx0ZXIobD0+bC5xdWVyeVNlbGVjdG9yKCdpbWcnKSYmcGhvdG9VcmwobC5ocmVmKSkuc2xpY2UoMCw2KTsKICAgY29uc3Qgc3RhcnQ9bGlua3MuaW5kZXhPZihhKTtpZihzdGFydDwwKXJldHVybjsKICAgY29uc3QgYmF0Y2g9bGlua3MubWFwKChsLGkpPT4oe3VybDpwaG90b1VybChsLmhyZWYpLGFsdDpsLnF1ZXJ5U2VsZWN0b3IoJ2ltZycpLmFsdHx8J1Byb2R1Y3QgcGhvdG9ncmFwaCAnKyhpKzEpfSkpOwogICB0cnl7CiAgICBpZighZGlhbG9nKWNyZWF0ZSgpO2lmKGRpYWxvZy5vcGVuKXJldHVybjsKICAgIGl0ZW1zPWJhdGNoO2luZGV4PXN0YXJ0O3JldHVybkZvY3VzPWE7ZGlhbG9nLnNob3dNb2RhbCgpO2RvYy5ib2R5LmNsYXNzTGlzdC5hZGQoJ3NkcHYtb3BlbjAxJyk7dXBkYXRlKCk7Y2xvc2VCdXR0b24uZm9jdXMoe3ByZXZlbnRTY3JvbGw6dHJ1ZX0pO2UucHJldmVudERlZmF1bHQoKTsKICAgfWNhdGNoKGVycm9yKXtpZihkaWFsb2c/Lm9wZW4pZGlhbG9nLmNsb3NlKCk7ZG9jLmJvZHkuY2xhc3NMaXN0LnJlbW92ZSgnc2Rwdi1vcGVuMDEnKTsvKiBuYXRpdmUgbGluayByZW1haW5zIHRoZSBmYWxsYmFjayAqL30KICB9KTsKICByZXR1cm4gdHJ1ZTsKIH0KIGlmKHR5cGVvZiBtb2R1bGU9PT0nb2JqZWN0JyYmbW9kdWxlLmV4cG9ydHMpbW9kdWxlLmV4cG9ydHM9e3Bob3RvVXJsLHN3aXBlRGlyZWN0aW9uLG5leHRJbmRleCxtb3VudH07CiBlbHNlIGlmKHJvb3QuZG9jdW1lbnQpbW91bnQocm9vdC5kb2N1bWVudCk7Cn0pKHR5cGVvZiB3aW5kb3c9PT0ndW5kZWZpbmVkJz9nbG9iYWxUaGlzOndpbmRvdyk7Cg==')
+          exec(compile(base64.b64decode('ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCgpkZWYgcmVwbGFjZV9vbmNlKHNyYyxvbGQsbmV3KToKICAgIGFzc2VydCBzcmMuY291bnQob2xkKT09MSwgJ0V4cGVjdGVkIG9uZSB1bmNoYW5nZWQgc291cmNlIGFuY2hvcjogJytvbGRbOjE0MF0KICAgIHJldHVybiBzcmMucmVwbGFjZShvbGQsbmV3LDEpCgpBTElBU19VUkw9Jy4vYWNjb3VudC5odG1sI3Nob3Bkcm9wUHVibGljQWR2ZXJ0aXNlckFjY291bnQnCgpkZWYgcHJvZHVjdF9wYXRjaChvcmlnaW5hbCk6CiAgICBzPW9yaWdpbmFsLmRlY29kZSgndXRmLTgnKQogICAgcz1yZXBsYWNlX29uY2UocywnPC9oZWFkPicsJzxzdHlsZSBpZD0ic2hvcGRyb3AtcGhvdG8tdmlld2VyLXN0eWxlMDEiPlxuJytWSUVXRVJfQ1NTKydcbjwvc3R5bGU+XG48L2hlYWQ+JykKICAgIHM9cmVwbGFjZV9vbmNlKHMsJzwvYm9keT4nLCc8c2NyaXB0IHNyYz0iLi9zaG9wZHJvcC1waG90by12aWV3ZXItMDEuanM/dj0xIiBkZWZlcj48L3NjcmlwdD48L2JvZHk+JykKICAgIHJldHVybiBzLmVuY29kZSgndXRmLTgnKQoKZGVmIGFjY291bnRfbWVudV9wYXRjaChvcmlnaW5hbCk6CiAgICBzPW9yaWdpbmFsLmRlY29kZSgndXRmLTgnKQogICAgYW5jaG9yPSc8aDI+TXkgUGVyc29uYWwgRGV0YWlsczwvaDI+PGEgY2xhc3M9InByb2R1Y3QtbWVudS0xOTRhIiBocmVmPSIuL2FjY291bnQuaHRtbCNzaG9wZHJvcEFjY291bnRQcm9maWxlMTk5ciI+TXkgUHJvZmlsZSAmYW1wOyBBY2NvdW50IERldGFpbHM8L2E+JwogICAgcz1yZXBsYWNlX29uY2UocyxhbmNob3IsYW5jaG9yKyc8YSBjbGFzcz0icHJvZHVjdC1tZW51LTE5NGEiIGhyZWY9IicrQUxJQVNfVVJMKyciPkNob29zZSAvIENoYW5nZSBNeSBQdWJsaWMgQWR2ZXJ0aXNlciBOYW1lPC9hPicpCiAgICByZXR1cm4gcy5lbmNvZGUoJ3V0Zi04JykKCmRlZiBzZWxsX3BhdGNoKG9yaWdpbmFsKToKICAgIHM9b3JpZ2luYWwuZGVjb2RlKCd1dGYtOCcpCiAgICBhbmNob3I9Jzxmb3JtIGlkPSJpdGVtRm9ybSI+XG48c2VjdGlvbj4nCiAgICBub3RlPSc8cCBpZD0ic2hvcGRyb3BBbGlhc1JlbWluZGVyMDEiIHN0eWxlPSJiYWNrZ3JvdW5kOnJnYmEoMjM1LDI0OCwyMzUsLjk0KTtjb2xvcjojMTcyYjIzO2JvcmRlci1yYWRpdXM6OHB4O3BhZGRpbmc6MTBweDtsaW5lLWhlaWdodDoxLjQ1O292ZXJmbG93LXdyYXA6YW55d2hlcmUiPjxzdHJvbmc+WW91ciBwdWJsaWMgYWR2ZXJ0aXNlciBuYW1lOjwvc3Ryb25nPiBDaG9vc2UgeW91ciB1bmlxdWUgcHVibGljIG5hbWUgb25jZSBpbiB5b3VyIGFjY291bnQuIEl0IGlkZW50aWZpZXMgYWxsIHlvdXIgYWR2ZXJ0aXNlbWVudHMgd2l0aG91dCBkaXNwbGF5aW5nIHlvdXIgcHJpdmF0ZSBjb250YWN0IGRldGFpbHMuIDxhIGhyZWY9IicrQUxJQVNfVVJMKyciIHRhcmdldD0iX2JsYW5rIiByZWw9Im5vb3BlbmVyIG5vcmVmZXJyZXIiIHN0eWxlPSJjb2xvcjojMDc1YTQ5O2ZvbnQtd2VpZ2h0OjcwMCI+Q2hvb3NlIG9yIGNoYW5nZSBteSBwdWJsaWMgbmFtZTwvYT4gKG9wZW5zIHNlcGFyYXRlbHkgc28geW91ciBhZHZlcnRpc2VtZW50IGZvcm0gc3RheXMgb3BlbikuPC9wPicKICAgIHM9cmVwbGFjZV9vbmNlKHMsYW5jaG9yLGFuY2hvcisnXG4nK25vdGUpCiAgICByZXR1cm4gcy5lbmNvZGUoJ3V0Zi04JykK'),'patch.py','exec'))
+          TEST=base64.b64decode('Y29uc3QgYXNzZXJ0PXJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcpOwpjb25zdCBmcz1yZXF1aXJlKCdub2RlOmZzJyk7CmNvbnN0IHBhdGg9cmVxdWlyZSgnbm9kZTpwYXRoJyk7CmNvbnN0IHQ9cHJvY2Vzcy5hcmd2WzJdOwpjb25zdCB7cGhvdG9Vcmwsc3dpcGVEaXJlY3Rpb24sbmV4dEluZGV4LG1vdW50fT1yZXF1aXJlKHBhdGguam9pbih0LCdzaG9wZHJvcC1waG90by12aWV3ZXItMDEuanMnKSk7CmNvbnN0IGJhc2U9J2h0dHBzOi8vZHRrZHZ2eHB3b255d3RzZ3FtZHguc3VwYWJhc2UuY28vc3RvcmFnZS92MS9vYmplY3QvcHVibGljL2xpc3RpbmctaW1hZ2VzLyc7CmFzc2VydC5lcXVhbChwaG90b1VybChiYXNlKydvd25lci9saXN0aW5nL2FiYy5qcGcnKSxiYXNlKydvd25lci9saXN0aW5nL2FiYy5qcGcnKTsKZm9yKGNvbnN0IGJhZCBvZiBbJ2h0dHBzOi8vZXhhbXBsZS5jb20vYS5qcGcnLCdqYXZhc2NyaXB0OmFsZXJ0KDEpJyxiYXNlKydvd25lci8lMkYuanBnJyxiYXNlKydvd25lci9hYmMuanBnP3g9MScsYmFzZSsnb3duZXIvYWJjLmpwZyNmcmFnJyxiYXNlKydvd25lci8lMDAuanBnJyxiYXNlKydvd25lci8lMkUlMkUnLGJhc2UrJ293bmVyL2ElNUNiLmpwZycsJ2h0dHBzOi8vdXNlckBkdGtkdnZ4cHdvbnl3dHNncW1keC5zdXBhYmFzZS5jby9zdG9yYWdlL3YxL29iamVjdC9wdWJsaWMvbGlzdGluZy1pbWFnZXMvb3duZXIvYS5qcGcnXSlhc3NlcnQuZXF1YWwocGhvdG9VcmwoYmFkKSxudWxsLGJhZCk7CmFzc2VydC5lcXVhbChzd2lwZURpcmVjdGlvbigtMTAwLDUpLDEpO2Fzc2VydC5lcXVhbChzd2lwZURpcmVjdGlvbigxMDAsNSksLTEpO2Fzc2VydC5lcXVhbChzd2lwZURpcmVjdGlvbigyMCwyKSwwKTthc3NlcnQuZXF1YWwoc3dpcGVEaXJlY3Rpb24oMTAwLDEwMCksMCk7YXNzZXJ0LmVxdWFsKHN3aXBlRGlyZWN0aW9uKDgwLDEwMCksMCk7CmFzc2VydC5lcXVhbChuZXh0SW5kZXgoMCwtMSw2KSwwKTthc3NlcnQuZXF1YWwobmV4dEluZGV4KDUsMSw2KSw1KTthc3NlcnQuZXF1YWwobmV4dEluZGV4KDIsMSw2KSwzKTthc3NlcnQuZXF1YWwobmV4dEluZGV4KDIsLTEsNiksMSk7CmFzc2VydC5lcXVhbChtb3VudCh7Z2V0RWxlbWVudEJ5SWQ6KCk9Pm51bGx9KSxmYWxzZSk7CmFzc2VydC5lcXVhbChtb3VudCh7Z2V0RWxlbWVudEJ5SWQ6KCk9Pih7ZGF0YXNldDp7fX0pLGNyZWF0ZUVsZW1lbnQ6KCk9Pih7fSl9KSxmYWxzZSk7CmNvbnN0IHByb2R1Y3Q9ZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbih0LCdwcm9kdWN0Lmh0bWwnKSwndXRmOCcpO2NvbnN0IGFjY291bnQ9ZnMucmVhZEZpbGVTeW5jKHBhdGguam9pbih0LCdteS1wdXJjaGFzZXMtc2FsZXMtMTk4ai5odG1sJyksJ3V0ZjgnKTtjb25zdCBzZWxsPWZzLnJlYWRGaWxlU3luYyhwYXRoLmpvaW4odCwnc2VsbC1pdGVtLmh0bWwnKSwndXRmOCcpOwphc3NlcnQuZXF1YWwoKHByb2R1Y3QubWF0Y2goL3Nob3Bkcm9wLXBob3RvLXZpZXdlci0wMVwuanMvZyl8fFtdKS5sZW5ndGgsMSk7CmFzc2VydC5lcXVhbCgocHJvZHVjdC5tYXRjaCgvaWQ9InNob3Bkcm9wLXBob3RvLXZpZXdlci1zdHlsZTAxIi9nKXx8W10pLmxlbmd0aCwxKTsKYXNzZXJ0KHByb2R1Y3QuaW5jbHVkZXMoJ3Nob3Bkcm9wLXByb2R1Y3QtZGV0YWlsLXN1cGFiYXNlLmpzP3Y9MTk5YicpKTsKYXNzZXJ0KHByb2R1Y3QuaW5jbHVkZXMoJ3Nob3Bkcm9wLXB1YmxpYy1hZHZlcnRpc2VyLXVpLmpzP3Y9NTknKSk7CmFzc2VydChhY2NvdW50LmluY2x1ZGVzKCdocmVmPSIuL2FjY291bnQuaHRtbCNzaG9wZHJvcFB1YmxpY0FkdmVydGlzZXJBY2NvdW50Ij5DaG9vc2UgLyBDaGFuZ2UgTXkgUHVibGljIEFkdmVydGlzZXIgTmFtZScpKTsKYXNzZXJ0KHNlbGwuaW5jbHVkZXMoJ2lkPSJzaG9wZHJvcEFsaWFzUmVtaW5kZXIwMSInKSk7YXNzZXJ0KHNlbGwuaW5jbHVkZXMoJ2hyZWY9Ii4vYWNjb3VudC5odG1sI3Nob3Bkcm9wUHVibGljQWR2ZXJ0aXNlckFjY291bnQiIHRhcmdldD0iX2JsYW5rIiByZWw9Im5vb3BlbmVyIG5vcmVmZXJyZXIiJykpOwphc3NlcnQoc2VsbC5pbmNsdWRlcygnY2hlY2tQcm9kdWN0Q29udGFjdDAxKCknKSk7YXNzZXJ0KHNlbGwuaW5jbHVkZXMoJ3Nob3Bkcm9wLXF1aWNrLXB1Ymxpc2gnKSk7CmNvbnNvbGUubG9nKCdQQVNTOiBVUkwgcHJvdGVjdGlvbiwgc3dpcGUgZGlyZWN0aW9ucywgYm91bmRhcmllcywgb2xkLWJyb3dzZXIgZmFsbGJhY2ssIHByZXNlcnZlZCBsaXN0aW5nIGNvbnRyb2xzIGFuZCBwdWJsaWMtbmFtZSBzaG9ydGN1dHMnKTsK')
+          MODE=os.environ['MODE'];assert MODE in ('install','rollback')
+          BRANCH='shopdrop-phase6-integration';assert os.environ['GITHUB_REF_NAME']==BRANCH
+          assert subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD'],text=True).strip()==BRANCH
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Checkout must be clean'
+          SPECS={'public/product.html':('410705849713d600ed8ae9f0fc737687d818a1a2',product_patch),'public/my-purchases-sales-198j.html':('04f759da17e229934d4b09262f215309df5577b6',account_menu_patch),'public/sell-item.html':('4b571a9bd135a43536aa499a15bed0e8d7af93d5',sell_patch)}
+          ADDED=Path('public/shopdrop-photo-viewer-01.js')
+          def blob(b):return hashlib.sha1(('blob '+str(len(b))+'\0').encode()+b).hexdigest()
+          for f,expected in {'public/shopdrop-product-detail-supabase.js':'4407eadea9b22a89d72eaa204ed295ba7bf8ec9f','public/shopdrop-seller-alias.js':'e52b2979a0abbd1067dee83b0e2f71e29e12bbfd','public/account.html':'b6d5146151d19b6417b9f7e3ad553f53eb83f7a4'}.items():
+              assert blob(Path(f).read_bytes())==expected,'Dependency changed; stop rather than overwrite or break existing behavior: '+f
+          assert not ADDED.is_symlink()
+          if ADDED.exists():assert ADDED.read_bytes()==HELPER,'Unexpected existing viewer helper'
+          class Scripts(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=False);self.s=None;self.items=[]
+              def handle_starttag(self,t,a):
+                  a=dict(a)
+                  if t=='script' and 'src' not in a and a.get('type','') in ('','text/javascript','application/javascript','module'):self.s=[]
+              def handle_data(self,x):
+                  if self.s is not None:self.s.append(x)
+              def handle_endtag(self,t):
+                  if t=='script' and self.s is not None:self.items.append(''.join(self.s));self.s=None
+          originals={};targets={};backups={}
+          for f,(expected,patch) in SPECS.items():
+              p=Path(f);b=Path('backups/photo-viewer-01')/p
+              assert p.is_file() and not p.is_symlink() and not b.is_symlink()
+              current=p.read_bytes()
+              if blob(current)==expected:original=current
+              else:
+                  assert b.is_file(),'Unexpected source without backup: '+f
+                  original=b.read_bytes();assert blob(original)==expected,'Original backup mismatch: '+f
+                  assert current==patch(original),'Source changed since installation; refusing to overwrite: '+f
+              if b.exists():assert b.read_bytes()==original
+              if MODE=='rollback':assert b.is_file(),'Rollback requires exact backup'
+              originals[f]=original;backups[f]=b;targets[f]=patch(original) if MODE=='install' else original
+          if MODE=='install':targets[str(ADDED)]=HELPER
+          with tempfile.TemporaryDirectory(prefix='photo-viewer-01-',dir=os.environ.get('RUNNER_TEMP')) as temp:
+              t=Path(temp)
+              for f,data in targets.items():
+                  dest=t/Path(f).name;dest.write_bytes(data)
+                  if dest.suffix=='.html':
+                      parser=Scripts();parser.feed(data.decode('utf-8'))
+                      for i,script in enumerate(parser.items):
+                          js=t/(dest.stem+'-'+str(i)+'.mjs');js.write_text(script,encoding='utf-8');subprocess.run(['node','--check',str(js)],check=True)
+                  elif dest.suffix=='.js':subprocess.run(['node','--check',str(dest)],check=True)
+              if MODE=='install':
+                  test=t/'test.cjs';test.write_bytes(TEST);subprocess.run(['node',str(test),str(t)],check=True)
+                  # Verify the existing public gallery contract and the alias setting actually exist.
+                  gallery=Path('public/shopdrop-product-detail-supabase.js').read_text()
+                  assert "gallery.setAttribute('aria-label','Product photographs')" in gallery and 'link.href=image.url' in gallery and "link.target='_blank'" in gallery
+                  assert 'id="shopdropPublicAdvertiserAccount"' in Path('public/account.html').read_text()
+              else:
+                  assert all(blob(b)==SPECS[f][0] for f,b in targets.items());print('PASS: exact original files restored')
+          for f,b in backups.items():
+              if MODE=='install' and not b.exists():b.parent.mkdir(parents=True,exist_ok=True);b.write_bytes(originals[f])
+              Path(f).write_bytes(targets[f])
+          if MODE=='install':ADDED.write_bytes(HELPER)
+          elif ADDED.exists():ADDED.unlink()
+          allowed=set(SPECS)|{str(p) for p in backups.values()}|{str(ADDED)}
+          stage=[p for p in sorted(allowed) if Path(p).exists() or subprocess.run(['git','ls-files','--error-unmatch','--',p],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0]
+          subprocess.run(['git','add','-A','--',*stage],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines());assert changed<=allowed
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip()
+          if changed:
+              subprocess.run(['git','config','user.name','github-actions[bot]'],check=True);subprocess.run(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'],check=True)
+              subprocess.run(['git','commit','-m','PHOTO-VIEWER-01: '+MODE+' guarded photograph viewer and public-name shortcuts'],check=True);subprocess.run(['git','push','origin','HEAD:refs/heads/'+BRANCH],check=True)
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('page_hashes='+json.dumps({Path(k).name:hashlib.sha256(v).hexdigest() for k,v in targets.items()},separators=(',',':')),file=f)
+              print('mode='+MODE,file=f)
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-photo-viewer-01.py"
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact published files
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+          MODE: ${{ needs.install.outputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request,urllib.error
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          mode=os.environ['MODE'];assert mode in ('install','rollback')
+          required={'product.html','my-purchases-sales-198j.html','sell-item.html'}|({'shopdrop-photo-viewer-01.js'} if mode=='install' else set())
+          assert set(expected)==required and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-photo-viewer-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS: published',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          if mode=='rollback':
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/shopdrop-photo-viewer-01.js?verify-rollback='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      with urllib.request.urlopen(url,timeout=20):pass
+                  except urllib.error.HTTPError as e:
+                      if e.code in (404,410):print('PASS: viewer helper removed');break
+                  except Exception as e:print(type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Rollback helper removal could not be verified')
+          PYTHON
