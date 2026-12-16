@@ -29,9 +29,28 @@ body aside[aria-label="Minimum purchase information"] strong {
   font-weight:700!important;
 }
 </style>
+<style id="shopdrop-photo-viewer-style01">
+/* PHOTO-VIEWER-01: scoped to the in-page photograph viewer. */
+body.sdpv-open01{overflow:hidden}
+#shopdropPhotoViewer01{box-sizing:border-box;width:min(96vw,1050px);max-width:96vw;height:min(94vh,850px);height:min(94dvh,850px);max-height:94vh;max-height:94dvh;padding:0;border:1px solid #a9c8b6;border-radius:12px;background:#17241e;color:#fff;overflow:hidden;z-index:1000}
+#shopdropPhotoViewer01::backdrop{background:rgba(0,0,0,.86)}
+#shopdropPhotoViewer01 .sdpv-frame{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
+#shopdropPhotoViewer01 .sdpv-bar,#shopdropPhotoViewer01 .sdpv-nav{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px;background:#075a49}
+#shopdropPhotoViewer01 .sdpv-bar strong{padding:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#shopdropPhotoViewer01 button{box-sizing:border-box;flex:0 0 auto;min-height:44px;min-width:44px;width:auto;padding:8px 11px;margin:0;border:1px solid #c8e1d1;border-radius:8px;background:#075a49;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer}
+#shopdropPhotoViewer01 button:disabled{opacity:.45;cursor:default}
+#shopdropPhotoViewer01 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#shopdropPhotoViewer01 .sdpv-stage{min-height:0;min-width:0;display:grid;place-items:center;background:#111;touch-action:pan-y pinch-zoom;user-select:none;overflow:hidden}
+#shopdropPhotoViewer01 .sdpv-stage img{width:100%;height:100%;max-width:100%;max-height:100%;min-height:0;object-fit:contain;display:block;pointer-events:none}
+#shopdropPhotoViewer01 .sdpv-stage p{padding:14px;text-align:center;color:#fff;background:transparent}
+#shopdropPhotoViewer01 .sdpv-caption{font:13px/1.25 Arial,sans-serif;min-width:0;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#shopdropPhotoViewer01 [hidden]{display:none!important}
+@media(max-width:420px){#shopdropPhotoViewer01 .sdpv-nav{gap:5px;padding:7px}#shopdropPhotoViewer01 button{font-size:12px;padding:8px}}
+
+</style>
 </head><body><header><a href="./index.html">Shop&Drop</a><a href="./product-shopping-194a.html">Back to Shop Products</a> <a href="./checkout.html">Shopping Bag</a><a href="./my-purchases-sales-198j.html?v=199a">My Account</a></header><main>
 
 <section class=panel id=detail>Loading…</section><section class="panel" id="shopdropSellerAliasPanel" hidden><h2>Public seller information</h2><div id="shopdropSellerAliasContent"></div></section><section class=panel><h2>Customer reviews</h2><div id=reviews></div></section></main><script>const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');const money=(c,cur='ZAR')=>(c/100).toLocaleString(undefined,{style:'currency',currency:cur});async function api(p,o={}){let r=await fetch(p,{headers:{'Content-Type':'application/json'},...o}),d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}const id=new URLSearchParams(location.search).get('id');async function load(){try{let d=await api('/api/products/'+encodeURIComponent(id)),p=d.product,sale=p.is_special&&p.special_price_cents!=null;detail.innerHTML=`${p.image_url?`<img src="${esc(p.image_url)}" style="max-width:100%;max-height:380px" loading="lazy" decoding="async">`:''}<h1>${esc(p.name)}</h1><p class=muted>${esc(p.brand||'')} · ${esc(p.condition||'')}</p><p>${esc(p.description)}</p><h2>${money(sale?p.special_price_cents:p.price_cents,p.currency_code||'ZAR')}</h2><p>Stock: ${p.stock} · Delivery scope: ${esc(p.delivery_scope||'national')}</p><label>Quantity <input id=qty type=number min=1 max=${p.stock} value=1></label> <button onclick=add()>Add to bag</button><p class=muted>Seller identity and direct contact details are kept private. Purchase and payment remain within Shop&Drop.</p>`;reviews.innerHTML=d.reviews.map(r=>`<p>${'★'.repeat(r.rating)} — Verified buyer<br>${esc(r.review_text)}</p>`).join('')||'No reviews yet.'}catch(e){detail.textContent=e.message}}async function add(){try{let q=Number(qty.value),c=await api('/api/cart'),old=c.items.find(x=>x.product_id===id);await api('/api/cart',{method:'POST',body:JSON.stringify({productId:id,quantity:(old?.quantity||0)+q})});alert('Added to shopping bag')}catch(e){alert(e.message)}}/* Legacy API loader retained for future compatibility; Supabase detail bridge handles page load. */</script><script src="v26-bridge.js"></script><section id="v26ProductExtension"><!-- V26_PRODUCT_EXTENSION --><h2>Product Listing & Protection</h2><p>Up to 6 photos, permanent listing reference, condition, quantity and relevant details.</p><p>Verified delivery is followed by an inspection/dispute safeguard for material misrepresentation.</p><h3>Ask About This Item</h3><p>Questions are mediated by Shop&Drop. Direct buyer/seller contact details are not displayed.</p></section>
 <section class="v26ReportListing"><!-- V26_LIVE_REPORT_LISTING --><p><a href="report-listing.html?kind=product">Report Listing</a></p></section>
 <script src="v26-consolidated.js"></script>
-<script src="./shopdrop-public-advertiser-ui.js?v=59" defer></script><script src="./shopdrop-product-detail-supabase.js?v=199b" defer></script></body></html>
+<script src="./shopdrop-public-advertiser-ui.js?v=59" defer></script><script src="./shopdrop-product-detail-supabase.js?v=199b" defer></script><script src="./shopdrop-photo-viewer-01.js?v=1" defer></script></body></html>
