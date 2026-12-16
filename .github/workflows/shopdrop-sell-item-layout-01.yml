@@ -1,0 +1,251 @@
+name: ShopDrop SELL-ITEM-LAYOUT-01 - compact product advertisement entry
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install the compact layout or restore the exact original page
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-sell-item-layout-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-sell-item-layout-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hash: ${{ steps.install.outputs.page_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard original source, test preserved controls, back up and install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-sell-item-layout-01.py" <<'PYTHON'
+          from collections import Counter
+          from html.parser import HTMLParser
+          import re
+          
+          MARKER = 'SELL-ITEM-LAYOUT-01'
+          STYLE = '''<style id="shopdrop-sell-item-layout-01">
+          /* SELL-ITEM-LAYOUT-01: presentation only; preserve existing advertisement controls. */
+          main > h1{margin:10px 0 5px;font-size:clamp(23px,5.6vw,30px);line-height:1.2;overflow-wrap:anywhere}
+          #shopdropSellerOverview198i .sd-sell-actions01{padding:12px;margin:8px 0 12px;background:transparent;border:1px solid rgba(255,255,255,.94);box-shadow:none}
+          #shopdropSellerOverview198i .sd-sell-actions01 > a.product-menu-194a{min-height:48px;margin:0 0 8px;padding:11px 12px;background:linear-gradient(145deg,rgba(5,77,60,.9),rgba(0,48,38,.94));color:#fff;border:1px solid #9cc6b8;border-radius:9px;line-height:1.3;font-size:15px;text-decoration:none}
+          #shopdropSellerOverview198i .sd-sell-actions01 > a.product-menu-194a:last-of-type{margin-bottom:0}
+          main > .sd-sell-intro01{margin:6px 0 8px;padding:8px 10px;border-radius:9px;background:rgba(235,248,235,.9);color:#17202a;font-size:14px;line-height:1.4}
+          main details.sd-sell-help01{box-sizing:border-box;min-width:0;margin:7px 0;padding:5px 11px;background:rgba(235,248,235,.90);color:#17202a;border:1px solid #bad5c3;border-radius:9px;overflow-wrap:anywhere}
+          main details.sd-sell-help01 > summary{cursor:pointer;min-height:44px;padding:11px 0;line-height:1.35;font-size:15px;font-weight:700}
+          main details.sd-sell-help01 > summary:focus-visible{outline:2px solid #075a49;outline-offset:2px}
+          main details.sd-sell-help01 p,main details.sd-sell-help01 li{font-size:14px;line-height:1.45}
+          #shopdropSellerOverview198i details.sd-sell-help01 .panel{margin:4px 0;padding:8px;background:transparent;border:0;box-shadow:none}
+          #shopdropSellerOverview198i details.sd-sell-help01 #shopdropMinimumSeller{margin:4px 0;border-radius:8px}
+          #shopdropSellerStart198i{padding:12px;margin:12px 0;scroll-margin-top:12px}
+          #shopdropSellerStart198i > p{margin:5px 0 8px;line-height:1.4}
+          #shopdropSellerStart198i .sd-sell-account-links01{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+          #shopdropSellerStart198i .sd-sell-account-links01 a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 6px;border-radius:8px;background:#075a49;color:#fff;font-size:14px;font-weight:700;line-height:1.3;text-decoration:none;text-align:center;overflow-wrap:anywhere}
+          #shopdropSellerStart198i .sd-sell-account-links01 a:focus-visible{outline:2px solid #17202a;outline-offset:2px}
+          #shopdropSellerStart198i details.sd-sell-help01 #shopdrop-banking-guidance-01{margin:5px 0!important}
+          #itemForm .sd-sell-essential01{font-size:14px;line-height:1.4;margin:6px 0 8px}
+          #itemForm details.sd-sell-help01 .shopdrop-purpose-195a{margin:5px 0}
+          #itemForm #postButton{min-height:48px;background:#075a49}
+          @media(max-width:420px){main{padding:12px}#shopdropSellerOverview198i .sd-sell-actions01{padding:8px}}
+          </style>'''
+          
+          def once(s,a,b):
+              assert s.count(a)==1, f'Expected one original anchor: {a[:100]}'
+              return s.replace(a,b,1)
+          
+          def block(s,start,end):
+              assert s.count(start)==1, f'Expected one original start: {start[:100]}'
+              i=s.index(start); j=s.index(end,i)+len(end)
+              return s[i:j]
+          
+          def details(summary, body):
+              return '<details class="sd-sell-help01"><summary>'+summary+'</summary>\n'+body+'\n</details>'
+          
+          def transform(raw):
+              s=raw.decode('utf-8'); assert MARKER not in s
+              minimum=block(s,'<aside id="shopdropMinimumSeller"','</aside>')
+              s=once(s,minimum,'')
+              start='<div id="shopdropSellerOverview198i">'
+              end='\n<section id="shopdropSellerStart198i">'
+              assert s.count(start)==s.count(end)==1
+              a=s.index(start); b=s.index(end,a); overview=s[a:b]
+              notice=block(overview,'<section class="panel notice">','</section>')
+              sell=block(overview,'<section class="panel"><h2>Sell Your Products — FREE</h2>','</section>')
+              primary='<a class="product-menu-194a" href="#shopdropSellerStart198i">Sell an Item — FREE</a>'
+              adverts='<a class="product-menu-194a" href="./my-product-advertisements-194d.html">My Product Advertisements</a>'
+              manage='<a class="product-menu-194a" href="./shopdrop-manage-advertisements-01.html?kind=product">Manage / Remove My Advertisements</a>'
+              sell=once(once(sell,primary,''),adverts,'')
+              four=block(overview,'<p>Sell in four steps:','</p>')
+              new_overview='''<p class="sd-sell-intro01">Advertise new, second-hand and handmade products for free.</p>
+          <div id="shopdropSellerOverview198i">
+          <section class="panel sd-sell-actions01">
+          '''+primary+'\n'+adverts+'\n'+manage+'\n</section>\n'+details('How to sell an item',sell+'\n'+four)+'\n'+details('Minimum listing value — R250',minimum)+'\n'+details('About selling on Shop&amp;Drop',notice)+'\n</div>\n'
+              s=s[:a]+new_overview+s[b:]
+              bank=block(s,'<aside id="shopdrop-banking-guidance-01"','</aside>')
+              s=once(s,bank,'')
+              old_steps=block(s,'<p><strong>Step 1:</strong> New?','<p class="muted">Step 3: photos and item details below. Step 4: tap Post My Item. No bank card or application approval is needed to advertise.</p>')
+              account_buttons='<div class="sd-sell-account-links01"><a href="./register.html?next=sell-item.html">Register FREE</a><a href="./sign-in.html?next=sell-item.html">Sign in</a></div>'
+              # Both original authentication destinations and the account status stay intact.
+              s=once(s,old_steps,account_buttons+'\n<p class="sd-sell-essential01">Already signed in? Continue to your advertisement below.</p>\n'+details('Registration &amp; advertising help',old_steps.replace('<a href="./register.html?next=sell-item.html">Register a free account</a>','Register a free account').replace('<a href="./sign-in.html?next=sell-item.html">Sign in to continue selling</a>','Sign in to continue selling'))+'\n'+details('Payment &amp; banking information',bank))
+              parcel=block(s,'<p class="muted">\nMeasure the item or complete combo after packing it securely.','</p>')
+              s=once(s,parcel,'<p class="sd-sell-essential01">Enter the packed size and weight of one item or complete combo, including packaging.</p>\n'+details('How to measure your packed item',parcel))
+              payout=block(s,'<aside class="shopdrop-purpose-195a">','</aside>')
+              s=once(s,payout,'')
+              # Place payout guidance after posting controls, keeping the instructions available.
+              formend='\n</section>\n</form>'
+              s=once(s,formend,'\n'+details('How to receive payment after a sale',payout)+formend)
+              # Keep the last security guidance accessible without another large paragraph.
+              final=block(s,'<p class="muted">Shop&Drop handles listing automatically.','</p>')
+              s=once(s,final,details('How payments &amp; security work',final))
+              s=once(s,'</head>',STYLE+'\n</head>')
+              return s.encode('utf-8')
+          
+          class Snapshot(HTMLParser):
+              def __init__(self,data):
+                  super().__init__(convert_charrefs=False)
+                  self.ids=[];self.controls=[];self.scripts=[];self.inline=[];self.links=[];self.script=None;self.formdepth=0;self.details=[];self.closed_controls=[];self.text=[]
+                  self.feed(data.decode('utf-8'));self.close()
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.append((tag,a['id'],tuple(sorted(attrs))))
+                  if tag=='details':self.details.append(a)
+                  if tag=='form':self.formdepth+=1
+                  if tag in ('input','select','textarea','button','option','form'):
+                      self.controls.append((tag,tuple(sorted(attrs))))
+                      if self.formdepth and self.details:self.closed_controls.append((tag,a.get('id')))
+                  if tag=='a':self.links.append((a.get('href'),a.get('target'),a.get('rel')))
+                  if tag=='script':self.scripts.append(tuple(sorted(attrs)));self.script=[]
+              def handle_data(self,data):
+                  if self.script is not None:self.script.append(data)
+                  else:self.text.append(data)
+              def handle_endtag(self,tag):
+                  if tag=='details':assert self.details;self.details.pop()
+                  if tag=='form':self.formdepth-=1
+                  if tag=='script' and self.script is not None:self.inline.append(''.join(self.script));self.script=None
+          
+          def validate(before,after):
+              a,b=Snapshot(before),Snapshot(after)
+              assert a.controls==b.controls,'Original form controls or attributes changed'
+              assert a.scripts==b.scripts and a.inline==b.inline,'Original scripts changed'
+              oldids=Counter(a.ids);newids=Counter(b.ids)
+              assert not oldids-newids,'Original element ID/attributes changed'
+              assert len({x[1] for x in b.ids})==len(b.ids),'Duplicate IDs'
+              assert not Counter(a.links)-Counter(b.links),'Original links lost'
+              assert not b.closed_controls,'Original form controls are inside collapsed details'
+              s=after.decode();assert s.count(MARKER)==1
+              assert s.index('href="#shopdropSellerStart198i"')<s.index('<summary>How to sell an item</summary>')<s.index('id="shopdropMinimumSeller"')
+              assert s.index('id="postButton"')<s.index('<summary>How to receive payment after a sale</summary>')
+              for id in ('unfinishedSection','itemForm','postButton','shopdropAliasReminder01','shopdropContactWarning01','shopdropNextProductAd01','shippingWeightKg','photo','ownership'):
+                  assert any(x[1]==id for x in b.ids),f'Missing required control {id}'
+              assert '<details class="sd-sell-help01" open' not in s
+              print('PASS: existing control attributes, scripts, IDs, links, recovery and help ordering preserved')
+          
+          
+          import hashlib,json,os,subprocess,tempfile
+          from pathlib import Path
+          MODE=os.environ['MODE'];assert MODE in ('install','rollback')
+          BRANCH='shopdrop-phase6-integration'
+          assert os.environ['GITHUB_REF_NAME']==BRANCH
+          assert subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD'],text=True).strip()==BRANCH
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Checkout must be clean'
+          TARGET=Path('public/sell-item.html')
+          BACKUP=Path('backups/sell-item-layout-01/public/sell-item.html')
+          EXPECTED='ef57be4cd85a13e79cba7e55e13f58aeae5fc3d7'
+          def blob(data):return hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest()
+          assert TARGET.is_file() and not TARGET.is_symlink() and not BACKUP.is_symlink()
+          current=TARGET.read_bytes()
+          if blob(current)==EXPECTED:original=current
+          else:
+              assert BACKUP.is_file(),'Unexpected current source, no exact original backup. Stop.'
+              original=BACKUP.read_bytes()
+              assert blob(original)==EXPECTED,'Original backup does not match expected source'
+              assert current==transform(original),'Unexpected source changes; refusing to overwrite'
+          if BACKUP.exists():assert BACKUP.read_bytes()==original,'Original backup mismatch'
+          if MODE=='rollback':
+              assert BACKUP.is_file(),'Exact original backup required for rollback'
+              output=original
+              assert blob(output)==EXPECTED
+              print('PASS: rollback restores exact original source')
+          else:
+              output=transform(original)
+              validate(original,output)
+              index=Path('public/index.html').read_text(encoding='utf-8')
+              assert index.count('href="./sell-item.html?v=198j"')>=2,'Expected homepage and menu entry links are missing'
+              assert Path('public/shopdrop-manage-advertisements-01.html').is_file()
+              assert Path('public/my-product-advertisements-194d.html').is_file()
+              # Check every original inline script with Node, without executing app logic or network requests.
+              with tempfile.TemporaryDirectory(prefix='sell-item-layout-01-',dir=os.environ.get('RUNNER_TEMP')) as tmp:
+                  for i,js in enumerate(Snapshot(output).inline):
+                      f=Path(tmp)/('script-'+str(i)+'.mjs');f.write_text(js,encoding='utf-8')
+                      subprocess.run(['node','--check',str(f)],check=True)
+              print('PASS: production controls, existing script contents, syntax and both entry links verified')
+          # Only after all checks pass, preserve the original outside the published directory.
+          if MODE=='install' and not BACKUP.exists():BACKUP.parent.mkdir(parents=True,exist_ok=True);BACKUP.write_bytes(original)
+          TARGET.write_bytes(output)
+          allowed={str(TARGET),str(BACKUP)}
+          subprocess.run(['git','add','--',str(TARGET),str(BACKUP)],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          assert changed<=allowed,'Unexpected staged files'
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip(),'Unexpected unstaged changes'
+          if changed:
+              subprocess.run(['git','config','user.name','github-actions[bot]'],check=True)
+              subprocess.run(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'],check=True)
+              subprocess.run(['git','commit','-m','SELL-ITEM-LAYOUT-01: '+MODE+' compact product advertisement entry'],check=True)
+              subprocess.run(['git','push','origin','HEAD:refs/heads/'+BRANCH],check=True)
+          else:print('Already at the requested verified source')
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('page_hash='+hashlib.sha256(output).hexdigest(),file=f)
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-sell-item-layout-01.py"
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published Sell an Item source exactly matches tested source
+        env:
+          EXPECTED_HASH: ${{ needs.install.outputs.page_hash }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,os,re,time,urllib.request
+          expected=os.environ['EXPECTED_HASH'];assert re.fullmatch('[0-9a-f]{64}',expected)
+          for attempt in range(12):
+              try:
+                  url='https://shopadrop.co.za/sell-item.html?verify-sell-item-layout-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                  with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+                  if hashlib.sha256(data).hexdigest()==expected:
+                      print('PASS: published Sell an Item page matches exact tested source');break
+              except Exception as e:print(type(e).__name__)
+              if attempt<11:time.sleep(10)
+          else:raise SystemExit('Published Sell an Item page mismatch')
+          PYTHON
