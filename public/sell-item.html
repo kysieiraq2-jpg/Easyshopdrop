@@ -102,6 +102,53 @@ main details.sd-sell-help01 p,main details.sd-sell-help01 li{font-size:14px;line
 #itemForm #postButton{min-height:48px;background:#075a49}
 @media(max-width:420px){main{padding:12px}#shopdropSellerOverview198i .sd-sell-actions01{padding:8px}}
 </style>
+<style id="shopdrop-sell-item-layout-02">
+/* SELL-ITEM-LAYOUT-02: mutually exclusive menu and advertisement views. */
+html[data-sd-sell-view02="menu"] main > :is(#shopdropSellerStart198i,#unfinishedSection,#itemForm,details.sd-sell-help01){display:none!important}
+html[data-sd-sell-view02="form"] main > :is(#shopdropSellerOverview198i,.sd-sell-intro01){display:none!important}
+</style>
+<script id="shopdrop-sell-item-view-02">
+(function(){
+ 'use strict';
+ // Keep one form in the DOM. Browser history and the existing anchors select the view.
+ const root=document.documentElement;
+ const formAnchors=new Set(['shopdropSellerStart198i','unfinishedSection','itemForm']);
+ const menuAnchors=new Set(['shopdropSellerOverview198i','shopdropMinimumSeller']);
+ function targetId(){try{return decodeURIComponent(location.hash.slice(1));}catch(_){return '';}}
+ function selectView(){
+   const id=targetId();
+   if(menuAnchors.has(id))return 'menu';
+   if(formAnchors.has(id))return 'form';
+   const target=id?document.getElementById(id):null;
+   if(target?.closest('#shopdropSellerStart198i,#unfinishedSection,#itemForm'))return 'form';
+   if(!id&&new URLSearchParams(location.search).get('new')==='1')return 'form';
+   return 'menu';
+ }
+ function apply(move){
+   const view=selectView();
+   const old=root.getAttribute('data-sd-sell-view02');
+   root.setAttribute('data-sd-sell-view02',view);
+   if(move){
+     requestAnimationFrame(()=>{
+       if(root.getAttribute('data-sd-sell-view02')!==view)return;
+       if(view==='menu'){window.scrollTo(0,0);return;}
+       const target=document.getElementById(targetId());
+       const start=document.getElementById('shopdropSellerStart198i');
+       const visible=target&&target.closest('#shopdropSellerStart198i,#unfinishedSection,#itemForm')&&target.getClientRects().length;
+       (visible?target:start)?.scrollIntoView({block:'start',behavior:'auto'});
+     });
+   }
+   return old!==view;
+ }
+ apply(false);
+ document.addEventListener('DOMContentLoaded',()=>{
+   const changed=apply(false);
+   if(changed||selectView()==='form'&&targetId())apply(true);
+ },{once:true});
+ window.addEventListener('hashchange',()=>apply(true));
+ window.addEventListener('pageshow',()=>apply(false));
+})();
+</script>
 </head>
 <body>
 <main>
