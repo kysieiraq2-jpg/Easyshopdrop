@@ -1,0 +1,141 @@
+name: ShopDrop FEATURED-LINK-01 - guarded homepage advertisement navigation
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install correction or restore the exact original homepage
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-featured-link-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-featured-link-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hash: ${{ steps.install.outputs.page_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard original homepage and test links before applying targeted edits
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-featured-link-01.py" <<'PYTHON'
+          import base64, hashlib, json, os, subprocess, tempfile
+          from pathlib import Path
+          from html.parser import HTMLParser
+          SPEC=json.loads(base64.b64decode("eyJzaGEiOiAiZTZlMWVlNzgyNGI0MzcxYTZjYTZhNjk0YjY3ZGFmN2EzMzE1NmY2MSIsICJlZGl0cyI6IFtbImZ1bmN0aW9uIGNhcmQocCl7XG4gcmV0dXJuIGA8YXJ0aWNsZSBjbGFzcz1jYXJkPjxkaXYgY2xhc3M9cGljPiR7cC5pbWFnZV91cmw/YDxpbWcgc3JjPVwiJHtlc2MocC5pbWFnZV91cmwpfVwiIGxvYWRpbmc9XCJsYXp5XCIgZGVjb2Rpbmc9XCJhc3luY1wiIGFsdD1cIiR7ZXNjKHAubmFtZSB8fCAnUHJvZHVjdCBwaG90b2dyYXBoJyl9XCI+YDonUHJvZHVjdCBpbWFnZSd9PC9kaXY+PGRpdiBjbGFzcz1ib2R5PjxoMz48YSBocmVmPVwiLi9wcm9kdWN0Lmh0bWw/aWQ9JHtwLmlkfVwiPiR7ZXNjKHAubmFtZSl9PC9hPjwvaDM+PGRpdiBjbGFzcz1wcmljZT4ke21vbmV5KHAucHJpY2VfY2VudHMscC5jdXJyZW5jeV9jb2RlKX08L2Rpdj48cD4ke2VzYygoe25ldzonTmV3JyxsaWtlX25ldzonTGlrZSBOZXcnLHVzZWQ6J1VzZWQgLyBQcmUtT3duZWQnLHJlZnVyYmlzaGVkOidSZWZ1cmJpc2hlZCd9W3AuY29uZGl0aW9uXXx8cC5jb25kaXRpb258fCdOZXcnKSl9IMK3ICR7cC5zdG9jaz4wPydJbiBzdG9jayc6J091dCBvZiBzdG9jayd9PC9wPjwvZGl2PjwvYXJ0aWNsZT5gO1xufVxuIiwgImZ1bmN0aW9uIGNhcmQocCl7XG4gLy8gRkVBVFVSRUQtTElOSy0wMTogbGluayBlYWNoIGhvbWVwYWdlIHBob3RvZ3JhcGggdG8gaXRzIGV4aXN0aW5nIHByb2R1Y3QgZGV0YWlsLlxuIGNvbnN0IGlkPVN0cmluZyhwLmlkPz8nJyk7XG4gaWYoIS9eWzAtOWEtZl17OH0oPzotWzAtOWEtZl17NH0pezN9LVswLTlhLWZdezEyfSQvaS50ZXN0KGlkKSlyZXR1cm4gJyc7XG4gY29uc3QgaHJlZj0nLi9wcm9kdWN0Lmh0bWw/aWQ9JytlbmNvZGVVUklDb21wb25lbnQoaWQpO1xuIGNvbnN0IG5hbWU9cC5uYW1lfHwnUHJvZHVjdCBhZHZlcnRpc2VtZW50JztcbiByZXR1cm4gYDxhcnRpY2xlIGNsYXNzPWNhcmQ+PGEgY2xhc3M9XCJwaWMgc2hvcGRyb3AtaG9tZS1waG90by1saW5rMDFcIiBocmVmPVwiJHtocmVmfVwiIGFyaWEtbGFiZWw9XCJWaWV3IGFkdmVydGlzZW1lbnQgZm9yICR7ZXNjKG5hbWUpfVwiPiR7cC5pbWFnZV91cmw/YDxpbWcgc3JjPVwiJHtlc2MocC5pbWFnZV91cmwpfVwiIGxvYWRpbmc9XCJsYXp5XCIgZGVjb2Rpbmc9XCJhc3luY1wiIGFsdD1cIiR7ZXNjKHAubmFtZSB8fCAnUHJvZHVjdCBwaG90b2dyYXBoJyl9XCI+YDonUHJvZHVjdCBpbWFnZSd9PC9hPjxkaXYgY2xhc3M9Ym9keT48aDM+PGEgaHJlZj1cIiR7aHJlZn1cIj4ke2VzYyhuYW1lKX08L2E+PC9oMz48ZGl2IGNsYXNzPXByaWNlPiR7bW9uZXkocC5wcmljZV9jZW50cyxwLmN1cnJlbmN5X2NvZGUpfTwvZGl2PjxwPiR7ZXNjKCh7bmV3OidOZXcnLGxpa2VfbmV3OidMaWtlIE5ldycsdXNlZDonVXNlZCAvIFByZS1Pd25lZCcscmVmdXJiaXNoZWQ6J1JlZnVyYmlzaGVkJ31bcC5jb25kaXRpb25dfHxwLmNvbmRpdGlvbnx8J05ldycpKX0gwrcgJHtwLnN0b2NrPjA/J0luIHN0b2NrJzonT3V0IG9mIHN0b2NrJ308L3A+PGEgY2xhc3M9XCJzaG9wZHJvcC1ob21lLXZpZXctYWQwMVwiIGhyZWY9XCIke2hyZWZ9XCIgYXJpYS1sYWJlbD1cIlZpZXcgYWR2ZXJ0aXNlbWVudCBmb3IgJHtlc2MobmFtZSl9XCI+VmlldyBBZHZlcnRpc2VtZW50PC9hPjwvZGl2PjwvYXJ0aWNsZT5gO1xufVxuIl0sIFsiLnBpYyBpbWd7d2lkdGg6MTAwJTtoZWlnaHQ6MTAwJTtvYmplY3QtZml0OmNvbnRhaW59IiwgIi5waWMgaW1ne3dpZHRoOjEwMCU7aGVpZ2h0OjEwMCU7b2JqZWN0LWZpdDpjb250YWlufVxuLyogRkVBVFVSRUQtTElOSy0wMTogaG9tZXBhZ2UgcHJvZHVjdCBsaW5rcyBvbmx5OyBsZWF2ZSBjYXJkL3Bob3RvIHNpemVzIHVuY2hhbmdlZC4gKi9cbiNwcm9kdWN0R3JpZCAuc2hvcGRyb3AtaG9tZS1waG90by1saW5rMDF7d2lkdGg6MTAwJTt0ZXh0LWRlY29yYXRpb246bm9uZTtjb2xvcjppbmhlcml0O2N1cnNvcjpwb2ludGVyO3RvdWNoLWFjdGlvbjptYW5pcHVsYXRpb259XG4jcHJvZHVjdEdyaWQgLnNob3Bkcm9wLWhvbWUtdmlldy1hZDAxe2Rpc3BsYXk6ZmxleDthbGlnbi1pdGVtczpjZW50ZXI7anVzdGlmeS1jb250ZW50OmNlbnRlcjttaW4taGVpZ2h0OjQ0cHg7cGFkZGluZzo5cHggN3B4O21hcmdpbi10b3A6MTBweDt0ZXh0LWFsaWduOmNlbnRlcjt3aGl0ZS1zcGFjZTpub3JtYWw7b3ZlcmZsb3ctd3JhcDphbnl3aGVyZTtiYWNrZ3JvdW5kOiMwNzVhNDk7Y29sb3I6I2ZmZjtib3JkZXI6MXB4IHNvbGlkICMwNjQ4M2I7Ym9yZGVyLXJhZGl1czo4cHg7Zm9udC13ZWlnaHQ6NzAwO2ZvbnQtc2l6ZToxNHB4O2xpbmUtaGVpZ2h0OjEuMzt0ZXh0LWRlY29yYXRpb246bm9uZTtjdXJzb3I6cG9pbnRlcjt0b3VjaC1hY3Rpb246bWFuaXB1bGF0aW9ufVxuI3Byb2R1Y3RHcmlkIC5zaG9wZHJvcC1ob21lLXBob3RvLWxpbmswMTpmb2N1cy12aXNpYmxlLCNwcm9kdWN0R3JpZCAuc2hvcGRyb3AtaG9tZS12aWV3LWFkMDE6Zm9jdXMtdmlzaWJsZSwjcHJvZHVjdEdyaWQgaDMgYTpmb2N1cy12aXNpYmxle291dGxpbmU6M3B4IHNvbGlkICMxNzIwMmE7b3V0bGluZS1vZmZzZXQ6LTNweH1cbiJdXX0="))
+          TEST=base64.b64decode("Y29uc3QgYXNzZXJ0PXJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcpOwpjb25zdCBmcz1yZXF1aXJlKCdub2RlOmZzJyk7Y29uc3Qgdm09cmVxdWlyZSgnbm9kZTp2bScpOwpjb25zdCBodG1sPWZzLnJlYWRGaWxlU3luYyhwcm9jZXNzLmFyZ3ZbMl0sJ3V0ZjgnKTsKY29uc3Qgc3RhcnQ9aHRtbC5pbmRleE9mKCdmdW5jdGlvbiBjYXJkKHApeycpOwpjb25zdCBlbmQ9aHRtbC5pbmRleE9mKCdhc3luYyBmdW5jdGlvbiBsb2FkUHJvZHVjdHMoJyxzdGFydCk7CmFzc2VydC5vayhzdGFydD49MCYmZW5kPnN0YXJ0LCdFeGlzdGluZyBob21lcGFnZSByZW5kZXJlciBmb3VuZCcpOwpjb25zdCBzb3VyY2U9aHRtbC5zbGljZShzdGFydCxlbmQpOwpjb25zdCBlc2M9eD0+U3RyaW5nKHg/PycnKS5yZXBsYWNlQWxsKCcmJywnJmFtcDsnKS5yZXBsYWNlQWxsKCc8JywnJmx0OycpLnJlcGxhY2VBbGwoJz4nLCcmZ3Q7JykucmVwbGFjZUFsbCgnIicsJyZxdW90OycpOwpjb25zdCBjdHg9dm0uY3JlYXRlQ29udGV4dCh7ZXNjLG1vbmV5OihjLGN1cik9PmAke2N1cn0gJHsoYy8xMDApLnRvRml4ZWQoMil9YH0pOwp2bS5ydW5JbkNvbnRleHQoc291cmNlLGN0eCk7CmNvbnN0IGl0ZW1zPVt7aWQ6JzExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMScsbmFtZTonTWljcm93YXZlJyxwcmljZV9jZW50czoxNTAwMDAsY3VycmVuY3lfY29kZTonWkFSJyxjb25kaXRpb246J2xpa2VfbmV3JyxzdG9jazoxLGltYWdlX3VybDonaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvbWljcm93YXZlLmpwZyd9LHtpZDonMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyJyxuYW1lOidQYWludGluZycscHJpY2VfY2VudHM6NTAwMDAsY3VycmVuY3lfY29kZTonWkFSJyxjb25kaXRpb246J2xpa2VfbmV3JyxzdG9jazoxLGltYWdlX3VybDonaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvcGFpbnRpbmcuanBnJ31dOwpjb25zdCBocmVmcz1odG1sPT5bLi4uaHRtbC5tYXRjaEFsbCgvaHJlZj0iKFteIl0qKSIvZyldLm1hcChtPT5tWzFdKTsKbGV0IGNvdW50PTA7CmZvcihjb25zdCBpdGVtIG9mIGl0ZW1zKXsKIGNvbnN0IGNhcmQ9Y3R4LmNhcmQoaXRlbSksaHJlZj0nLi9wcm9kdWN0Lmh0bWw/aWQ9JytpdGVtLmlkOwogYXNzZXJ0Lm9rKGNhcmQuc3RhcnRzV2l0aCgnPGFydGljbGUgY2xhc3M9Y2FyZD4nKSk7YXNzZXJ0LmVxdWFsKGhyZWZzKGNhcmQpLmxlbmd0aCwzKTsKIGFzc2VydC5kZWVwRXF1YWwoaHJlZnMoY2FyZCksW2hyZWYsaHJlZixocmVmXSk7CiBhc3NlcnQub2soY2FyZC5pbmNsdWRlcygnPGEgY2xhc3M9InBpYyBzaG9wZHJvcC1ob21lLXBob3RvLWxpbmswMSIgaHJlZj0iJytocmVmKyciJykpOwogYXNzZXJ0Lm9rKGNhcmQuaW5jbHVkZXMoJzxoMz48YSBocmVmPSInK2hyZWYrJyI+JytpdGVtLm5hbWUrJzwvYT48L2gzPicpKTsKIGFzc2VydC5vayhjYXJkLmluY2x1ZGVzKCc+VmlldyBBZHZlcnRpc2VtZW50PC9hPicpKTsKIGFzc2VydC5vayhjYXJkLmluY2x1ZGVzKCdMaWtlIE5ldyDCtyBJbiBzdG9jaycpKTthc3NlcnQub2soY2FyZC5pbmNsdWRlcygnbG9hZGluZz0ibGF6eSIgZGVjb2Rpbmc9ImFzeW5jIicpKTsKIGFzc2VydC5vayhjYXJkLmluY2x1ZGVzKCdaQVIgJysoaXRlbS5wcmljZV9jZW50cy8xMDApLnRvRml4ZWQoMikpKTsKIGNvbnNvbGUubG9nKCdQQVNTOiB0aHJlZSBuYXRpdmUgbGlua3MsIGNvcnJlY3QgYWR2ZXJ0aXNlbWVudCBJRCwgb3JpZ2luYWwgaW1hZ2UvcHJpY2Uvc3RvY2s6ICcraXRlbS5uYW1lKTtjb3VudCsrOwp9CmNvbnN0IG1pc3Npbmc9Y3R4LmNhcmQoey4uLml0ZW1zWzBdLGltYWdlX3VybDpudWxsfSk7YXNzZXJ0LmVxdWFsKGhyZWZzKG1pc3NpbmcpLmxlbmd0aCwzKTthc3NlcnQub2sobWlzc2luZy5pbmNsdWRlcygnPlByb2R1Y3QgaW1hZ2U8L2E+JykpO2NvbnNvbGUubG9nKCdQQVNTOiBpbWFnZSBwbGFjZWhvbGRlciBpcyBhbHNvIGEgbGluaycpO2NvdW50Kys7CmNvbnN0IHVuc2FmZT1jdHguY2FyZCh7Li4uaXRlbXNbMF0sbmFtZTonQSA8IEIgIiBvbm1vdXNlb3Zlcj0iYmFkJyxpbWFnZV91cmw6J2h0dHBzOi8vZXhhbXBsZS5pbnZhbGlkL2E/eD0iJnk9Mid9KTthc3NlcnQub2sodW5zYWZlLmluY2x1ZGVzKCdBICZsdDsgQiAmcXVvdDsgb25tb3VzZW92ZXI9JnF1b3Q7YmFkJykpO2Fzc2VydC5vayh1bnNhZmUuaW5jbHVkZXMoJ3NyYz0iaHR0cHM6Ly9leGFtcGxlLmludmFsaWQvYT94PSZxdW90OyZhbXA7eT0yIicpKTthc3NlcnQub2soIXVuc2FmZS5pbmNsdWRlcygnb25tb3VzZW92ZXI9ImJhZCcpKTtjb25zb2xlLmxvZygnUEFTUzogdGV4dCBhbmQgYXR0cmlidXRlcyByZW1haW4gZXNjYXBlZCcpO2NvdW50Kys7CmZvcihjb25zdCBpZCBvZiBbJycsbnVsbCwnYmFkJywnMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExJnJlZGlyZWN0PWV2aWwnXSlhc3NlcnQuZXF1YWwoY3R4LmNhcmQoey4uLml0ZW1zWzBdLGlkfSksJycpO2NvbnNvbGUubG9nKCdQQVNTOiBtYWxmb3JtZWQgcHJvZHVjdCBJRHMgYXJlIG5vdCBsaW5rZWQnKTtjb3VudCsrOwpjb25zdCBjb21iaW5lZD1pdGVtcy5tYXAoY3R4LmNhcmQpLmpvaW4oJycpO2Fzc2VydC5lcXVhbChocmVmcyhjb21iaW5lZCkuZmlsdGVyKHg9PnguZW5kc1dpdGgoaXRlbXNbMF0uaWQpKS5sZW5ndGgsMyk7YXNzZXJ0LmVxdWFsKGhyZWZzKGNvbWJpbmVkKS5maWx0ZXIoeD0+eC5lbmRzV2l0aChpdGVtc1sxXS5pZCkpLmxlbmd0aCwzKTtjb25zb2xlLmxvZygnUEFTUzogc2VwYXJhdGUgYWR2ZXJ0aXNlbWVudHMga2VlcCB0aGVpciBvd24gZXhhY3QgZGVzdGluYXRpb25zJyk7Y291bnQrKzsKYXNzZXJ0Lm9rKGh0bWwuaW5jbHVkZXMoImxpc3Rpbmdfc3RhdHVzOidlcS5hY3RpdmUnLHF1YW50aXR5OidndC4wJyxjb3VudHJ5X2NvZGU6J2VxLlpBJyIpKTthc3NlcnQub2soaHRtbC5pbmNsdWRlcygib3JkZXI6J2NyZWF0ZWRfYXQuZGVzYycsbGltaXQ6JzI0JyIpKTthc3NlcnQub2soaHRtbC5pbmNsdWRlcygnZGF0YS1zaG9wZHJvcC1mZWF0dXJlZC1nYWxsZXJ5LWFsbD0iMSInKSk7YXNzZXJ0Lm9rKGh0bWwuaW5jbHVkZXMoJ2RhdGEtc2hvcGRyb3AtZmVhdHVyZWQtZ2FsbGVyeT0iMSInKSk7Y29uc29sZS5sb2coJ1BBU1M6IGV4aXN0aW5nIHB1YmxpYyBhdmFpbGFiaWxpdHkgZmlsdGVycyBhbmQgZnVsbC1nYWxsZXJ5IHJvdXRlcyByZXRhaW5lZCcpO2NvdW50Kys7CmNvbnNvbGUubG9nKGBQQVNTOiAke2NvdW50fSBpc29sYXRlZCBob21lcGFnZSBuYXZpZ2F0aW9uIHJlZ3Jlc3Npb24gdGVzdHNgKTsK")
+          MODE=os.environ['MODE']
+          assert MODE in ('install','rollback')
+          assert os.environ['GITHUB_REF_NAME']=='shopdrop-phase6-integration'
+          assert subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD'],text=True).strip()=='shopdrop-phase6-integration'
+          assert not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Checkout must be clean'
+          path=Path('public/index.html');backup=Path('backups/featured-link-01/public/index.html')
+          assert path.is_file() and not path.is_symlink() and not backup.is_symlink()
+          assert Path('public/product.html').is_file() and Path('public/shopdrop-product-detail-supabase.js').is_file() and Path('public/shopdrop-featured-gallery.html').is_file()
+          def blob(data):
+              return hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest()
+          current=path.read_bytes()
+          original=backup.read_bytes() if backup.is_file() else current
+          assert blob(original)==SPEC['sha'],'Homepage source changed since inspection; stop without changes'
+          patched=original.decode('utf-8')
+          for before,after in SPEC['edits']:
+              assert patched.count(before)==1,'Expected unique patch anchor missing; stop without changes'
+              patched=patched.replace(before,after,1)
+          patched=patched.encode('utf-8')
+          assert current in (original,patched),'Unexpected homepage changes; stop without changes'
+          if MODE=='rollback' or current==patched:assert backup.is_file(),'Exact backup missing; stop without changes'
+          planned=patched if MODE=='install' else original
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.active=False;self.module=False;self.parts=[];self.scripts=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='script':
+                      a=dict(attrs);self.active='src' not in a and a.get('type','') in ('','module','text/javascript','application/javascript');self.module=a.get('type')=='module';self.parts=[]
+              def handle_data(self,data):
+                  if self.active:self.parts.append(data)
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.active:
+                      self.scripts.append((self.module,''.join(self.parts)));self.active=False
+          with tempfile.TemporaryDirectory(prefix='featured-link-01-',dir=os.environ['RUNNER_TEMP']) as t:
+              temp=Path(t);candidate=temp/'index.html';candidate.write_bytes(planned)
+              parser=InlineScripts();parser.feed(planned.decode('utf-8'))
+              for i,(module,script) in enumerate(parser.scripts):
+                  if not script.strip():continue
+                  source=temp/('inline-'+str(i)+('.mjs' if module else '.js'));source.write_text(script,encoding='utf-8')
+                  subprocess.run(['node','--check',str(source)],check=True)
+              if MODE=='install':
+                  test=temp/'test.cjs';test.write_bytes(TEST)
+                  subprocess.run(['node',str(test),str(candidate)],check=True)
+          # Write only after the checks on the actual guarded source pass.
+          if not backup.exists():
+              backup.parent.mkdir(parents=True,exist_ok=True);backup.write_bytes(original)
+          assert backup.read_bytes()==original
+          path.write_bytes(planned);assert path.read_bytes()==planned
+          allowed={str(path),str(backup)}
+          subprocess.run(['git','add','--',*sorted(allowed)],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          assert changed<=allowed,'Unexpected staged files'
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip(),'Unexpected unstaged modifications'
+          assert not subprocess.check_output(['git','ls-files','--others','--exclude-standard'],text=True).strip(),'Unexpected untracked files'
+          subprocess.run(['git','diff','--cached','--check','--','public/index.html'],check=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('page_hash='+hashlib.sha256(planned).hexdigest()+'\n')
+          print('PASS: exact original source, targeted edits, original backup, unchanged remaining files')
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-featured-link-01.py"
+          if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "FEATURED-LINK-01: $MODE guarded homepage advertisement links"
+          git push origin HEAD:shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published homepage matches tested source
+        env:
+          EXPECTED_HASH: ${{ needs.install.outputs.page_hash }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib, os, re, time, urllib.request
+          expected=os.environ['EXPECTED_HASH']
+          assert re.fullmatch('[0-9a-f]{64}',expected)
+          for attempt in range(12):
+              try:
+                  url='https://shopadrop.co.za/index.html?verify-featured-link-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                  with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+                  if hashlib.sha256(data).hexdigest()==expected:
+                      print('PASS: published homepage matches exact tested source');break
+              except Exception as e:print(type(e).__name__)
+              if attempt<11:time.sleep(10)
+          else:raise SystemExit('Published homepage mismatch')
+          PYTHON
