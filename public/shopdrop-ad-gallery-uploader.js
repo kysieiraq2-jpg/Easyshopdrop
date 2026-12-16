@@ -35,7 +35,7 @@
   const screenedSelections=new WeakMap();
 
   async function scanGalleryBytes(blobs,onProgress=()=>{}){
-    const scanner=await import('./shopdrop-free-photo-screen.mjs');
+    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=photo-screen-02');
     if(typeof scanner.scanPhotos!=='function')throw Error('Photograph screening unavailable. Refresh and try again.');
     const results=await scanner.scanPhotos(blobs,onProgress);
     if(!Array.isArray(results)||results.length!==blobs.length){

@@ -399,7 +399,7 @@
       if (!selected.length) return [];
 
       const scanner = await import(
-        './shopdrop-free-photo-screen.mjs'
+        './shopdrop-free-photo-screen.mjs?v=photo-screen-02'
       );
 
       const files = selected.map(

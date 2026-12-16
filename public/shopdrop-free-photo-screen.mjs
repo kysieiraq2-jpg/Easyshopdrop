@@ -12,28 +12,32 @@
 let workerPromise;
 let barcodeReaderPromise;
 
+// PHOTO-SCREEN-02: distinguish contact routes from ordinary object markings.
+// OCR cannot determine whether text was physically printed or added digitally.
 const patterns = [
-  [
-    'Email address',
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
-  ],
-  [
-    'Website',
-    /https?:\/\/|www\.|[a-z0-9-]+\.(?:co\.za|com|net|org)\b/i
-  ],
-  [
-    'Telephone number',
-    /(?:\+27|0)[\s().-]*(?:\d[\s().-]*){9}(?!\d)/
-  ],
-  [
-    'Contact information',
-    /\b(?:whatsapp|call me|contact us|dm me|instagram|facebook|telegram)\b/i
-  ],
-  [
-    'Street address',
-    /\b\d{1,5}\s+(?:[a-z]+\s+){1,4}(?:street|road|avenue|drive|lane|close|crescent)\b/i
-  ]
+  ['Email address', /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i],
+  ['Website', /https?:\/\/\S|www\.[a-z0-9]|\b[a-z0-9-]+\.(?:co\.za|com|net|org|me|io|app|biz|info|online)\b/i],
+  ['Contact invitation', /\b(?:call|phone|text|message|dm|whatsapp|telegram)\s+(?:me|the seller)\b|\b(?:contact|message)\s+(?:the\s+)?seller\b/i],
+  ['Social contact details', /\b(?:whats\s*app|instagram|facebook|telegram|tiktok|signal)\b[^\r\n]{0,25}@[a-z0-9_.-]{2,}/i],
+  ['Street address', /\b\d{1,5}\s+(?:[a-z]+\s+){1,4}(?:street|road|avenue|drive|lane|close|crescent)\b/i]
 ];
+const contactCue = /\b(?:phone|telephone|tel|mobile|cell|call|contact|whats\s*app|text|message|sms|fax)\b/i;
+const identifierLabel = /(?:\b(?:engine|chassis|serial|model|part|product|item|vin|ean|upc|gtin)(?:[ \t]+(?:number|no\.?|code|id))?|\b[sp]\/[nN])\s*[:#=-]?\s*$/i;
+const phonePattern = /(?<![A-Za-z0-9])(?:\+27|0027|0)[ \t().-]*(?:\d[ \t().-]*){8}\d(?![A-Za-z0-9]|[ \t().-]*\d)/g;
+function contactPhone(text) {
+  for (const line of text.split(/\r?\n/)) {
+    for (const match of line.matchAll(phonePattern)) {
+      const value=match[0];
+      // A clearly labelled product identifier is not a telephone number merely
+      // because it has ten digits. An international prefix or contact cue wins.
+      if (!value.startsWith('+27') && !value.startsWith('0027') &&
+          !contactCue.test(line) && identifierLabel.test(line.slice(0,match.index))) continue;
+      return true;
+    }
+  }
+  // Retain protection for clearly formatted international telephone numbers.
+  return /(?<![A-Za-z0-9])\+[1-9](?:[ \t().-]*\d){7,14}(?![A-Za-z0-9]|[ \t().-]*\d)/.test(text);
+}
 
 
 const scriptLoads=new Map();
@@ -164,71 +168,89 @@ async function getBarcodeReader(){
   return barcodeReaderPromise;
 }
 
+// PHOTO-SCREEN-02: keep the existing detectors, inspect their decoded payloads.
+// Neither decoder opens a URL. Unknown/unreadable code results remain review.
+function normalizeFormat(format){
+  return String(format??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function resultCode(result){
+  if(!result)return null;
+  const format=result.getBarcodeFormat();
+  return {format:normalizeFormat(typeof format==='number'?globalThis.ZXing?.BarcodeFormat?.[format]:format),value:result.getText()};
+}
+async function decodeCode(reader,url){
+  try{return resultCode(await reader.decodeFromImageUrl(url));}
+  catch(error){
+    if(error?.name==='NotFoundException'||error?.constructor?.name==='NotFoundException')return null;
+    throw error;
+  }
+}
 async function detectBarcode(file){
   if(typeof globalThis.BarcodeDetector==='function'){
     try{
+      // A native reader with no QR support must not suppress the fallback.
+      if(typeof BarcodeDetector.getSupportedFormats==='function'){
+        const formats=await BarcodeDetector.getSupportedFormats();
+        if(!formats.includes('qr_code'))throw Error('QR format unavailable');
+      }
       const detector=new BarcodeDetector();
       const bitmap=await createImageBitmap(file);
-
       try{
         const found=await detector.detect(bitmap);
-        return found.length>0;
-      }finally{
-        bitmap.close();
-      }
+        if(!Array.isArray(found))throw Error('Invalid barcode result');
+        return found.map(item=>({format:normalizeFormat(item.format),value:item.rawValue}));
+      }finally{bitmap.close();}
     }catch(error){
-      // Use ZXing if native detection fails.
+      // Use the existing ZXing library if native detection fails.
     }
   }
-
   const reader=await getBarcodeReader();
   const url=URL.createObjectURL(file);
-
   try{
-    try{
-      const result=await reader.decodeFromImageUrl(
-        url
-      );
-      return Boolean(result);
-    }catch(error){
-      if(
-        error?.name==='NotFoundException' ||
-        error?.constructor?.name==='NotFoundException'
-      ){
-        return false;
-      }
-
-      throw error;
+    const result=await decodeCode(reader,url);
+    if(!result)return [];
+    const codes=[result];
+    // The multi-format fallback returns one code. Check separately for QR
+    // when it found an ordinary barcode so a retail code cannot mask a QR.
+    if(result.format!=='qrcode'){
+      const QRReader=globalThis.ZXing?.BrowserQRCodeReader;
+      if(typeof QRReader!=='function')throw Error('QR reader unavailable');
+      const qr=await decodeCode(new QRReader(),url);
+      if(qr)codes.push(qr);
     }
-  }finally{
-    URL.revokeObjectURL(url);
-  }
+    return codes;
+  }finally{URL.revokeObjectURL(url);}
 }
 
 function inspectText(text) {
-  const normalized =
-    String(text || '').normalize('NFKC');
+  if(typeof text!=='string')return {status:'review',reason:'Text recognition result unavailable'};
+  const normalized=text.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'');
+  for(const [reason,pattern] of patterns){
+    if(pattern.test(normalized))return {status:'reject',reason};
+  }
+  if(contactPhone(normalized))return {status:'reject',reason:'Telephone number'};
+  return {status:'preliminary_pass',reason:normalized.trim()?'Ordinary writing allowed; no prohibited contact details detected':'No prohibited contact details detected'};
+}
 
-  for (const [reason, pattern] of patterns) {
-    if (pattern.test(normalized)) {
-      return {
-        status: 'reject',
-        reason
-      };
+const retailFormats=Object.freeze({ean13:13,ean8:8,upca:12,upce:8});
+const identifierFormats=new Set(['code39','code93','code128','itf','codabar','datamatrix','qrcode','aztec','pdf417']);
+function inspectCodes(codes){
+  if(!Array.isArray(codes))return {status:'review',reason:'Barcode recognition result unavailable'};
+  let uncertain=false;
+  for(const code of codes){
+    const format=code?.format;
+    if(typeof code?.value!=='string'||!code.value.trim()){uncertain=true;continue;}
+    const value=code.value.normalize('NFKC').trim();
+    if(Object.hasOwn(retailFormats,format)&&/^\d+$/.test(value)&&value.length===retailFormats[format])continue;
+    const contact=inspectText(value);
+    // Also detect non-web contact schemes and contact-card payloads.
+    if(contact.status==='reject'||/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|tel:|sms:|smsto:|whatsapp:|geo:|mecard:|begin:vcard)/i.test(value)){
+      return {status:'reject',reason:'Code contains an external link or contact details'};
     }
+    // Allow recognizable product identifiers, not arbitrary or opaque payloads.
+    if(!identifierFormats.has(format)||!(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$/.test(value)))uncertain=true;
   }
-
-  if (normalized.trim()) {
-    return {
-      status: 'review',
-      reason: 'Other writing detected'
-    };
-  }
-
-  return {
-    status: 'preliminary_pass',
-    reason: 'No prohibited writing detected'
-  };
+  return uncertain?{status:'review',reason:'A code could not be confirmed as an ordinary product identifier'}:{status:'preliminary_pass',reason:'No prohibited contact code detected'};
 }
 
 export async function scanPhotos(
@@ -286,61 +308,16 @@ export async function scanPhotos(
         detectBarcode(file)
       ]);
 
-    let decision;
-
-    if(
-      barcodeCheck.status==='fulfilled' &&
-      barcodeCheck.value===true
-    ){
-      decision={
-        status:'reject',
-        reason:'QR code or barcode detected'
-      };
-    }else if(
-      ocrCheck.status==='fulfilled'
-    ){
-      const textDecision=inspectText(
-        ocrCheck.value?.data?.text
-      );
-
-      if(textDecision.status==='reject'){
-        decision=textDecision;
-      }else if(
-        barcodeCheck.status==='rejected'
-      ){
-        decision={
-          status:'review',
-          reason:
-            'Text check completed. '+
-            'Barcode check unavailable: '+
-            String(
-              barcodeCheck.reason?.name||
-              'Unknown error'
-            ).slice(0,80)
-        };
-      }else{
-        decision=textDecision;
-      }
-    }else{
-      decision={
-        status:'review',
-        reason:
-          'Text recognition unavailable: '+
-          String(
-            ocrCheck.reason?.message||ocrCheck.reason?.name||
-            'Unknown error'
-          ).slice(0,80)+
-          (
-            barcodeCheck.status==='rejected'
-              ?'. Barcode recognition unavailable: '+
-                String(
-                  barcodeCheck.reason?.name||
-                  'Unknown error'
-                ).slice(0,80)
-              :'. Barcode check completed.'
-          )
-      };
-    }
+    // Both checks must finish; an identified prohibited route takes priority.
+    const textDecision=ocrCheck.status==='fulfilled'
+      ?inspectText(ocrCheck.value?.data?.text)
+      :{status:'review',reason:'Text recognition unavailable: '+String(ocrCheck.reason?.message||ocrCheck.reason?.name||'Unknown error').slice(0,80)};
+    const barcodeDecision=barcodeCheck.status==='fulfilled'
+      ?inspectCodes(barcodeCheck.value)
+      :{status:'review',reason:'Barcode check unavailable: '+String(barcodeCheck.reason?.name||'Unknown error').slice(0,80)};
+    const decision=[textDecision,barcodeDecision].find(r=>r.status==='reject')
+      ||[textDecision,barcodeDecision].find(r=>r.status==='review')
+      ||textDecision;
 
       results.push({
         name: file.name,

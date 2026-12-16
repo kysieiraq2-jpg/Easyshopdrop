@@ -30,7 +30,7 @@
 
     box.textContent=
       'Photograph scanner ready. '+
-      'Choose a picture to test.';
+      'Choose a photograph to check.';
 
     anchor.after(box);
     return box;
@@ -48,7 +48,7 @@
 
     try{
       const module=await import(
-        './shopdrop-free-photo-screen.mjs'
+        './shopdrop-free-photo-screen.mjs?v=photo-screen-02'
       );
 
       if(run!==sequence)return;
@@ -74,12 +74,12 @@
       if(run!==sequence)return;
 
       const lines=results.map((result,i)=>{
-        let outcome='No issue detected';
+        let outcome='No prohibited contact information detected';
 
         if(result.status==='reject'){
-          outcome='Potential problem';
+          outcome='Blocked by photograph check';
         }else if(result.status==='review'){
-          outcome='Needs further checking';
+          outcome='Check incomplete';
         }
 
         return (
@@ -94,16 +94,15 @@
       box.textContent=
         'Scan completed.\n'+
         lines.join('\n')+
-        '\n\nPreliminary test only. '+
-        'Photograph uploads are unchanged.';
+        '\n\nOrdinary product writing is allowed. '+
+        'Photographs are checked again when you post.';
 
     }catch(error){
       if(run!==sequence)return;
 
       box.textContent=
         'Photograph scanning could not finish. '+
-        'The normal photograph uploader '+
-        'still works. Please send a screenshot.';
+        'Please retry the photograph check before posting.';
     }
   }
 
