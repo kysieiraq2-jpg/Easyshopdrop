@@ -1,0 +1,175 @@
+name: ShopDrop AUTH-SESSION-01 - guarded production maintenance
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install correction or roll back exactly this correction
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-auth-session-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-auth-session-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.patch.outputs.page_hashes }}
+      mode: ${{ steps.patch.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard live source, back up, test and apply targeted changes
+        id: patch
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-auth-session-01.py" <<'PYTHON'
+          import base64, hashlib, json, os, re, subprocess, tempfile
+          from pathlib import Path
+          from html.parser import HTMLParser
+          PATCHES = {'public/shopdrop-manage-advertisements-01.js': {'sha': '5753837231be73f712da1a2c60c126c81fc34d30', 'edits': [{'old': 'const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.access_token)throw needSignIn();\n const token=s.session.access_token;\n const {data:u,error:ue}=await db.auth.getUser(token);if(ue||!uuid(u?.user?.id)||u.user.is_anonymous===true)throw needSignIn();\n return {db,uid:u.user.id,token};', 'new': "const checked=await (await import('./shopdrop-auth-session-01.js?v=01')).verifiedSession(db);\n if(checked.state==='temporary')throw Object.assign(Error('Authentication temporarily unavailable'),{temporaryAuth:true});\n if(checked.state!=='ok'||!uuid(checked.user?.id)||checked.user.is_anonymous===true)throw needSignIn();\n return {db,uid:checked.user.id,token:checked.token};", 'count': 1}, {'old': "status.textContent='Your advertisements are temporarily unavailable. Refresh to try again.';", 'new': "status.textContent=e.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to try again.':'Your advertisements are temporarily unavailable. Refresh to try again.';", 'count': 1}, {'old': "else if(result.code==='sign_in_required')signedOut('Your sign-in expired. Sign in again to manage your advertisements.');", 'new': "else if(result.code==='sign_in_required'){\n  const fresh=await session();if(generation!==epoch||owner!==expected)return;\n  if(fresh.uid!==expected){signedOut();return;}\n  row.message.textContent='Your sign-in is still valid. Removal could not be confirmed. Refresh to check the advertisement before trying again.';\n }", 'count': 1}, {'old': 'if(e.auth)signedOut();else row.message.textContent=messages.removal_unconfirmed;', 'new': "if(e.auth)signedOut();else row.message.textContent=e.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to check the advertisement before trying again.':messages.removal_unconfirmed;", 'count': 1}]}, 'public/shopdrop-my-product-advertisements-194d.js': {'sha': '5c2a2d8355e067df8973537f5fa07fe30eb9c69b', 'edits': [{'old': 'const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.access_token)throw authRequired();\n  const {data:u,error:ue}=await db.auth.getUser(s.session.access_token);if(ue||!uuid(u?.user?.id)||u.user.is_anonymous===true)throw authRequired();\n  return {db,uid:u.user.id};', 'new': "const checked=await (await import('./shopdrop-auth-session-01.js?v=01')).verifiedSession(db);\n  if(checked.state==='temporary')throw Object.assign(Error('Authentication temporarily unavailable'),{temporaryAuth:true});\n  if(checked.state!=='ok'||!uuid(checked.user?.id)||checked.user.is_anonymous===true)throw authRequired();\n  return {db,uid:checked.user.id};", 'count': 1}, {'old': "e?.needsSignIn?'Sign in to view your private advertisements.':'Your advertisements are temporarily unavailable. Refresh to try again.'", 'new': "e?.needsSignIn?'Sign in to view your private advertisements.':e?.temporaryAuth?'Your sign-in could not be verified temporarily. Refresh to try again.':'Your advertisements are temporarily unavailable. Refresh to try again.'", 'count': 1}]}, 'public/shopdrop-manage-advertisements-01.html': {'sha': '54ad247df114bc1d7ae44d8f5c564bbdeb80e6da', 'edits': [{'old': 'shopdrop-manage-advertisements-01.js?v=01', 'new': 'shopdrop-manage-advertisements-01.js?v=auth-session-01', 'count': 1}]}, 'public/my-product-advertisements-194d.html': {'sha': '445f42d3582f2d2bd56735a6cb7bfaf6a97ed3ce', 'edits': [{'old': 'shopdrop-my-product-advertisements-194d.js?v=194d', 'new': 'shopdrop-my-product-advertisements-194d.js?v=194d-auth-session-01', 'count': 1}]}, 'public/sell-item.html': {'sha': '8aea8ab367656ecf6e9171fef6dbb3bd068fe8d8', 'edits': [{'old': "import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';", 'new': "import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';\nimport {verifiedUser} from './shopdrop-auth-session-01.js?v=01';", 'count': 1}, {'old': "const {data:{user}}=await sb.auth.getUser();\n\n    $('accountStatus').textContent=user", 'new': "const {data:{user},error:authCheckError}=await verifiedUser(sb);\n\n    $('accountStatus').textContent=authCheckError?.shopdropTemporary?authCheckError.message:user", 'count': 1}, {'old': '}=await sb.auth.getUser();\n\n    if(authError||!user){', 'new': '}=await verifiedUser(sb);\n\n    if(authError?.shopdropTemporary)throw authError;\n    if(authError||!user){', 'count': 1}]}, 'public/shopdrop-seller-product-supabase.js': {'sha': '8c75b1c31af40e129a129b522400e18d681904b3', 'edits': [{'old': 'let clientPromise;', 'new': "let clientPromise;\n  const checkedUser=async sb=>(await import('./shopdrop-auth-session-01.js?v=01')).verifiedUser(sb);", 'count': 1}, {'old': 'await sb.auth.getUser()', 'new': 'await checkedUser(sb)', 'count': 4}, {'old': 'if(authError||!user){', 'new': 'if(authError?.shopdropTemporary)throw authError;\n      if(authError||!user){', 'count': 1}, {'old': 'if(authError||!user||user.is_anonymous===true){', 'new': 'if(authError?.shopdropTemporary)throw authError;\n      if(authError||!user||user.is_anonymous===true){', 'count': 1}, {'old': 'if(error||!user||user.is_anonymous===true||user.id!==owner ||', 'new': 'if(error?.shopdropTemporary)throw error;\n        if(error||!user||user.is_anonymous===true||user.id!==owner ||', 'count': 1}]}, 'public/seller.html': {'sha': 'ea3ffa2c1d487c7478a7c7dae3ac8fbe78942d2d', 'edits': [{'old': 'shopdrop-seller-product-supabase.js?v=service-screen-01', 'new': 'shopdrop-seller-product-supabase.js?v=service-screen-01-auth-session-01', 'count': 1}]}, 'public/shopdrop-vehicle-draft-private.html': {'sha': 'bcc8a45237be9663288da8b5fee86a660b376536', 'edits': [{'old': "import {createClient} from\n  'https://esm.sh/@supabase/supabase-js@2';", 'new': "import {createClient} from\n  'https://esm.sh/@supabase/supabase-js@2';\nimport {verifiedUser} from './shopdrop-auth-session-01.js?v=01';", 'count': 1}, {'old': 'await client.auth.getUser();\n\n    if(userError || !userData?.user?.id){', 'new': 'await verifiedUser(client);\n\n    if(userError?.shopdropTemporary)throw userError;\n    if(userError || !userData?.user?.id){', 'count': 1}]}, 'public/account.html': {'sha': '436db253b65bdb698fa35c92ff1cc6b3a6e80f7b', 'edits': [{'old': "import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';\n\nconst supabase=createClient(\n 'https://dtkdvvxpwonywtsgqmdx.supabase.co',\n 'sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',\n {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}\n);", 'new': "import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';\nimport {verifiedUser,sharedAccountClient} from './shopdrop-auth-session-01.js?v=01';\n\nconst supabase=sharedAccountClient(()=>createClient(\n 'https://dtkdvvxpwonywtsgqmdx.supabase.co',\n 'sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',\n {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}\n));", 'count': 1}, {'old': 'const {data:{user},error}=await supabase.auth.getUser();\n\nif(error||!user){', 'new': "const {data:{user},error}=await verifiedUser(supabase);\n\nif(error?.shopdropTemporary){\n who.textContent=error.message;\n const retry=document.createElement('button');retry.type='button';retry.textContent='Retry account verification';retry.addEventListener('click',()=>location.reload());who.append(retry);\n orders.textContent='Account verification temporarily unavailable.';\n notifications.textContent='Account verification temporarily unavailable.';\n}else if(error||!user){", 'count': 1}, {'old': 'shopdrop-private-contact.js?v=199s', 'new': 'shopdrop-private-contact.js?v=199s-auth-session-01', 'count': 1}]}, 'public/shopdrop-private-contact.js': {'sha': '4b4f9598a6af38e9ed74330b1cda970e818fb6e1', 'edits': [{'old': "const sb = createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});", 'new': "import {verifiedUser,sharedAccountClient} from './shopdrop-auth-session-01.js?v=01';\nconst sb = sharedAccountClient(()=>createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}));", 'count': 1}, {'old': 'await sb.auth.getUser()', 'new': 'await verifiedUser(sb)', 'count': 2}, {'old': "if(verifyError||verified?.user?.id!==user.id)throw Error('Your sign-in changed. Refresh this page and sign in again.');", 'new': "if(verifyError?.shopdropTemporary)throw verifyError;\n    if(verifyError||verified?.user?.id!==user.id)throw Error('Your sign-in changed. Refresh this page and sign in again.');", 'count': 1}]}}
+          HELPER = base64.b64decode('LyogQVVUSC1TRVNTSU9OLTAxOiBib3VuZGVkLCBmYWlsLWNsb3NlZCB2ZXJpZmljYXRpb247IG5ldmVyIGNsZWFycyBvciBwZXJzaXN0cyB0b2tlbnMuICovCmNvbnN0IHRlcm1pbmFsQ29kZXMgPSBuZXcgU2V0KFsKICAnc2Vzc2lvbl9ub3RfZm91bmQnLCdzZXNzaW9uX2V4cGlyZWQnLCdyZWZyZXNoX3Rva2VuX25vdF9mb3VuZCcsCiAgJ3JlZnJlc2hfdG9rZW5fYWxyZWFkeV91c2VkJywndXNlcl9ub3RfZm91bmQnLCd1c2VyX2Jhbm5lZCcsJ3VzZXJfc3NvX21hbmFnZWQnLAogICdpbnZhbGlkX2NyZWRlbnRpYWxzJywndXNlcl9kZWxldGVkJwpdKTsKY29uc3QgdGVybWluYWxOYW1lcyA9IG5ldyBTZXQoWydBdXRoU2Vzc2lvbk1pc3NpbmdFcnJvciddKTsKY29uc3Qgc3RhbGVDb2RlcyA9IG5ldyBTZXQoWydiYWRfand0JywnaW52YWxpZF9qd3QnLCdpbnZhbGlkX3Rva2VuJywnand0X2V4cGlyZWQnXSk7CmZ1bmN0aW9uIGNsYXNzaWZpY2F0aW9uKGVycm9yKSB7CiAgaWYgKHRlcm1pbmFsQ29kZXMuaGFzKGVycm9yPy5jb2RlKSB8fCB0ZXJtaW5hbE5hbWVzLmhhcyhlcnJvcj8ubmFtZSkpIHJldHVybiAnc2lnbl9pbl9yZXF1aXJlZCc7CiAgaWYgKHN0YWxlQ29kZXMuaGFzKGVycm9yPy5jb2RlKSkgcmV0dXJuICdzdGFsZSc7CiAgcmV0dXJuICd0ZW1wb3JhcnknOwp9CmV4cG9ydCBjb25zdCBURU1QT1JBUllfTUVTU0FHRSA9ICdZb3VyIHNpZ24taW4gY291bGQgbm90IGJlIHZlcmlmaWVkIHRlbXBvcmFyaWx5LiBQbGVhc2UgdHJ5IGFnYWluLiBZb3VyIGFjY291bnQgaGFzIG5vdCBiZWVuIHNpZ25lZCBvdXQgYnkgdGhpcyBjaGVjay4nOwpjb25zdCBwYXVzZSA9ICgpID0+IG5ldyBQcm9taXNlKHJlc29sdmUgPT4gc2V0VGltZW91dChyZXNvbHZlLCAzNTApKTsKY29uc3QgZmFpbHVyZSA9IHN0YXRlID0+ICh7c3RhdGUsIHVzZXI6bnVsbCwgdG9rZW46bnVsbH0pOwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gdmVyaWZpZWRTZXNzaW9uKGRiLCB7d2FpdCA9IHBhdXNlfSA9IHt9KSB7CiAgbGV0IGV4cGVjdGVkT3duZXIgPSBudWxsOwogIGZvciAobGV0IGF0dGVtcHQ9MDsgYXR0ZW1wdDwyOyBhdHRlbXB0KyspIHsKICAgIGxldCBwcm9ibGVtOwogICAgdHJ5IHsKICAgICAgY29uc3Qgc25hcHNob3QgPSBhd2FpdCBkYi5hdXRoLmdldFNlc3Npb24oKTsKICAgICAgaWYgKHNuYXBzaG90Py5lcnJvcikgcHJvYmxlbSA9IGNsYXNzaWZpY2F0aW9uKHNuYXBzaG90LmVycm9yKTsKICAgICAgZWxzZSB7CiAgICAgICAgY29uc3Qgc2Vzc2lvbiA9IHNuYXBzaG90Py5kYXRhPy5zZXNzaW9uOwogICAgICAgIGlmICghc2Vzc2lvbj8uYWNjZXNzX3Rva2VuKSByZXR1cm4gZmFpbHVyZSgnc2lnbl9pbl9yZXF1aXJlZCcpOwogICAgICAgIGNvbnN0IG93bmVyID0gc2Vzc2lvbi51c2VyPy5pZDsKICAgICAgICBpZiAoZXhwZWN0ZWRPd25lciAmJiBvd25lciAmJiBvd25lciAhPT0gZXhwZWN0ZWRPd25lcikgcmV0dXJuIGZhaWx1cmUoJ3NpZ25faW5fcmVxdWlyZWQnKTsKICAgICAgICBpZiAoIWV4cGVjdGVkT3duZXIgJiYgb3duZXIpIGV4cGVjdGVkT3duZXIgPSBvd25lcjsKICAgICAgICBjb25zdCBjaGVja2VkID0gYXdhaXQgZGIuYXV0aC5nZXRVc2VyKHNlc3Npb24uYWNjZXNzX3Rva2VuKTsKICAgICAgICBpZiAoY2hlY2tlZD8uZXJyb3IpIHByb2JsZW0gPSBjbGFzc2lmaWNhdGlvbihjaGVja2VkLmVycm9yKTsKICAgICAgICBlbHNlIHsKICAgICAgICAgIGNvbnN0IHVzZXIgPSBjaGVja2VkPy5kYXRhPy51c2VyOwogICAgICAgICAgaWYgKCF1c2VyPy5pZCB8fCAoZXhwZWN0ZWRPd25lciAmJiB1c2VyLmlkICE9PSBleHBlY3RlZE93bmVyKSkgcmV0dXJuIGZhaWx1cmUoJ3NpZ25faW5fcmVxdWlyZWQnKTsKICAgICAgICAgIHJldHVybiB7c3RhdGU6J29rJywgdXNlciwgdG9rZW46c2Vzc2lvbi5hY2Nlc3NfdG9rZW59OwogICAgICAgIH0KICAgICAgfQogICAgfSBjYXRjaCAoZXJyb3IpIHsgcHJvYmxlbSA9IGNsYXNzaWZpY2F0aW9uKGVycm9yKTsgfQogICAgaWYgKHByb2JsZW0gPT09ICdzaWduX2luX3JlcXVpcmVkJykgcmV0dXJuIGZhaWx1cmUocHJvYmxlbSk7CiAgICBpZiAoYXR0ZW1wdCA9PT0gMSkgcmV0dXJuIGZhaWx1cmUocHJvYmxlbSA9PT0gJ3N0YWxlJyA/ICdzaWduX2luX3JlcXVpcmVkJyA6ICd0ZW1wb3JhcnknKTsKICAgIGF3YWl0IHdhaXQoKTsKICB9CiAgcmV0dXJuIGZhaWx1cmUoJ3RlbXBvcmFyeScpOwp9CmV4cG9ydCBhc3luYyBmdW5jdGlvbiB2ZXJpZmllZFVzZXIoZGIpIHsKICBjb25zdCByZXN1bHQgPSBhd2FpdCB2ZXJpZmllZFNlc3Npb24oZGIpOwogIGlmIChyZXN1bHQuc3RhdGUgPT09ICdvaycpIHJldHVybiB7ZGF0YTp7dXNlcjpyZXN1bHQudXNlcn0sZXJyb3I6bnVsbH07CiAgcmV0dXJuIHtkYXRhOnt1c2VyOm51bGx9LGVycm9yOk9iamVjdC5hc3NpZ24obmV3IEVycm9yKHJlc3VsdC5zdGF0ZSA9PT0gJ3RlbXBvcmFyeScgPyBURU1QT1JBUllfTUVTU0FHRSA6ICdTaWduIGluIHJlcXVpcmVkLicpLHtzaG9wZHJvcFRlbXBvcmFyeTpyZXN1bHQuc3RhdGUgPT09ICd0ZW1wb3JhcnknLHNpZ25JblJlcXVpcmVkOnJlc3VsdC5zdGF0ZSA9PT0gJ3NpZ25faW5fcmVxdWlyZWQnfSl9Owp9Ci8qIE9ubHkgdXNlZCBieSB0aGUgdHdvIGV4aXN0aW5nIGFjY291bnQtcGFnZSBjbGllbnRzIHdpdGggaWRlbnRpY2FsIG9wdGlvbnMuICovCmxldCBhY2NvdW50Q2xpZW50OwpleHBvcnQgZnVuY3Rpb24gc2hhcmVkQWNjb3VudENsaWVudChmYWN0b3J5KSB7CiAgaWYgKCFhY2NvdW50Q2xpZW50KSBhY2NvdW50Q2xpZW50ID0gZmFjdG9yeSgpOwogIHJldHVybiBhY2NvdW50Q2xpZW50Owp9Cg==',validate=True)
+          TEST = base64.b64decode('aW1wb3J0IGFzc2VydCBmcm9tICdub2RlOmFzc2VydC9zdHJpY3QnOwppbXBvcnQge3ZlcmlmaWVkU2Vzc2lvbix2ZXJpZmllZFVzZXIsc2hhcmVkQWNjb3VudENsaWVudH0gZnJvbSAnLi9oZWxwZXIubWpzJzsKY29uc3QgdXNlcj17aWQ6J2EnfSwgb3RoZXI9e2lkOidiJ307CmNvbnN0IHNlc3Npb249KGlkPXVzZXIsdG9rZW49J3Rva2VuJyk9Pih7ZGF0YTp7c2Vzc2lvbjp7YWNjZXNzX3Rva2VuOnRva2VuLHVzZXI6aWR9fSxlcnJvcjpudWxsfSk7CmNvbnN0IGlkZW50aXR5PShpZD11c2VyKT0+KHtkYXRhOnt1c2VyOmlkfSxlcnJvcjpudWxsfSk7CmNvbnN0IGZhaWw9KGNvZGUsbmFtZT0nQXV0aEFwaUVycm9yJyk9Pih7ZGF0YTp7dXNlcjpudWxsfSxlcnJvcjp7Y29kZSxuYW1lfX0pOwpmdW5jdGlvbiBtb2NrKHMsdSl7bGV0IGk9MCxqPTA7Y29uc3QgY2FsbHM9W107cmV0dXJuIHtjYWxscyxhdXRoOntnZXRTZXNzaW9uOmFzeW5jKCk9PntjYWxscy5wdXNoKCdzZXNzaW9uJyk7cmV0dXJuIHNbTWF0aC5taW4oaSsrLHMubGVuZ3RoLTEpXTt9LGdldFVzZXI6YXN5bmMgdD0+e2NhbGxzLnB1c2goWyd1c2VyJyx0XSk7cmV0dXJuIHVbTWF0aC5taW4oaisrLHUubGVuZ3RoLTEpXTt9LHNpZ25PdXQ6KCk9Pnt0aHJvdyBFcnJvcignbXVzdCBuZXZlciBzaWduIG91dCcpO30scmVmcmVzaFNlc3Npb246KCk9Pnt0aHJvdyBFcnJvcignbXVzdCBuZXZlciBmb3JjZSByZWZyZXNoJyk7fX19O30KbGV0IHRlc3RzPTA7CmFzeW5jIGZ1bmN0aW9uIHRlc3QobmFtZSxmbil7YXdhaXQgZm4oKTt0ZXN0cysrO2NvbnNvbGUubG9nKCdQQVNTOicsbmFtZSk7fQpjb25zdCB2ZXJpZnk9ZGI9PnZlcmlmaWVkU2Vzc2lvbihkYix7d2FpdDphc3luYygpPT57fX0pOwphd2FpdCB0ZXN0KCd2YWxpZCBpZGVudGl0eSByZXF1aXJlcyBzZXJ2ZXIgdmVyaWZpY2F0aW9uJyxhc3luYygpPT57Y29uc3QgZGI9bW9jayhbc2Vzc2lvbigpXSxbaWRlbnRpdHkoKV0pO2Fzc2VydC5kZWVwRXF1YWwoYXdhaXQgdmVyaWZ5KGRiKSx7c3RhdGU6J29rJyx1c2VyLHRva2VuOid0b2tlbid9KTthc3NlcnQuZGVlcEVxdWFsKGRiLmNhbGxzLFsnc2Vzc2lvbicsWyd1c2VyJywndG9rZW4nXV0pO30pOwphd2FpdCB0ZXN0KCd0cmFuc2llbnQgYXV0aCBvdXRhZ2UgcmVjb3ZlcnMgb25jZScsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKSxzZXNzaW9uKHVzZXIsJ3JlbmV3ZWQnKV0sW2ZhaWwoJ3JlcXVlc3RfdGltZW91dCcpLGlkZW50aXR5KCldKTthc3NlcnQuZGVlcEVxdWFsKGF3YWl0IHZlcmlmeShkYikse3N0YXRlOidvaycsdXNlcix0b2tlbjoncmVuZXdlZCd9KTthc3NlcnQuZXF1YWwoZGIuY2FsbHMubGVuZ3RoLDQpO30pOwphd2FpdCB0ZXN0KCdwZXJzaXN0ZW50IHRpbWVvdXQgcmVtYWlucyB0ZW1wb3JhcnkgYW5kIGRlbmllcyBkYXRhIGFjY2VzcycsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKV0sW2ZhaWwoJ3JlcXVlc3RfdGltZW91dCcpXSk7YXNzZXJ0LmRlZXBFcXVhbChhd2FpdCB2ZXJpZnkoZGIpLHtzdGF0ZTondGVtcG9yYXJ5Jyx1c2VyOm51bGwsdG9rZW46bnVsbH0pO2Fzc2VydC5lcXVhbChkYi5jYWxscy5sZW5ndGgsNCk7fSk7CmF3YWl0IHRlc3QoJ25ldHdvcmsgZXhjZXB0aW9uIHJldHJpZXMgd2l0aG91dCBzaWduIG91dCcsYXN5bmMoKT0+e2xldCBuPTA7Y29uc3QgZGI9bW9jayhbc2Vzc2lvbigpXSxbaWRlbnRpdHkoKV0pO2NvbnN0IG9yaWc9ZGIuYXV0aC5nZXRVc2VyO2RiLmF1dGguZ2V0VXNlcj1hc3luYyB0PT57aWYobisrPT09MCl0aHJvdyBuZXcgVHlwZUVycm9yKCduZXR3b3JrJyk7cmV0dXJuIG9yaWcodCk7fTthc3NlcnQuZXF1YWwoKGF3YWl0IHZlcmlmeShkYikpLnN0YXRlLCdvaycpO30pOwphd2FpdCB0ZXN0KCdtaXNzaW5nIHNlc3Npb24gbmV2ZXIgYWNjZXNzZXMgcHJpdmF0ZSBkYXRhJyxhc3luYygpPT57Y29uc3QgZGI9bW9jayhbe2RhdGE6e3Nlc3Npb246bnVsbH0sZXJyb3I6bnVsbH1dLFtpZGVudGl0eSgpXSk7YXNzZXJ0LmVxdWFsKChhd2FpdCB2ZXJpZnkoZGIpKS5zdGF0ZSwnc2lnbl9pbl9yZXF1aXJlZCcpO2Fzc2VydC5kZWVwRXF1YWwoZGIuY2FsbHMsWydzZXNzaW9uJ10pO30pOwphd2FpdCB0ZXN0KCdyZXZva2VkIHJlZnJlc2ggdG9rZW4gZmFpbHMgaW1tZWRpYXRlbHknLGFzeW5jKCk9Pntjb25zdCBkYj1tb2NrKFt7ZXJyb3I6e2NvZGU6J3JlZnJlc2hfdG9rZW5fbm90X2ZvdW5kJ319XSxbaWRlbnRpdHkoKV0pO2Fzc2VydC5lcXVhbCgoYXdhaXQgdmVyaWZ5KGRiKSkuc3RhdGUsJ3NpZ25faW5fcmVxdWlyZWQnKTthc3NlcnQuZGVlcEVxdWFsKGRiLmNhbGxzLFsnc2Vzc2lvbiddKTt9KTsKYXdhaXQgdGVzdCgnc2VydmVyIG1pc3Npbmcgc2Vzc2lvbiBmYWlscyBpbW1lZGlhdGVseScsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKV0sW2ZhaWwoJ3Nlc3Npb25fbm90X2ZvdW5kJyldKTthc3NlcnQuZXF1YWwoKGF3YWl0IHZlcmlmeShkYikpLnN0YXRlLCdzaWduX2luX3JlcXVpcmVkJyk7YXNzZXJ0LmVxdWFsKGRiLmNhbGxzLmxlbmd0aCwyKTt9KTsKYXdhaXQgdGVzdCgnZXhwaXJlZCB0b2tlbiBtYXkgcmVjb3ZlciB0aHJvdWdoIFNESy1tYW5hZ2VkIHNlc3Npb24gcmVuZXdhbCcsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKSxzZXNzaW9uKHVzZXIsJ25ldycpXSxbZmFpbCgnYmFkX2p3dCcpLGlkZW50aXR5KCldKTthc3NlcnQuZXF1YWwoKGF3YWl0IHZlcmlmeShkYikpLnRva2VuLCduZXcnKTt9KTsKYXdhaXQgdGVzdCgncmVwZWF0ZWQgaW52YWxpZCBKV1QgZGVuaWVzIGFjY2VzcyBhbmQgcmVxdWlyZXMgc2lnbiBpbicsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKV0sW2ZhaWwoJ2JhZF9qd3QnKV0pO2Fzc2VydC5lcXVhbCgoYXdhaXQgdmVyaWZ5KGRiKSkuc3RhdGUsJ3NpZ25faW5fcmVxdWlyZWQnKTt9KTsKYXdhaXQgdGVzdCgnYWNjb3VudCBjaGFuZ2UgZHVyaW5nIHJldHJ5IGRlbmllcyBhY2Nlc3MnLGFzeW5jKCk9Pntjb25zdCBkYj1tb2NrKFtzZXNzaW9uKCksc2Vzc2lvbihvdGhlciwnb3RoZXInKV0sW2ZhaWwoJ3JlcXVlc3RfdGltZW91dCcpLGlkZW50aXR5KG90aGVyKV0pO2Fzc2VydC5lcXVhbCgoYXdhaXQgdmVyaWZ5KGRiKSkuc3RhdGUsJ3NpZ25faW5fcmVxdWlyZWQnKTthc3NlcnQuZXF1YWwoZGIuY2FsbHMubGVuZ3RoLDMpO30pOwphd2FpdCB0ZXN0KCdzZXJ2ZXIgaWRlbnRpdHkgbWlzbWF0Y2ggZGVuaWVzIGFjY2VzcycsYXN5bmMoKT0+e2NvbnN0IGRiPW1vY2soW3Nlc3Npb24oKV0sW2lkZW50aXR5KG90aGVyKV0pO2Fzc2VydC5lcXVhbCgoYXdhaXQgdmVyaWZ5KGRiKSkuc3RhdGUsJ3NpZ25faW5fcmVxdWlyZWQnKTt9KTsKYXdhaXQgdGVzdCgndW5rbm93biB2ZXJpZmljYXRpb24gZXJyb3IgbmV2ZXIgYmVjb21lcyBhdXRob3JpemVkJyxhc3luYygpPT57Y29uc3QgZGI9bW9jayhbc2Vzc2lvbigpXSxbZmFpbCgndW5jbGFzc2lmaWVkJyldKTthc3NlcnQuZXF1YWwoKGF3YWl0IHZlcmlmeShkYikpLnN0YXRlLCd0ZW1wb3JhcnknKTt9KTsKYXdhaXQgdGVzdCgnY29tcGF0aWJsZSB2ZXJpZmllZFVzZXIgcmV0dXJucyB2ZXJpZmllZCB1c2VyJyxhc3luYygpPT57YXNzZXJ0LmRlZXBFcXVhbChhd2FpdCB2ZXJpZmllZFVzZXIobW9jayhbc2Vzc2lvbigpXSxbaWRlbnRpdHkoKV0pKSx7ZGF0YTp7dXNlcn0sZXJyb3I6bnVsbH0pO30pOwphd2FpdCB0ZXN0KCd2ZXJpZmllZFVzZXIgZmxhZ3MgdGVtcG9yYXJ5IGZhaWx1cmUgd2l0aG91dCB1c2VyJyxhc3luYygpPT57Y29uc3Qgcj1hd2FpdCB2ZXJpZmllZFVzZXIobW9jayhbc2Vzc2lvbigpXSxbZmFpbCgncmVxdWVzdF90aW1lb3V0JyldKSk7YXNzZXJ0LmVxdWFsKHIuZGF0YS51c2VyLG51bGwpO2Fzc2VydC5lcXVhbChyLmVycm9yLnNob3Bkcm9wVGVtcG9yYXJ5LHRydWUpO30pOwphd2FpdCB0ZXN0KCdzaGFyZWQgYWNjb3VudCBjbGllbnQgY29uc3RydWN0ZWQgb25seSBvbmNlJyxhc3luYygpPT57bGV0IG49MDtjb25zdCBmYWN0b3J5PSgpPT4oe246KytufSk7YXNzZXJ0LmVxdWFsKHNoYXJlZEFjY291bnRDbGllbnQoZmFjdG9yeSksc2hhcmVkQWNjb3VudENsaWVudChmYWN0b3J5KSk7YXNzZXJ0LmVxdWFsKG4sMSk7fSk7CmNvbnNvbGUubG9nKGAke3Rlc3RzfSBBVVRILVNFU1NJT04tMDEgdGVzdHMgcGFzc2VkYCk7Cg==',validate=True)
+
+          NEW=Path('public/shopdrop-auth-session-01.js')
+          BACK=Path('backups/auth-session-01')
+          MODE=os.environ.get('MODE','install') or 'install'
+          assert MODE in ('install','rollback')
+          assert os.environ['GITHUB_REF_NAME']=='shopdrop-phase6-integration'
+          assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()=='shopdrop-phase6-integration'
+          def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+          def patch(data,spec):
+              assert blob(data)==spec['sha'],'Original source changed; stop for review'
+              out=data
+              for edit in spec['edits']:
+                  old,new=edit['old'].encode(),edit['new'].encode()
+                  assert out.count(old)==edit['count'],'Patch anchor count changed; stop for review'
+                  out=out.replace(old,new)
+              assert out!=data
+              return out
+          class Modules(HTMLParser):
+              def __init__(self):super().__init__();self.in_module=False;self.parts=[];self.modules=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='script' and a.get('type')=='module' and not a.get('src'):self.in_module=True;self.parts=[]
+              def handle_data(self,data):
+                  if self.in_module:self.parts.append(data)
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.in_module:self.modules.append(''.join(self.parts));self.in_module=False
+
+          def test_source(planned):
+              with tempfile.TemporaryDirectory() as tmp:
+                  t=Path(tmp)
+                  (t/'helper.mjs').write_bytes(HELPER);(t/'test.mjs').write_bytes(TEST)
+                  subprocess.run(['node',str(t/'test.mjs')],check=True)
+                  for i,(path,data) in enumerate(planned.items()):
+                      if path.suffix=='.js':
+                          name=t/('script'+str(i)+('.mjs' if path.name in ('shopdrop-auth-session-01.js','shopdrop-private-contact.js') else '.js'))
+                          name.write_bytes(data);subprocess.run(['node','--check',str(name)],check=True)
+                      if path.suffix=='.html':
+                          parser=Modules();parser.feed(data.decode('utf-8'))
+                          for j,src in enumerate(parser.modules):
+                              name=t/f'inline-{i}-{j}.mjs';name.write_text(src);subprocess.run(['node','--check',str(name)],check=True)
+                  print('PASS: isolated auth tests and changed source syntax checks')
+
+          originals={};planned={};statuses=[]
+          for name,spec in PATCHES.items():
+              p=Path(name);b=BACK/p;current=p.read_bytes()
+              if b.exists():
+                  original=b.read_bytes();assert blob(original)==spec['sha'],'Backup mismatch: '+name
+              else:
+                  original=current;assert blob(original)==spec['sha'],'Unexpected source: '+name
+              new=patch(original,spec)
+              if current==original: statuses.append('original')
+              elif current==new and b.exists():statuses.append('patched')
+              else:raise SystemExit('Unrecognized source, no changes applied: '+name)
+              originals[p]=original;planned[p]=new
+          assert len(set(statuses))==1,'Mixed install state; manual review required'
+          if statuses[0]=='patched':assert NEW.exists() and NEW.read_bytes()==HELPER,'Unexpected helper source'
+          else:assert not NEW.exists(),'Unexpected preexisting helper'
+          if MODE=='rollback':
+              assert statuses[0]=='patched','Nothing installed to roll back'
+              test_source({**originals})
+              for p,data in originals.items():p.write_bytes(data)
+              NEW.unlink();output=originals
+          else:
+              planned[NEW]=HELPER
+              test_source(planned)
+              if statuses[0]=='original':
+                  for p,data in originals.items():
+                      b=BACK/p;b.parent.mkdir(parents=True,exist_ok=True)
+                      if b.exists():assert b.read_bytes()==data
+                      else:b.write_bytes(data)
+                  for p,data in planned.items():p.write_bytes(data)
+              output=planned
+          for p,data in output.items():assert p.read_bytes()==data
+          allowed=set(str(p) for p in originals)|{str(NEW)}|{str(BACK/p) for p in originals}
+          # Stage only explicitly allowed paths; retain backups outside deployed public tree.
+          for p in sorted(allowed):
+              if Path(p).exists() or p==str(NEW):subprocess.run(['git','add','--',p],check=True)
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          assert changed<=allowed,'Unexpected staged files'
+          assert not subprocess.check_output(['git','diff','--name-only'],text=True).strip(),'Unexpected unstaged changes'
+          subprocess.run(['git','diff','--cached','--check','--','public'],check=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('page_hashes='+json.dumps({str(p.relative_to('public')):hashlib.sha256(data).hexdigest() for p,data in output.items()},separators=(',',':'))+'\n')
+              f.write('mode='+MODE+'\n')
+          print('PASS: exact original hashes, targeted source edits, no unexpected paths, backups verified')
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-auth-session-01.py"
+          if git diff --cached --quiet; then echo 'Already installed; verified'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "AUTH-SESSION-01: $MODE guarded production session refinement"
+          git push origin HEAD:shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact published files without user data or transactions
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+          MODE: ${{ needs.install.outputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          required={'shopdrop-my-product-advertisements-194d.js', 'shopdrop-vehicle-draft-private.html', 'sell-item.html', 'my-product-advertisements-194d.html', 'shopdrop-manage-advertisements-01.js', 'shopdrop-seller-product-supabase.js', 'shopdrop-private-contact.js', 'shopdrop-manage-advertisements-01.html', 'account.html', 'seller.html'}
+          if os.environ['MODE']=='install':required.add('shopdrop-auth-session-01.js')
+          assert set(expected)==required and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      request=urllib.request.Request('https://shopadrop.co.za/'+name+'?verify-auth-session='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt),headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(request,timeout=20) as r:data=r.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS:',name,'matches tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
