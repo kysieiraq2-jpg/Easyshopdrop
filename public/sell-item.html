@@ -78,26 +78,70 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 #shopdropContactWarning01[hidden]{display:none!important}
 #shopdropContactWarning01:not([hidden]){background:rgba(235,248,235,.96);color:#172b23;border:2px solid #668a70;border-radius:9px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
 </style>
+<style id="shopdrop-sell-item-layout-01">
+/* SELL-ITEM-LAYOUT-01: presentation only; preserve existing advertisement controls. */
+main > h1{margin:10px 0 5px;font-size:clamp(23px,5.6vw,30px);line-height:1.2;overflow-wrap:anywhere}
+#shopdropSellerOverview198i .sd-sell-actions01{padding:12px;margin:8px 0 12px;background:transparent;border:1px solid rgba(255,255,255,.94);box-shadow:none}
+#shopdropSellerOverview198i .sd-sell-actions01 > a.product-menu-194a{min-height:48px;margin:0 0 8px;padding:11px 12px;background:linear-gradient(145deg,rgba(5,77,60,.9),rgba(0,48,38,.94));color:#fff;border:1px solid #9cc6b8;border-radius:9px;line-height:1.3;font-size:15px;text-decoration:none}
+#shopdropSellerOverview198i .sd-sell-actions01 > a.product-menu-194a:last-of-type{margin-bottom:0}
+main > .sd-sell-intro01{margin:6px 0 8px;padding:8px 10px;border-radius:9px;background:rgba(235,248,235,.9);color:#17202a;font-size:14px;line-height:1.4}
+main details.sd-sell-help01{box-sizing:border-box;min-width:0;margin:7px 0;padding:5px 11px;background:rgba(235,248,235,.90);color:#17202a;border:1px solid #bad5c3;border-radius:9px;overflow-wrap:anywhere}
+main details.sd-sell-help01 > summary{cursor:pointer;min-height:44px;padding:11px 0;line-height:1.35;font-size:15px;font-weight:700}
+main details.sd-sell-help01 > summary:focus-visible{outline:2px solid #075a49;outline-offset:2px}
+main details.sd-sell-help01 p,main details.sd-sell-help01 li{font-size:14px;line-height:1.45}
+#shopdropSellerOverview198i details.sd-sell-help01 .panel{margin:4px 0;padding:8px;background:transparent;border:0;box-shadow:none}
+#shopdropSellerOverview198i details.sd-sell-help01 #shopdropMinimumSeller{margin:4px 0;border-radius:8px}
+#shopdropSellerStart198i{padding:12px;margin:12px 0;scroll-margin-top:12px}
+#shopdropSellerStart198i > p{margin:5px 0 8px;line-height:1.4}
+#shopdropSellerStart198i .sd-sell-account-links01{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#shopdropSellerStart198i .sd-sell-account-links01 a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 6px;border-radius:8px;background:#075a49;color:#fff;font-size:14px;font-weight:700;line-height:1.3;text-decoration:none;text-align:center;overflow-wrap:anywhere}
+#shopdropSellerStart198i .sd-sell-account-links01 a:focus-visible{outline:2px solid #17202a;outline-offset:2px}
+#shopdropSellerStart198i details.sd-sell-help01 #shopdrop-banking-guidance-01{margin:5px 0!important}
+#itemForm .sd-sell-essential01{font-size:14px;line-height:1.4;margin:6px 0 8px}
+#itemForm details.sd-sell-help01 .shopdrop-purpose-195a{margin:5px 0}
+#itemForm #postButton{min-height:48px;background:#075a49}
+@media(max-width:420px){main{padding:12px}#shopdropSellerOverview198i .sd-sell-actions01{padding:8px}}
+</style>
 </head>
 <body>
 <main>
 <a href="./index.html">← Shop&Drop</a>
 <h1>Sell an Item — FREE</h1>
-<aside id="shopdropMinimumSeller" aria-label="Minimum product listing value"><strong>MINIMUM PRODUCT LISTING VALUE – R250</strong><p>Advertise an individual item for R250 or more, or combine lower-priced items into one combo worth at least R250.</p><p>This minimum helps keep transactions cost-effective by reducing the impact of payment processing and bank settlement fees.</p><p><strong>Advertising remains FREE.</strong> Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.</p></aside>
+
+<p class="sd-sell-intro01">Advertise new, second-hand and handmade products for free.</p>
 <div id="shopdropSellerOverview198i">
-<section class="panel notice"><p>Advertise new, handmade and second-hand products anywhere in South Africa. It is free to register and advertise.</p><p class="muted">Sign in when you want to advertise an item or check your sales. Your private contact details stay protected.</p></section>
+<section class="panel sd-sell-actions01">
+<a class="product-menu-194a" href="#shopdropSellerStart198i">Sell an Item — FREE</a>
+<a class="product-menu-194a" href="./my-product-advertisements-194d.html">My Product Advertisements</a>
+<a class="product-menu-194a" href="./shopdrop-manage-advertisements-01.html?kind=product">Manage / Remove My Advertisements</a>
+</section>
+<details class="sd-sell-help01"><summary>How to sell an item</summary>
 <section class="panel"><h2>Sell Your Products — FREE</h2><p>Advertise your own products, including handmade items and second-hand goods.</p>
 <div class="shopdrop-steps-195e"><p><strong>How to sell an item</strong></p><ol><li>Sign in or create your free account.</li><li>Tap Sell an Item — FREE. Add photos, describe the item and enter the price you want to receive.</li><li>Check your details and post your advertisement.</li><li>After a sale, get the courier reference when the courier collects your item. Go to My Account — Receive My Payment.</li></ol></div>
-<a class="product-menu-194a" href="#shopdropSellerStart198i">Sell an Item — FREE</a><a class="product-menu-194a" href="./my-product-advertisements-194d.html">My Product Advertisements</a></section>
-</div>
+</section>
 <p>Sell in four steps: register once, sign in, take or select 1–6 pictures, then describe and post your item. Ordinary advertisements do not wait for Shop&amp;Drop approval.</p>
+</details>
+<details class="sd-sell-help01"><summary>Minimum listing value — R250</summary>
+<aside id="shopdropMinimumSeller" aria-label="Minimum product listing value"><strong>MINIMUM PRODUCT LISTING VALUE – R250</strong><p>Advertise an individual item for R250 or more, or combine lower-priced items into one combo worth at least R250.</p><p>This minimum helps keep transactions cost-effective by reducing the impact of payment processing and bank settlement fees.</p><p><strong>Advertising remains FREE.</strong> Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.</p></aside>
+</details>
+<details class="sd-sell-help01"><summary>About selling on Shop&amp;Drop</summary>
+<section class="panel notice"><p>Advertise new, handmade and second-hand products anywhere in South Africa. It is free to register and advertise.</p><p class="muted">Sign in when you want to advertise an item or check your sales. Your private contact details stay protected.</p></section>
+</details>
+</div>
 
 <section id="shopdropSellerStart198i">
-<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>
+
 
 <p><a href="#shopdropSellerOverview198i">Back to selling options</a></p>
 <p id="accountStatus" class="muted">Checking your sign-in…</p>
-<p><strong>Step 1:</strong> New? <a href="./register.html?next=sell-item.html">Register a free account</a> once.</p><p><strong>Step 2:</strong> Already registered? <a href="./sign-in.html?next=sell-item.html">Sign in to continue selling</a>.</p><p class="muted">Step 3: photos and item details below. Step 4: tap Post My Item. No bank card or application approval is needed to advertise.</p>
+<div class="sd-sell-account-links01"><a href="./register.html?next=sell-item.html">Register FREE</a><a href="./sign-in.html?next=sell-item.html">Sign in</a></div>
+<p class="sd-sell-essential01">Already signed in? Continue to your advertisement below.</p>
+<details class="sd-sell-help01"><summary>Registration &amp; advertising help</summary>
+<p><strong>Step 1:</strong> New? Register a free account once.</p><p><strong>Step 2:</strong> Already registered? Sign in to continue selling.</p><p class="muted">Step 3: photos and item details below. Step 4: tap Post My Item. No bank card or application approval is needed to advertise.</p>
+</details>
+<details class="sd-sell-help01"><summary>Payment &amp; banking information</summary>
+<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>
+</details>
 </section>
 
 <section id="unfinishedSection" hidden>
@@ -166,6 +210,8 @@ body #result.shopdropMinimumSaved a {color:#111111!important;font-weight:700!imp
 
 <section>
 <h2>Packed parcel measurements</h2>
+<p class="sd-sell-essential01">Enter the packed size and weight of one item or complete combo, including packaging.</p>
+<details class="sd-sell-help01"><summary>How to measure your packed item</summary>
 <p class="muted">
 Measure the item or complete combo after packing it securely.
 These measurements help calculate courier
@@ -173,6 +219,7 @@ delivery charges. Enter the complete packed
 parcel size, not only the item's size.
 If you are selling several identical units, enter the packed measurements for one unit. For a combo priced as one item, pack all included items safely in one parcel and enter its complete length, width, height and total weight, including packaging. The courier must confirm the full order's delivery charge before payment.
 </p>
+</details>
 
 <label for="shippingWeightKg">
 Packed weight (kg)</label>
@@ -229,14 +276,19 @@ when approved courier services are activated.
 <section>
 <label><input id="ownership" type="checkbox" required style="width:auto"> I own this item or am allowed to sell it. The description and photos are accurate.</label>
 
-<aside class="shopdrop-purpose-195a"><div class="purpose-note-195a"><strong>FOR PAYMENT PURPOSES</strong><p><strong>New, Second-Hand &amp; Handmade Products:</strong> Obtain the courier company’s own booking, waybill or tracking reference when the courier physically collects your sold item. It is your responsibility to obtain this reference number for payment purposes.</p><p>No reference number or PIN is needed to register or advertise. After pickup or completion, sign in and use Receive My Payment in My Account.</p></div></aside>
+
 <button id="postButton" type="submit">Post My Item</button>
 <p id="result" class="message" role="status" aria-live="polite" hidden></p>
 <div id="shopdropNextProductAd01" hidden><a href="./sell-item.html?new=1#shopdropSellerStart198i" style="display:block;text-align:center;padding:15px 12px;margin:12px 0;background:#075a49;color:#fff;border:1px solid #06483b;border-radius:10px;font-weight:700;text-decoration:none;line-height:1.4">Advertise Another Item — FREE</a><p style="padding:8px;background:#e2f2e7;border-radius:8px;color:#173e32">Continue advertising with your existing signed-in account. A fresh advertisement form will open.</p></div>
+<details class="sd-sell-help01"><summary>How to receive payment after a sale</summary>
+<aside class="shopdrop-purpose-195a"><div class="purpose-note-195a"><strong>FOR PAYMENT PURPOSES</strong><p><strong>New, Second-Hand &amp; Handmade Products:</strong> Obtain the courier company’s own booking, waybill or tracking reference when the courier physically collects your sold item. It is your responsibility to obtain this reference number for payment purposes.</p><p>No reference number or PIN is needed to register or advertise. After pickup or completion, sign in and use Receive My Payment in My Account.</p></div></aside>
+</details>
 </section>
 </form>
 
+<details class="sd-sell-help01"><summary>How payments &amp; security work</summary>
 <p class="muted">Shop&Drop handles listing automatically. Payment, courier booking and payout take place separately when an item is purchased. Shop&Drop never asks for your card PIN or OTP.</p>
+</details>
 </main>
 
 <script src="./shopdrop-photo-scan-status.js?v=advert-flow-01" defer></script>
