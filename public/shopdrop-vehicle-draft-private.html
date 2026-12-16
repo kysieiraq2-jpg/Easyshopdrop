@@ -71,6 +71,36 @@ button:disabled{opacity:.5}
 }
 </style>
 <link rel="stylesheet" href="./shopdrop-payment-purpose-195a.css?v=195a">
+<style id="shopdrop-advert-form-usability-02">
+/* ADVERT-FORM-USABILITY-02: existing photographs, green theme and controls retained. */
+#list-service .sd02-group,#draftForm .sd02-group{box-sizing:border-box;min-width:0;max-width:100%;padding:12px;margin:12px 0;background:rgba(235,248,235,.88);color:#17202a;border:1px solid #a8cbb3;border-radius:10px;box-shadow:none;overflow-wrap:anywhere;}
+#list-service .sd02-group h3,#draftForm .sd02-group h3{font-size:18px;margin:0 0 10px;line-height:1.35;color:#17202a;}
+#list-service .sd02-group [hidden],#draftForm .sd02-group [hidden]{display:none!important;}
+#list-service .sd02-field,#draftForm .sd02-field,#list-service .sd02-location-grid>label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:7px 0;font-weight:600;line-height:1.35;}
+#list-service .sd02-group :is(input,select,textarea):not([type=checkbox]):not([type=hidden]),#draftForm .sd02-group :is(input,select,textarea):not([type=checkbox]):not([type=hidden]){box-sizing:border-box;width:100%;max-width:100%!important;min-height:44px;font:inherit;color:#17202a;background:#fff;border:1px solid #aac8b5;border-radius:8px;margin:4px 0;padding:10px;}
+#list-service .sd02-group input[type=checkbox],#draftForm .sd02-group input[type=checkbox]{display:inline-block!important;width:auto!important;min-height:0;}
+#list-service .sd02-group .pricing-row,#list-service .sd02-location-grid{grid-template-columns:minmax(0,1fr);gap:8px;margin:0;}
+@media(min-width:700px){#list-service .sd02-group .pricing-row{grid-template-columns:2fr 1fr;}#list-service .sd02-location-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+#list-service .sd02-coverage-picker,#list-service .sd02-location-grid>.sd02-note{grid-column:1/-1;min-width:0;}
+#list-service .sd02-group .sd02-note,#draftForm .sd02-group .muted,#list-service .sd02-group .helper{font-size:13px;line-height:1.45;color:#234235;background:rgba(235,248,235,.95);border-radius:6px;padding:7px;margin:6px 0;}
+#list-service .sd02-note:empty{display:none;}
+#list-service .sd02-area-list{padding:0;list-style:none;margin:8px 0;}
+#list-service .sd02-area-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0;border:1px solid #b8d6c2;border-radius:7px;padding:7px;margin:5px 0;background:#f5fbf6;}
+#list-service .sd02-area-list li span{min-width:0;overflow-wrap:anywhere;}
+#list-service :is(.sd02-button,.sd02-remove){min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid #075a49;background:#075a49;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;}
+#list-service .sd02-button{width:100%;}#list-service .sd02-remove{background:#e5f3e8;color:#075a49;flex:0 0 auto;}#list-service .sd02-button:disabled{opacity:.55;cursor:default;}
+#list-service .sd02-group details>summary,#draftForm .sd02-group details>summary,.sd02-help>summary{cursor:pointer;min-height:40px;padding:9px 4px;font-weight:700;line-height:1.4;}
+#list-service #shopdropUnifiedServiceRates02 #shopdropExtraServiceRates .sd-rate-picker01{margin:6px 0;padding:0;background:transparent;border:0;}
+#list-service #shopdropUnifiedServiceRates02 #shopdropExtraServiceRates .sd-rate-picker-controls01{padding:8px;}
+#list-service .sd02-add-rate{background:#e5f3e8;border:1px solid #8bb69f;border-radius:8px;padding:5px 10px;}
+#list-service .sd02-add-rate>summary{color:#075a49;}
+#draftForm .sd02-schedule,.sd02-help{box-sizing:border-box;background:rgba(235,248,235,.9);color:#17202a;border:1px solid #a8cbb3;border-radius:8px;padding:8px;margin:10px 0;}
+#draftForm #shopdropCompactDispatchRates{padding:0!important;background:transparent!important;border:0!important;margin:0!important;}
+#draftForm #shopdropEquipmentFields174{max-width:100%;min-width:0;}
+#list-service #servicePhotoCount{font-size:14px;color:#17202a;background:rgba(235,248,235,.88);border-radius:6px;padding:8px;}
+#list-service .sd02-group :is(input,select,textarea,button,summary):focus-visible,#draftForm .sd02-group :is(input,select,textarea,button,summary):focus-visible{outline:2px solid #075a49;outline-offset:2px;}
+
+</style>
 </head>
 <body>
 <header>
@@ -522,5 +552,6 @@ form.addEventListener('submit',async event=>{
 <script src="./shopdrop-dispatch-compact-rates.js"></script>
 <script defer src="./shopdrop-dispatch-rate-management.js"></script>
 <script src="./shopdrop-location-dropdowns-181.js"></script>
-<script defer src="./shopdrop-provider-location-184a.js"></script></body>
+<script defer src="./shopdrop-provider-location-184a.js"></script><script defer src="./shopdrop-advert-form-usability-02.js?v=1"></script>
+</body>
 </html>
