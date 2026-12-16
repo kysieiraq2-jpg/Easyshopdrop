@@ -26,6 +26,11 @@ header{background:#101827;color:#fff;padding:14px}
 .card{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0}
 .pic{height:180px;background:#eef2f6;display:flex;align-items:center;justify-content:center}
 .pic img{width:100%;height:100%;object-fit:contain}
+/* FEATURED-LINK-01: homepage product links only; leave card/photo sizes unchanged. */
+#productGrid .shopdrop-home-photo-link01{width:100%;text-decoration:none;color:inherit;cursor:pointer;touch-action:manipulation}
+#productGrid .shopdrop-home-view-ad01{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 7px;margin-top:10px;text-align:center;white-space:normal;overflow-wrap:anywhere;background:#075a49;color:#fff;border:1px solid #06483b;border-radius:8px;font-weight:700;font-size:14px;line-height:1.3;text-decoration:none;cursor:pointer;touch-action:manipulation}
+#productGrid .shopdrop-home-photo-link01:focus-visible,#productGrid .shopdrop-home-view-ad01:focus-visible,#productGrid h3 a:focus-visible{outline:3px solid #17202a;outline-offset:-3px}
+
 .body{padding:14px}
 .price{font-size:22px;font-weight:700}
 .cats{display:flex;gap:8px;flex-wrap:wrap}
@@ -379,7 +384,12 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <script>
 const {api,esc,money}=ShopDrop;
 function card(p){
- return `<article class=card><div class=pic>${p.image_url?`<img src="${esc(p.image_url)}" loading="lazy" decoding="async" alt="${esc(p.name || 'Product photograph')}">`:'Product image'}</div><div class=body><h3><a href="./product.html?id=${p.id}">${esc(p.name)}</a></h3><div class=price>${money(p.price_cents,p.currency_code)}</div><p>${esc(({new:'New',like_new:'Like New',used:'Used / Pre-Owned',refurbished:'Refurbished'}[p.condition]||p.condition||'New'))} · ${p.stock>0?'In stock':'Out of stock'}</p></div></article>`;
+ // FEATURED-LINK-01: link each homepage photograph to its existing product detail.
+ const id=String(p.id??'');
+ if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return '';
+ const href='./product.html?id='+encodeURIComponent(id);
+ const name=p.name||'Product advertisement';
+ return `<article class=card><a class="pic shopdrop-home-photo-link01" href="${href}" aria-label="View advertisement for ${esc(name)}">${p.image_url?`<img src="${esc(p.image_url)}" loading="lazy" decoding="async" alt="${esc(p.name || 'Product photograph')}">`:'Product image'}</a><div class=body><h3><a href="${href}">${esc(name)}</a></h3><div class=price>${money(p.price_cents,p.currency_code)}</div><p>${esc(({new:'New',like_new:'Like New',used:'Used / Pre-Owned',refurbished:'Refurbished'}[p.condition]||p.condition||'New'))} · ${p.stock>0?'In stock':'Out of stock'}</p><a class="shopdrop-home-view-ad01" href="${href}" aria-label="View advertisement for ${esc(name)}">View Advertisement</a></div></article>`;
 }
 async function loadProducts(userInitiated=false){
  const query=search.value.trim();
