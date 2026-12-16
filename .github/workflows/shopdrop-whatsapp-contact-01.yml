@@ -1,0 +1,151 @@
+name: ShopDrop WhatsApp Contact 01 - number only
+'on':
+  workflow_dispatch: null
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-whatsapp-contact-01.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-whatsapp-contact-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      home_hash: ${{ steps.install.outputs.home_hash }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 1
+    - name: Verify source and configure existing WhatsApp link only
+      id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+         test "$GITHUB_REF_NAME" = shopdrop-phase6-integration
+         test "$(git branch --show-current)" = shopdrop-phase6-integration
+         test -z "$(git status --porcelain)"
+         test -f .github/workflows/shopdrop-integration-pages.yml
+         cat > "$RUNNER_TEMP/shopdrop-whatsapp-install.py" <<'PYTHON'
+        from pathlib import Path
+        import hashlib,os,re
+        HOME=Path('public/index.html')
+        BACKUP=Path('backups/whatsapp-contact-01/public/index.html')
+        EXPECTED='f0edde19f38af518d56c95831e4a189d30a7a78a'
+        OLD=b' whatsappBusinessNumber: "",'
+        NEW=b' whatsappBusinessNumber: "27728398725",'
+
+        def blob(data):
+            return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+
+        def patch(original,expected=EXPECTED):
+            if blob(original)!=expected or original.count(OLD)!=1 or NEW in original:
+                raise ValueError('Original homepage differs from verified source. Stop without making changes.')
+            updated=original.replace(OLD,NEW,1)
+            if updated.replace(NEW,OLD,1)!=original:
+                raise ValueError('Unexpected change outside WhatsApp number.')
+            if updated.count(NEW)!=1:
+                raise ValueError('Invalid WhatsApp configuration.')
+            return updated
+
+        if __name__=='__main__':
+            current=HOME.read_bytes()
+            original=BACKUP.read_bytes() if BACKUP.exists() else current
+            updated=patch(original)
+            if BACKUP.exists() and current!=updated:
+                raise ValueError('Existing installation differs from expected version. Stop safely.')
+            scripts=re.findall(rb'<script id="shopdrop-contact-config">(.*?)</script>',updated,re.S)
+            assert len(scripts)==1
+            assert b'id="shopdropWhatsAppLink"' in original
+            assert b'id="shopdropEmailLink"' in original
+            assert b'supportEmail: "",' in scripts[0]
+            Path(os.environ['RUNNER_TEMP'],'shopdrop-contact-config.js').write_bytes(scripts[0])
+            if not BACKUP.exists():
+                BACKUP.parent.mkdir(parents=True,exist_ok=True)
+                with BACKUP.open('xb') as f: f.write(original)
+                HOME.write_bytes(updated)
+            assert blob(BACKUP.read_bytes())==EXPECTED
+            assert HOME.read_bytes()==updated
+            assert HOME.read_bytes().replace(NEW,OLD,1)==BACKUP.read_bytes()
+            print('PASS: WhatsApp number only. All other original homepage bytes preserved.')
+            with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('home_hash='+hashlib.sha256(updated).hexdigest()+'\n')
+        PYTHON
+        python "$RUNNER_TEMP/shopdrop-whatsapp-install.py"
+        node --check "$RUNNER_TEMP/shopdrop-contact-config.js"
+        node <<'NODE'
+        const assert=require('node:assert/strict');
+        const fs=require('node:fs');
+        const vm=require('node:vm');
+        const elements={};
+        for(const id of ['shopdropEmailLink','shopdropWhatsAppLink','shopdropContactNote']) elements[id]={href:'#contactAdmin',dataset:{},handlers:{},textContent:'',addEventListener(name,fn){this.handlers[name]=fn;}};
+        let alerts=0;
+        const window={alert(){alerts++;}};
+        const context={window,document:{getElementById:id=>elements[id]}};
+        vm.runInNewContext(fs.readFileSync(process.env.RUNNER_TEMP+'/shopdrop-contact-config.js','utf8'),context);
+        assert.equal(window.ShopDropPublicContact.whatsappBusinessNumber,'27728398725');
+        assert.equal(window.ShopDropPublicContact.supportEmail,'');
+        assert.equal(elements.shopdropWhatsAppLink.dataset.configured,'true');
+        assert.equal(elements.shopdropWhatsAppLink.href,'https://wa.me/27728398725?text=Hello%20Shop%26Drop%20Admin%2C%20I%20have%20an%20enquiry.');
+        let prevented=0;
+        elements.shopdropWhatsAppLink.handlers.click({preventDefault(){prevented++;}});
+        assert.equal(prevented,0);assert.equal(alerts,0);
+        assert.equal(elements.shopdropEmailLink.dataset.configured,'false');
+        assert.equal(elements.shopdropEmailLink.href,'#contactAdmin');
+        elements.shopdropEmailLink.handlers.click({preventDefault(){prevented++;}});
+        assert.equal(prevented,1);assert.equal(alerts,1);
+        console.log('PASS: WhatsApp opens correct international number with enquiry message; email behavior unchanged.');
+        NODE
+        git add -- public/index.html backups/whatsapp-contact-01/public/index.html
+        if git diff --cached --quiet; then echo 'PASS: already installed'; exit 0; fi
+        printf '%s\n' backups/whatsapp-contact-01/public/index.html public/index.html | sort > "$RUNNER_TEMP/expected-paths"
+        git diff --cached --name-only | sort > "$RUNNER_TEMP/actual-paths"
+        diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+        git diff --cached --check -- public/index.html
+        test -z "$(git diff --name-only)"
+        git config user.name 'ShopDrop Integration'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git commit -m 'WhatsApp Contact 01: configure existing public contact number only'
+        git push origin HEAD:shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_whatsapp:
+    needs:
+    - install
+    - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Verify published homepage exact checksum
+      env:
+        EXPECTED_HASH: ${{ needs.install.outputs.home_hash }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python - <<'PYTHON'
+        import hashlib,os,time,urllib.request
+        expected=os.environ['EXPECTED_HASH']
+        assert len(expected)==64 and all(c in '0123456789abcdef' for c in expected)
+        for i in range(12):
+            try:
+                url='https://shopadrop.co.za/index.html?verify-whatsapp='+os.environ['GITHUB_RUN_ID']+'-'+str(i)
+                req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                with urllib.request.urlopen(req,timeout=20) as response: data=response.read(2000000)
+                if hashlib.sha256(data).hexdigest()==expected and data.count(b'whatsappBusinessNumber: "27728398725",')==1:
+                    print('PASS: live homepage matches exact verified WhatsApp configuration.');break
+            except Exception as e: print('Verification attempt:',type(e).__name__)
+            if i<11: time.sleep(10)
+        else: raise SystemExit('Published homepage does not match tested source.')
+        PYTHON
