@@ -1,0 +1,12 @@
+SHOP&DROP — STANDING LIVE PRODUCTION MAINTENANCE WORKFLOW
+
+The site is live, serving actual users. This is production maintenance, not redevelopment.
+1. Identify the specific problem and verify the actual production branch and deployed source before changing anything.
+2. Preserve all existing working code, functionality, records and security. Make only necessary, narrowly scoped additions/refinements. Do not rewrite working core code.
+3. Use shopdrop-phase6-integration only. Never modify main or V26.24 FINAL.
+4. Guard current source versions, back up exact affected files outside the published directory, and include a rollback path.
+5. Test separately with synthetic/isolated data; never delete, alter, charge, release funds from, or otherwise disrupt live customer records for testing.
+6. Use existing deployment mechanism. Verify live content and functionality after each implementation. Stop on unexpected source or test failure.
+7. Preserve automated operations, account ownership checks, JWT/RLS security, and existing business rules. Do not change unrelated payment/courier logic.
+8. Use the established user-controlled GitHub workflow upload process. Provide exact branch, destination, filename, and whether new or replacement. No direct GitHub writes by assistant.
+9. Report construction, testing, implementation and practical verification separately; never claim completion for unverified steps.
