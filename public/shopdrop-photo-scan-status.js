@@ -48,7 +48,7 @@
 
     try{
       const module=await import(
-        './shopdrop-free-photo-screen.mjs?v=photo-screen-02'
+        './shopdrop-free-photo-screen.mjs?v=advert-flow-01'
       );
 
       if(run!==sequence)return;
@@ -57,7 +57,10 @@
         throw Error('Scanner unavailable');
       }
 
-      const results=await module.scanPhotos(
+      const check=window.ShopDropProductPhotos?.screenSelected;
+      // Use the exact captured upload bytes when the product reader is present.
+      const runCheck=typeof check==='function'?(_,progress)=>check(progress):module.scanPhotos;
+      const results=await runCheck(
         files,
         progress=>{
           if(run!==sequence)return;
@@ -95,7 +98,7 @@
         'Scan completed.\n'+
         lines.join('\n')+
         '\n\nOrdinary product writing is allowed. '+
-        'Photographs are checked again when you post.';
+        'Completed checks are reused for unchanged photographs when you post.';
 
     }catch(error){
       if(run!==sequence)return;
@@ -124,7 +127,8 @@
           );
 
           if(files.length){
-            void scan(files);
+            // Let the original picker copy provider-backed files first.
+            setTimeout(()=>void scan(files),0);
           }
         },
         true

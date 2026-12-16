@@ -225,14 +225,15 @@ when approved courier services are activated.
 <aside class="shopdrop-purpose-195a"><div class="purpose-note-195a"><strong>FOR PAYMENT PURPOSES</strong><p><strong>New, Second-Hand &amp; Handmade Products:</strong> Obtain the courier company’s own booking, waybill or tracking reference when the courier physically collects your sold item. It is your responsibility to obtain this reference number for payment purposes.</p><p>No reference number or PIN is needed to register or advertise. After pickup or completion, sign in and use Receive My Payment in My Account.</p></div></aside>
 <button id="postButton" type="submit">Post My Item</button>
 <p id="result" class="message" role="status" aria-live="polite" hidden></p>
+<div id="shopdropNextProductAd01" hidden><a href="./sell-item.html?new=1#shopdropSellerStart198i" style="display:block;text-align:center;padding:15px 12px;margin:12px 0;background:#075a49;color:#fff;border:1px solid #06483b;border-radius:10px;font-weight:700;text-decoration:none;line-height:1.4">Advertise Another Item — FREE</a><p style="padding:8px;background:#e2f2e7;border-radius:8px;color:#173e32">Continue advertising with your existing signed-in account. A fresh advertisement form will open.</p></div>
 </section>
 </form>
 
 <p class="muted">Shop&Drop handles listing automatically. Payment, courier booking and payout take place separately when an item is purchased. Shop&Drop never asks for your card PIN or OTP.</p>
 </main>
 
-<script src="./shopdrop-photo-scan-status.js?v=photo-screen-02" defer></script>
-<script src="./shopdrop-product-photos.js?v=photo-screen-02" defer></script>
+<script src="./shopdrop-photo-scan-status.js?v=advert-flow-01" defer></script>
+<script src="./shopdrop-product-photos.js?v=advert-flow-01" defer></script>
 <script src="./shopdrop-category-198a.js?v=198a"></script>
 <script src="./shopdrop-seller-category-198e.js?v=198f"></script>
 <script type="module">
@@ -270,12 +271,14 @@ function refreshListingValue(){
 $('p').addEventListener('input',refreshListingValue);
 $('shopdropAvailableQuantity').addEventListener('input',refreshListingValue);
 function appendNewAdvertisementLink(){
-  const link=document.createElement('a');
-  link.href='./sell-item.html?new=1#shopdropSellerStart198i';
-  link.textContent='Advertise another item — FREE';
-  // Force a fresh form even on subsequent advertisements.
-  link.addEventListener('click',event=>{if(window.location.search==='?new=1'){event.preventDefault();window.location.reload();}});
-  $('result').append(document.createTextNode('\n'),link);
+  const panel=$('shopdropNextProductAd01');
+  if(!panel)return;
+  const link=panel.querySelector('a');
+  if(!link)return;
+  link.href='./sell-item.html?new=1&start='+Date.now()+'#shopdropSellerStart198i';
+  link.onclick=event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();window.location.replace(link.href);}};
+  panel.hidden=false;
+  link.scrollIntoView?.({block:'center',behavior:'auto'});
 }
 const departmentSubs=new Map();
 let tax198a=null,originalPair198a=null;
@@ -697,11 +700,11 @@ $('itemForm').addEventListener('submit',async event=>{
       '='+encodeURIComponent(pendingId);
     link.textContent=' View your item';
     $('result').append(link);
-    appendNewAdvertisementLink();
     minimumSubmissionFinished=true;
 
     $('postButton').textContent='Item Posted';
     $('postButton').disabled=true;
+    appendNewAdvertisementLink();
     return;
 
   }catch(e){

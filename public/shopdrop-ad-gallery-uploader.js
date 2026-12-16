@@ -35,7 +35,7 @@
   const screenedSelections=new WeakMap();
 
   async function scanGalleryBytes(blobs,onProgress=()=>{}){
-    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=photo-screen-02');
+    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
     if(typeof scanner.scanPhotos!=='function')throw Error('Photograph screening unavailable. Refresh and try again.');
     const results=await scanner.scanPhotos(blobs,onProgress);
     if(!Array.isArray(results)||results.length!==blobs.length){
@@ -48,6 +48,15 @@
     if(uncertain || !Array.from(results).every(result=>result?.status==='preliminary_pass')){
       throw Error('Photograph check incomplete: '+(uncertain?.reason||'Screening could not be confirmed')+'. Please try again or replace the photograph.');
     }
+  }
+
+  // Start checking already prepared immutable files while the form is being filled.
+  // The existing screenGallery gate still verifies the actual prepared upload bytes.
+  async function precheckGallery(files){
+    const selected=Array.from(files||[]);
+    if(selected.length<1||selected.length>6)return;
+    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
+    return scanner.scanPhotos(selected);
   }
 
   async function screenGallery(files,onProgress=()=>{}){
@@ -257,5 +266,5 @@
   }
 
   window.ShopDropAdGalleryUploader=
-    Object.freeze({uploadGallery,screenGallery});
+    Object.freeze({uploadGallery,screenGallery,precheckGallery});
 })();

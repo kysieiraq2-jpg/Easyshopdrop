@@ -614,6 +614,7 @@ function initServicePhotos(){
       const saved=await preserveServicePhotos(files);
       serviceGalleryPhotos.push(...saved);
       servicePhotoCount();
+      void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
 
     }catch(error){
       if(label){
@@ -654,6 +655,7 @@ function initServicePhotos(){
       const saved=await preserveServicePhotos(files);
       serviceCameraPhotos.push(...saved);
       servicePhotoCount();
+      void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
 
     }catch(error){
       if(label){
@@ -674,6 +676,19 @@ function initServicePhotos(){
   const servicePublicationUUID09b=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
   const servicePublicationMemory09b=new Map();
   let serviceSubmissionBusy09b=false;
+  let serviceSubmissionFinished01=false;
+  function showNextServiceAdvertisement01(){
+    serviceSubmissionFinished01=true;
+  const panel=el('shopdropNextServiceAd01');
+  if(!panel)return;
+  const link=panel.querySelector('a');
+  if(!link)return;
+  link.href='./seller.html?new=1&start='+Date.now()+'#sn';
+  link.onclick=event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();window.location.replace(link.href);}};
+  panel.hidden=false;
+  link.scrollIntoView?.({block:'center',behavior:'auto'});
+  }
+
   const publicationKey09b=owner=>'shopdrop-service-publication-09b:'+owner;
 
   function validServicePublication09b(record){
@@ -762,6 +777,7 @@ function initServicePhotos(){
         status.textContent='Your service advertisement is posted! Reference: '+record.service_id+
           '. No listing fee or bank approval is required to advertise.';
         if(record.samePage)resetServiceForm09b();
+        showNextServiceAdvertisement01();
       }catch(e){
         showSavedService09b(status,owner,record);
         const note=document.createElement('p');
@@ -769,7 +785,7 @@ function initServicePhotos(){
         status.append(note);
       }finally{
         serviceSubmissionBusy09b=false;
-        if(submit)submit.disabled=false;
+        if(submit)submit.disabled=serviceSubmissionFinished01;
       }
     });
     keep.addEventListener('click',()=>{
@@ -784,7 +800,7 @@ function initServicePhotos(){
 
   async function submitService(){
     const status=el('serviceStatus');
-    if(!status||serviceSubmissionBusy09b)return;
+    if(!status||serviceSubmissionBusy09b||serviceSubmissionFinished01)return;
     serviceSubmissionBusy09b=true;
 
     status.hidden=false;
@@ -1068,6 +1084,7 @@ function initServicePhotos(){
       '. No listing fee or bank approval is required to advertise. Your public location is '+
       baseTown+', '+baseProvince+'.';
     resetServiceForm09b();
+    showNextServiceAdvertisement01();
 
     }catch(e){
       status.textContent=
@@ -1075,7 +1092,7 @@ function initServicePhotos(){
         'Unable to submit service.';
     }finally{
       serviceSubmissionBusy09b=false;
-      if(button)button.disabled=false;
+      if(button)button.disabled=serviceSubmissionFinished01;
     }
   }
 

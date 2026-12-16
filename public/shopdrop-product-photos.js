@@ -208,6 +208,8 @@
               product,
               report
             ) {
+              // Finish any existing selection before locking the upload.
+              await pendingSelection;
               if (
                 !pending ||
                 pending.id !== product.id ||
@@ -221,6 +223,14 @@
 
               uploading = true;
               try {
+              // Reuse a completed exact-byte check, or check new bytes before any storage write.
+              if(selected.length){
+                const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
+                const results=await scanner.scanPhotos(selected.map(item=>item.blob));
+                const failed=results.find(r=>r?.status!=='preliminary_pass');
+                if(results.length!==selected.length||!Array.from(results).every(r=>r?.status==='preliminary_pass'))
+                  throw Error('Photograph check not passed: '+(failed?.reason||'Check incomplete'));
+              }
               const { data: current, error: readError } =
                 await sb
                   .from('listing_images')
@@ -399,17 +409,17 @@
       if (!selected.length) return [];
 
       const scanner = await import(
-        './shopdrop-free-photo-screen.mjs?v=photo-screen-02'
+        './shopdrop-free-photo-screen.mjs?v=advert-flow-01'
       );
 
       const files = selected.map(
         item => item.blob
       );
 
-      return scanner.scanPhotos(
-        files,
-        progress
-      );
+      const results=await scanner.scanPhotos(files,progress);
+      if(files.length!==selected.length||files.some((file,index)=>file!==selected[index]?.blob))
+        throw Error('Photograph selection changed. Check the new selection before posting.');
+      return results;
     },
               pendingProduct: () => pending,
               setPending: (product, savedCount) => {

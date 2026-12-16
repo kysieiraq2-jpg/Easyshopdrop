@@ -185,11 +185,12 @@ button:disabled{opacity:.5}
    aria-live="polite">
   No draft created.
 </p>
+<div id="shopdropNextVehicleAd01" hidden><a href="./shopdrop-vehicle-draft-private.html?new=1#draftForm" style="display:block;text-align:center;padding:15px 12px;margin:12px 0;background:#075a49;color:#fff;border:1px solid #06483b;border-radius:10px;font-weight:700;text-decoration:none;line-height:1.4">Advertise Another Transport or Equipment Service — FREE</a><p style="padding:8px;background:#e2f2e7;border-radius:8px;color:#173e32">Continue advertising with your existing signed-in account. A fresh advertisement form will open.</p></div>
 </section>
 </main>
 
 <script src="./shopdrop-shared-photo-reader.js"></script>
-<script src="./shopdrop-ad-gallery-uploader.js?v=service-screen-01-photo-screen-02"></script>
+<script src="./shopdrop-ad-gallery-uploader.js?v=service-screen-01-advert-flow-01"></script>
 <script src="./shopdrop-shared-service-rates.js"></script>
 <script src="./shopdrop-dispatch-equipment-fields.js"></script>
 <script type="module">
@@ -222,6 +223,7 @@ const photoCount=
   document.getElementById('vehiclePhotoCount');
 
 let photosReading=false;
+let vehicleSubmissionFinished01=false;
 
 function selectedPhotos(){
   return [
@@ -287,6 +289,7 @@ async function addPhotos(input,destination){
 
     destination.push(...saved);
     updatePhotoCount();
+    void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
 
   }catch(error){
     photoCount.textContent=
@@ -312,13 +315,24 @@ cameraInput.addEventListener(
 const form=document.getElementById('draftForm');
 const result=document.getElementById('result');
 const button=document.getElementById('submit');
+function showNextVehicleAdvertisement01(){
+  vehicleSubmissionFinished01=true;
+  const panel=document.getElementById('shopdropNextVehicleAd01');
+  if(!panel)return;
+  const link=panel.querySelector('a');
+  if(!link)return;
+  link.href='./shopdrop-vehicle-draft-private.html?new=1&start='+Date.now()+'#draftForm';
+  link.onclick=event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();window.location.replace(link.href);}};
+  panel.hidden=false;
+  link.scrollIntoView?.({block:'center',behavior:'auto'});
+}
 
 const value=id=>
   document.getElementById(id).value.trim();
 
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(button.disabled)return;
+  if(button.disabled||vehicleSubmissionFinished01)return;
 
   button.disabled=true;
   result.textContent='Checking signed-in account...';
@@ -482,7 +496,12 @@ form.addEventListener('submit',async event=>{
           '\nAutomatically published in browsing.';
       }
 
+      // Reset the original form and its in-memory photograph lists after a confirmed save.
       form.reset();
+      galleryPhotos.length=0;
+      cameraPhotos.length=0;
+      updatePhotoCount();
+      showNextVehicleAdvertisement01();
 
     }catch(uploadError){
       result.textContent=
@@ -496,7 +515,7 @@ form.addEventListener('submit',async event=>{
     result.textContent=
       error?.message||'Draft creation failed.';
   }finally{
-    button.disabled=false;
+    button.disabled=vehicleSubmissionFinished01;
   }
 });
 </script>

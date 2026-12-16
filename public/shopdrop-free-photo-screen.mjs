@@ -253,6 +253,87 @@ function inspectCodes(codes){
   return uncertain?{status:'review',reason:'A code could not be confirmed as an ordinary product identifier'}:{status:'preliminary_pass',reason:'No prohibited contact code detected'};
 }
 
+
+// ADVERT-FLOW-01: scan once per exact immutable image, in this page only.
+// Keep all original detectors, resolutions, size rules and decision rules.
+// No persisted results, no file names as cache keys, no bypass for incomplete checks.
+const photoByteChecks = new Map();
+const photoObjectChecks = new WeakMap();
+const maxPhotoChecks = 24;
+let photoScanQueue = Promise.resolve();
+async function photoFingerprint(file){
+  try{
+    if(!globalThis.crypto?.subtle || typeof file.arrayBuffer!=='function')return null;
+    const bytes=await file.arrayBuffer();
+    if(bytes.byteLength!==file.size)return null;
+    const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+    return file.type+':'+file.size+':'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }catch{return null;}
+}
+function queuePhotoCheck(file){
+  // Tesseract and ZXing share workers/readers. Avoid overlapping recognition jobs.
+  // Each job retains the existing parallel OCR and barcode checks.
+  const work=photoScanQueue.then(()=>inspectPhotoBytes(file));
+  photoScanQueue=work.catch(()=>{});
+  return work;
+}
+function trimPhotoChecks(){
+  for(const [key,entry] of photoByteChecks){
+    if(photoByteChecks.size<=maxPhotoChecks)break;
+    if(entry.done)photoByteChecks.delete(key);
+  }
+}
+function checkedPhoto(file){
+  const known=photoObjectChecks.get(file);
+  if(known)return known;
+  const promise=(async()=>{
+    const key=await photoFingerprint(file);
+    if(key && photoByteChecks.has(key))return photoByteChecks.get(key).promise;
+    const work=queuePhotoCheck(file);
+    if(!key)return work;
+    const entry={promise:work,done:false};
+    photoByteChecks.set(key,entry);
+    work.then(result=>{
+      entry.done=true;
+      if(result.status!=='preliminary_pass'&&result.status!=='reject'&&photoByteChecks.get(key)===entry)photoByteChecks.delete(key);
+      trimPhotoChecks();
+    },()=>{
+      if(photoByteChecks.get(key)===entry)photoByteChecks.delete(key);
+    });
+    trimPhotoChecks();
+    return work;
+  })();
+  photoObjectChecks.set(file,promise);
+  promise.then(result=>{
+    if(result.status!=='preliminary_pass'&&result.status!=='reject'&&photoObjectChecks.get(file)===promise)photoObjectChecks.delete(file);
+  },()=>{
+    if(photoObjectChecks.get(file)===promise)photoObjectChecks.delete(file);
+  });
+  return promise;
+}
+
+async function inspectPhotoBytes(file){
+    const [ocrCheck,barcodeCheck] =
+      await Promise.allSettled([
+        getOCRWorker().then(worker =>
+          worker.recognize(file)
+        ),
+        detectBarcode(file)
+      ]);
+
+    // Both checks must finish; an identified prohibited route takes priority.
+    const textDecision=ocrCheck.status==='fulfilled'
+      ?inspectText(ocrCheck.value?.data?.text)
+      :{status:'review',reason:'Text recognition unavailable: '+String(ocrCheck.reason?.message||ocrCheck.reason?.name||'Unknown error').slice(0,80)};
+    const barcodeDecision=barcodeCheck.status==='fulfilled'
+      ?inspectCodes(barcodeCheck.value)
+      :{status:'review',reason:'Barcode check unavailable: '+String(barcodeCheck.reason?.name||'Unknown error').slice(0,80)};
+    const decision=[textDecision,barcodeDecision].find(r=>r.status==='reject')
+      ||[textDecision,barcodeDecision].find(r=>r.status==='review')
+      ||textDecision;
+    return decision;
+}
+
 export async function scanPhotos(
   files,
   onProgress = () => {}
@@ -300,24 +381,7 @@ export async function scanPhotos(
     }
 
     try {
-      const [ocrCheck,barcodeCheck] =
-      await Promise.allSettled([
-        getOCRWorker().then(worker =>
-          worker.recognize(file)
-        ),
-        detectBarcode(file)
-      ]);
-
-    // Both checks must finish; an identified prohibited route takes priority.
-    const textDecision=ocrCheck.status==='fulfilled'
-      ?inspectText(ocrCheck.value?.data?.text)
-      :{status:'review',reason:'Text recognition unavailable: '+String(ocrCheck.reason?.message||ocrCheck.reason?.name||'Unknown error').slice(0,80)};
-    const barcodeDecision=barcodeCheck.status==='fulfilled'
-      ?inspectCodes(barcodeCheck.value)
-      :{status:'review',reason:'Barcode check unavailable: '+String(barcodeCheck.reason?.name||'Unknown error').slice(0,80)};
-    const decision=[textDecision,barcodeDecision].find(r=>r.status==='reject')
-      ||[textDecision,barcodeDecision].find(r=>r.status==='review')
-      ||textDecision;
+      const decision=await checkedPhoto(file);
 
       results.push({
         name: file.name,
