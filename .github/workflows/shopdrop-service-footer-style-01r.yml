@@ -1,0 +1,212 @@
+name: ShopDrop SERVICE-FOOTER-STYLE-01R - readable green bottom panels and buttons
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install styling or restore exact previous pages
+        type: choice
+        options:
+        - install
+        - rollback
+        default: install
+        required: true
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-service-footer-style-01r.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-service-footer-style-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 1
+    - name: Guard exact original sources, back up and install reversible styling
+      id: install
+      env:
+        MODE: ${{ inputs.mode || 'install' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        export STYLE_FILE="$RUNNER_TEMP/shopdrop-service-footer-style-01.css"
+        cat > "$STYLE_FILE" <<'CSS'
+        /* SERVICE-FOOTER-STYLE-01: these two division pages' existing bottom sections only. */
+        @media screen and (forced-colors:none) {
+         body > section:is(#v26ServiceExtension,#v26DispatchExtension,.v26DraftControls,.v26AvailabilityLink,.v26ReportListing),
+         body > #shopdropV26Status:not(:empty) {
+           box-sizing:border-box;
+           width:calc(100% - 24px);
+           max-width:918px;
+           margin:8px auto;
+           padding:12px;
+           color:#17202a;
+           border:1px solid rgba(255,255,255,.94);
+           border-radius:12px;
+           overflow-wrap:anywhere;
+           box-shadow:none;
+         }
+         body > section:is(#v26ServiceExtension,#v26DispatchExtension),
+         body > #shopdropV26Status:not(:empty) {
+           background:rgba(235,248,235,.88)!important;
+         }
+         body > section:is(.v26DraftControls,.v26AvailabilityLink,.v26ReportListing) {
+           background:transparent!important;
+         }
+         body > section:is(#v26ServiceExtension,#v26DispatchExtension) > h2,
+         body > section.v26ReportListing > h2 {
+           font-size:clamp(19px,4.8vw,23px);
+           line-height:1.3;
+           margin:0 0 10px;
+         }
+         body > section.v26ReportListing > h2 {
+           background:rgba(235,248,235,.88);
+           border-radius:9px;
+           padding:8px 10px;
+         }
+         body > section:is(#v26ServiceExtension,#v26DispatchExtension) > p {
+           margin:0 0 10px;
+           font-size:15px;
+           line-height:1.5;
+         }
+         body > section:is(#v26ServiceExtension,#v26DispatchExtension) > p:last-child {margin-bottom:0;}
+         body > section:is(.v26AvailabilityLink,.v26ReportListing) > p {margin:0;padding:0;background:transparent;}
+         body > section.v26DraftControls > button:not([hidden]),
+         body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:not([hidden]) {
+           display:flex;
+           align-items:center;
+           justify-content:center;
+           box-sizing:border-box;
+           width:100%;
+           min-height:46px;
+           padding:11px 10px;
+           margin:0;
+           background:linear-gradient(145deg,rgba(5,77,60,.84),rgba(0,48,38,.88));
+           color:#fff;
+           border:1px solid #9cc6b8;
+           border-radius:9px;
+           text-align:center;
+           text-decoration:none;
+           font:700 15px/1.35 Arial,sans-serif;
+           white-space:normal;
+           overflow-wrap:anywhere;
+           cursor:pointer;
+         }
+         body > section.v26DraftControls > button + button {margin-top:8px;}
+         body > section.v26DraftControls > button:disabled {opacity:.65;cursor:default;}
+         body > section.v26DraftControls > button:focus-visible,
+         body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:focus-visible {
+           outline:3px solid #17202a;outline-offset:2px;
+         }
+         body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:hover,
+         body > section.v26DraftControls > button:not(:disabled):hover {background:rgba(0,48,38,.94);}
+        }
+        CSS
+        cat > "$RUNNER_TEMP/shopdrop-service-footer-style-01.py" <<'PYTHON'
+        from pathlib import Path
+        import hashlib,json,os,subprocess
+        BRANCH='shopdrop-phase6-integration'
+        EXPECTED={
+         'services.html':'787a12ae8dea4cbe3ae48b9d80a8fd3cf47dd449',
+         'dispatching.html':'01c3e1fbb35c2842968823aadb69110e5ab4d2ab',
+        }
+        STYLE=Path(os.environ['STYLE_FILE']).read_bytes()
+        BLOCK=b'<style id="shopdrop-service-footer-style-01">\n'+STYLE+b'</style>\n'
+        BACKUP=Path('backups/service-footer-style-01/public')
+        MARKER=b'</head>'
+        def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+        def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+        def transform(raw,name):
+         assert raw.count(MARKER)==1 and BLOCK not in raw,'Unexpected head: '+name
+         id_=b'v26ServiceExtension' if name=='services.html' else b'v26DispatchExtension'
+         kind=b'service' if name=='services.html' else b'transport'
+         for marker in (b'<section id="'+id_+b'">',b'<section class="v26DraftControls">',b'<section class="v26AvailabilityLink">',b'<section class="v26ReportListing">',b'href="availability.html"',b'href="report-listing.html?kind='+kind+b'"',b'>Save Draft</button>',b'>Continue Draft</button>'):
+          assert marker in raw,'Missing expected section or link: '+name+' '+str(marker)
+         patched=raw.replace(MARKER,BLOCK+MARKER,1)
+         assert patched.count(BLOCK)==1 and patched.replace(BLOCK,b'',1)==raw,'Non-style changes detected'
+         return patched
+
+        def main():
+         mode=os.environ['MODE'];assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+         assert git('branch','--show-current')==BRANCH and not git('status','--porcelain'),'Unexpected branch or dirty tree'
+         plans=[]
+         for name,sha in EXPECTED.items():
+          target=Path('public')/name; backup=BACKUP/name; current=target.read_bytes()
+          if backup.exists(): original=backup.read_bytes();assert blob(original)==sha,'Backup mismatch: '+name
+          else: original=current;assert mode=='install' and blob(original)==sha,'Unexpected source: '+name
+          patched=transform(original,name)
+          assert current in (original,patched),'Page changed since backup: '+name
+          plans.append((name,target,backup,original,patched if mode=='install' else original))
+         # Only write once both exact-source guards and reversible transformations pass.
+         hashes={};allowed=set()
+         for name,target,backup,original,out in plans:
+          if not backup.exists():backup.parent.mkdir(parents=True,exist_ok=True);backup.write_bytes(original)
+          target.write_bytes(out)
+          assert backup.read_bytes()==original and target.read_bytes()==out
+          hashes[name]=hashlib.sha256(out).hexdigest();allowed.update((str(target),str(backup)))
+          subprocess.run(['git','add','--',str(target),str(backup)],check=True)
+         assert set(git('diff','--cached','--name-only').splitlines())<=allowed
+         assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+         # Backups are byte-exact copies of existing files, including historical whitespace.
+         # Verify the actual staged bytes, then lint only the changed published pages.
+         for name,target,backup,original,out in plans:
+          assert git('rev-parse',':'+str(backup))==blob(original),'Staged backup differs: '+name
+          assert git('rev-parse',':'+str(target))==blob(out),'Staged page differs: '+name
+         subprocess.run(['git','diff','--cached','--check','--',*[str(t) for _,t,_,_,_ in plans]],check=True)
+         with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('hashes='+json.dumps(hashes,separators=(',',':')),file=f)
+         print('PASS: exact original HTML restored by removing style block; links, scripts, text and existing backgrounds unchanged')
+        if __name__=='__main__':main()
+        PYTHON
+        python3 "$RUNNER_TEMP/shopdrop-service-footer-style-01.py"
+        if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+        git config user.name 'ShopDrop Integration'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git commit -m "SERVICE-FOOTER-STYLE-01R: $MODE bottom section styling"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+    - install
+    - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Verify exact published pages
+      env:
+        EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYTHON'
+        import hashlib,json,os,re,time,urllib.request
+        expected=json.loads(os.environ['EXPECTED_HASHES'])
+        assert set(expected)=={'services.html','dispatching.html'} and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+        for name,digest in expected.items():
+         for attempt in range(12):
+          try:
+           url='https://shopadrop.co.za/'+name+'?verify-service-footer-style-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+           req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+           with urllib.request.urlopen(req,timeout=20) as r:data=r.read(2000000)
+           if hashlib.sha256(data).hexdigest()==digest:print('PASS:',name,'matches exact tested source');break
+          except Exception as e:print(name,type(e).__name__)
+          if attempt<11:time.sleep(10)
+         else:raise SystemExit('Published file mismatch: '+name)
+        PYTHON
