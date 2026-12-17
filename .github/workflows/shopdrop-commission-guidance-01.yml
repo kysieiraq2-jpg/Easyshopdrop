@@ -1,0 +1,154 @@
+name: ShopDrop COMMISSION-GUIDANCE-01 - consistent fee and payment protection wording
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install informational wording or restore original pages
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-commission-guidance-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-commission-guidance-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hashes: ${{ steps.install.outputs.page_hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Check original source, preserve all functional code, back up and install wording
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-commission-guidance-01.py" <<'PYTHON'
+          from pathlib import Path
+          from collections import Counter
+          from html.parser import HTMLParser
+          import hashlib,json,os,subprocess
+          BRANCH='shopdrop-phase6-integration'
+          BACKUP=Path('backups/commission-guidance-01')
+          SPEC=json.loads('{"public/index.html":{"sha":"49f3804cab1be3538ab810ad79af78572d0dcc88","edits":[["<p><strong>Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission — neither buyers nor sellers pay an extra processing fee.</strong></p>","<p><strong>Commission covers standard card and EFT processing and helps support secure transactions and fraud safeguards. No extra standard Shop&amp;Drop processing fee.</strong></p>"],["<p><strong>Transport Services &amp; Equipment Hire • Other Services</strong></p>","<p><strong>Transport Services &amp; Equipment Hire • Other Services • Pets &amp; Livestock (coming soon) • Affordable Second-Hand Vehicles (coming soon)</strong></p>"],["<p><strong>Easy, convenient shopping • Payment verification &amp; fraud safeguards • Courier arrangements at checkout</strong></p>","<p><strong>Easy, convenient shopping • Payment verification &amp; fraud safeguards • Courier arrangements at checkout where required</strong></p>"]]},"public/sell-item.html":{"sha":"2ef8a90153c164a7e01c2503d0e0449600a6f97a","edits":[["<details class=\\"sd-sell-help01\\"><summary>About selling on Shop&amp;Drop</summary>","<details class=\\"sd-sell-help01\\"><summary style=\\"cursor:pointer;font-weight:700\\">Why Shop&amp;Drop charges commission</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. For ordinary products, the rate applies to each item or complete combo. The buyer pays the displayed total including applicable courier charges. Once payment services are activated, seller funds are released only after independently verified courier collection, subject to payment and dispute safeguards. Buyer delivery confirmation remains separate. These safeguards help reduce fraud.</p></details>\\n<details class=\\"sd-sell-help01\\"><summary>About selling on Shop&amp;Drop</summary>"]]},"public/product-shopping-194a.html":{"sha":"9880252b544a997fb88715d819573b148a57d6de","edits":[["<a class=\\"product-menu-194a\\" href=\\"./index.html\\">Back to Home</a>","<details style=\\"background:rgba(235,248,235,.90);color:#17202a;border:1px solid #bad5c3;border-radius:9px;padding:10px 12px;margin:12px 0;line-height:1.45\\"><summary style=\\"cursor:pointer;font-weight:700\\">Why Shop&amp;Drop charges commission</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. For ordinary products, the rate applies to each item or complete combo. The buyer pays the displayed total including applicable courier charges. Once payment services are activated, seller funds are released only after independently verified courier collection, subject to payment and dispute safeguards. Buyer delivery confirmation remains separate. These safeguards help reduce fraud.</p></details>\\n<a class=\\"product-menu-194a\\" href=\\"./index.html\\">Back to Home</a>"]]},"public/services.html":{"sha":"a48f70fc04b6e5c0f6b57662038cb0be7ae88c8d","edits":[["<details class=\\"sd-help01\\"><summary>About this section</summary>","<details class=\\"sd-help01\\"><summary style=\\"cursor:pointer;font-weight:700\\">Why Shop&amp;Drop charges commission</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. The rate applies to the agreed service booking amount. Once payment services are activated, the customer pays at checkout and funds are held under the approved payment arrangement. The provider is paid only after the agreed service is completed and the customer-held six-digit Completion PIN is verified, subject to the applicable safeguards. No courier charge applies. This helps reduce fraud.</p></details>\\n<details class=\\"sd-help01\\"><summary>About this section</summary>"]]},"public/dispatching.html":{"sha":"7f22acf7b90c35779d9923e6123710441ea6b639","edits":[["<details class=\\"sd-help01\\"><summary>About this section</summary>","<details class=\\"sd-help01\\"><summary style=\\"cursor:pointer;font-weight:700\\">Why Shop&amp;Drop charges commission</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. The rate applies to the agreed transport or hire booking amount. Once payment services are activated, the customer pays at checkout and funds are held under the approved payment arrangement. The provider is paid only after the agreed transport task or hire is completed and the customer-held six-digit Completion PIN is verified, subject to the applicable safeguards. No ordinary parcel courier charge applies. This helps reduce fraud.</p></details>\\n<details class=\\"sd-help01\\"><summary>About this section</summary>"]]},"public/pets-livestock.html":{"sha":"31eb737fa549900d9ddd90bd21c3e70a8ea537c3","edits":[["<details><summary>How to buy and receive your item</summary><p>When this division opens, choose a fixed-price advertisement, add it to your bag and make one payment at checkout. The approved escrow arrangement must verify the payment and hold the funds. The buyer and seller will then receive the necessary contact details privately and arrange inspection and collection together. There will be no ordinary courier charge at Shop&amp;Drop checkout.</p><p>Give the six-digit completion PIN to the seller only after inspection, acceptance and handover. If there is a problem, do not give the PIN; contact Shop&amp;Drop support. Payment release and refund arrangements must be verified before launch.</p></details>","<details><summary>How secure payment &amp; handover will work</summary><p>When this division opens, choose a fixed-price advertisement, add it to your bag and make one payment at checkout. Under the planned TradeSafe escrow arrangement, verified funds will be held securely, not paid immediately to the seller. After verified payment, the necessary contact details will be shared privately with both parties so they can arrange inspection and collection or suitable transport.</p><p>Inspect the animal or complete livestock bundle and confirm that the advertisement, condition and required documentation are satisfactory. Give the six-digit Completion PIN to the seller only after accepted handover. Verified completion is required before funds can be released. If there is a problem, do not give the PIN; contact Shop&amp;Drop support so Admin can investigate. No payment or refund is promised before the provider terms and safeguards are confirmed.</p></details>"],["<details><summary>Prices, fees &amp; collection</summary><p>Advertising will be free. The existing Shop&amp;Drop fee structure remains 10% on the provider or seller amount below R1,000 and 7% from R1,000 upward. The customer will see the total before paying. No ordinary courier fee will be added for this division. Collection or suitable transport will be arranged privately between the buyer and seller after verified payment.</p><p>Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payments are activated.</p></details>","<details><summary>Prices, commission &amp; collection</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. The rate applies to each animal or complete bundle at its fixed seller price. The total will be shown before payment. No ordinary courier charge will be added at checkout; the buyer and seller arrange collection or transport privately after verified payment.</p><p>These safeguards help reduce fraud. Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payment activation.</p></details>"]]},"public/affordable-vehicles.html":{"sha":"a6c5f8bd4bec9ad623eb1f5d91fb635f5bea8e13","edits":[["<details><summary>How to buy and receive your item</summary><p>When this division opens, choose a fixed-price advertisement, add it to your bag and make one payment at checkout. The approved escrow arrangement must verify the payment and hold the funds. The buyer and seller will then receive the necessary contact details privately and arrange inspection and collection together. There will be no ordinary courier charge at Shop&amp;Drop checkout.</p><p>Give the six-digit completion PIN to the seller only after inspection, acceptance and handover. If there is a problem, do not give the PIN; contact Shop&amp;Drop support. Payment release and refund arrangements must be verified before launch.</p></details>","<details><summary>How secure payment &amp; handover will work</summary><p>When this division opens, choose a fixed-price advertisement, add it to your bag and make one payment at checkout. Under the planned TradeSafe escrow arrangement, verified funds will be held securely, not paid immediately to the seller. After verified payment, the necessary contact details will be shared privately with both parties so they can arrange inspection and collection or suitable transport.</p><p>Inspect the vehicle or accessory and confirm that the advertisement, condition and required documentation are satisfactory. Give the six-digit Completion PIN to the seller only after accepted handover. Verified completion is required before funds can be released. If there is a problem, do not give the PIN; contact Shop&amp;Drop support so Admin can investigate. No payment or refund is promised before the provider terms and safeguards are confirmed.</p></details>"],["<details><summary>Prices, fees &amp; collection</summary><p>Advertising will be free. The existing Shop&amp;Drop fee structure remains 10% on the provider or seller amount below R1,000 and 7% from R1,000 upward. The customer will see the total before paying. No ordinary courier fee will be added for this division. Collection or suitable transport will be arranged privately between the buyer and seller after verified payment.</p><p>Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payments are activated.</p></details>","<details><summary>Prices, commission &amp; collection</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The agreed commission for this division is a flat 5% of the seller\'s fixed price. The final customer price, including commission, must not exceed R100,000. EFT is the preferred payment method; card payments will only be available within confirmed provider limits. The total will be shown before payment. No ordinary courier charge will be added at checkout; the buyer and seller arrange collection or transport privately after verified payment.</p><p>These safeguards help reduce fraud. Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payment activation.</p></details>"]]},"public/help.html":{"sha":"20a1f263793b0ecb1993d88ccbedd0234a29d0bb","edits":[["<p><strong>NO extra card or EFT processing fees</strong> for buyers or sellers. Shop&amp;Drop covers standard processing costs from its 7% or 10% commission.</p>","<p><strong>No extra standard Shop&amp;Drop card or EFT processing fee.</strong> Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply.</p>"],["<p><strong>Shop&amp;Drop covers standard card and EFT payment-processing costs from its 7% or 10% commission. Neither the buyer nor the seller pays an additional Shop&amp;Drop processing fee.</strong> For physical products the 10% or 7% rate is applied to each unit’s advertised seller price, not to the combined order total. The buyer sees the product subtotal, applicable marketplace commission and verified delivery charge before authorizing payment. Separate charges imposed by a customer’s own bank are outside Shop&amp;Drop’s control.</p>","<p><strong>Commission and payment protection:</strong> 10% below R1,000 and 7% from R1,000 upward for ordinary products, Other Services, Transport Services &amp; Equipment Hire and the planned Pets &amp; Livestock division. For ordinary products, commission is applied to each unit’s advertised seller price, not the combined order total. For services and hire it applies to the agreed booking amount. The planned Affordable Second-Hand Vehicles division has a flat 5% commission and a maximum final customer price of R100,000. The customer sees the full price and any applicable courier charge before authorizing payment. Separate charges imposed by a customer’s own bank are outside Shop&amp;Drop’s control.</p>"],["<div class=box><h2>Orders, references and tracking</h2>","<div class=box><h2>Pets &amp; Livestock and Affordable Second-Hand Vehicles — coming soon</h2><details><summary>Secure fixed-price sales and handover</summary><p>These independent divisions are not yet open for advertisements or payments. Under the planned TradeSafe escrow arrangement the buyer will pay once at checkout, and verified funds will be held. The parties receive necessary contact details privately after verified payment and arrange inspection and collection. No ordinary parcel courier fee applies. The seller will be paid only after accepted handover and verification of the buyer-held six-digit Completion PIN, subject to the approved provider terms and safeguards. If there is a problem, keep the PIN private and contact Shop&amp;Drop support.</p></details></div><div class=box><h2>Orders, references and tracking</h2>"]]}}')
+
+          def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          class Snapshot(HTMLParser):
+           def __init__(self,data):
+            super().__init__(convert_charrefs=False);self.controls=[];self.links=[];self.ids=[];self.scripts=[];self.styles=[];self.images=[];self.capture=None;self.feed(data.decode('utf-8'));self.close()
+           def handle_starttag(self,tag,attrs):
+            a=dict(attrs)
+            if 'id' in a:self.ids.append((tag,a['id'],tuple(attrs)))
+            if tag in ('input','form','button','select','option','textarea'):self.controls.append((tag,tuple(attrs)))
+            if tag=='a':self.links.append(tuple(attrs))
+            if tag=='img':self.images.append(tuple(attrs))
+            if tag in ('script','style'):
+             self.capture=(tag,tuple(attrs),[])
+           def handle_data(self,data):
+            if self.capture:self.capture[2].append(data)
+           def handle_endtag(self,tag):
+            if self.capture and self.capture[0]==tag:
+             record=(self.capture[1],''.join(self.capture[2]));(self.scripts if tag=='script' else self.styles).append(record);self.capture=None
+
+          def transform(raw,entry):
+           s=raw.decode('utf-8')
+           for old,new in entry['edits']:
+            assert s.count(old)==1,'Missing or repeated exact text anchor: '+old[:150]
+            s=s.replace(old,new,1)
+           return s.encode('utf-8')
+          def validate(before,after,entry):
+           a,b=Snapshot(before),Snapshot(after)
+           for key in ('controls','links','ids','scripts','styles','images'):
+            assert getattr(a,key)==getattr(b,key),'Original functional HTML changed: '+key
+           s=after.decode('utf-8')
+           for old,new in reversed(entry['edits']):
+            assert s.count(new)==1,'Unexpected modified text'
+            s=s.replace(new,old,1)
+           assert s.encode('utf-8')==before,'Change outside approved wording'
+           assert b'commission' in after.lower()
+          def main():
+           mode=os.environ['MODE'];assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+           assert not git('status','--porcelain'),'Working tree is not clean'
+           originals={};patched={};states=set()
+           for name,entry in SPEC.items():
+            p=Path(name);bp=BACKUP/p;current=p.read_bytes()
+            if bp.exists():
+             before=bp.read_bytes();assert blob(before)==entry['sha'],'Original backup mismatch: '+name
+            else:
+             assert mode=='install' and blob(current)==entry['sha'],'Unexpected original source: '+name;before=current
+            after=transform(before,entry);validate(before,after,entry)
+            assert current in (before,after),'Unexpected newer edits: '+name
+            states.add('original' if current==before else 'installed');originals[p]=before;patched[p]=after
+           assert len(states)==1,'Unexpected partial installation'
+           # All source and preservation checks happen before any write.
+           output=patched if mode=='install' else originals
+           for p,before in originals.items():
+            bp=BACKUP/p
+            if not bp.exists():bp.parent.mkdir(parents=True,exist_ok=True);bp.write_bytes(before)
+            assert bp.read_bytes()==before
+           for p,data in output.items():p.write_bytes(data);assert p.read_bytes()==data
+           allowed=set(originals)|{BACKUP/p for p in originals}
+           subprocess.run(['git','add','--',*[str(p) for p in sorted(allowed)]],check=True)
+           assert set(git('diff','--cached','--name-only').splitlines())<={str(p) for p in allowed}
+           assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+           subprocess.run(['git','diff','--cached','--check','--','public'],check=True)
+           with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('page_hashes='+json.dumps({p.name:hashlib.sha256(data).hexdigest() for p,data in output.items()},separators=(',',':')),file=f)
+           print('PASS: exact source guards, unchanged links, scripts, styles, IDs and controls; text-only changes; exact rollback retained')
+          if __name__=='__main__':main()
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-commission-guidance-01.py"
+          if git diff --cached --quiet; then echo "Already in verified requested state"; exit 0; fi
+          git config user.name "ShopDrop Integration"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "COMMISSION-GUIDANCE-01: $MODE consistent fee and protection wording"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact published information pages
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.page_hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          required={'index.html','sell-item.html','product-shopping-194a.html','services.html','dispatching.html','pets-livestock.html','affordable-vehicles.html','help.html'}
+          assert set(expected)==required and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-commission-guidance-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as r:data=r.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS:',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
