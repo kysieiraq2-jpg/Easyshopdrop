@@ -35,7 +35,7 @@
   const screenedSelections=new WeakMap();
 
   async function scanGalleryBytes(blobs,onProgress=()=>{}){
-    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
+    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=admin2-photo-rate-01');
     if(typeof scanner.scanPhotos!=='function')throw Error('Photograph screening unavailable. Refresh and try again.');
     const results=await scanner.scanPhotos(blobs,onProgress);
     if(!Array.isArray(results)||results.length!==blobs.length){
@@ -55,7 +55,7 @@
   async function precheckGallery(files){
     const selected=Array.from(files||[]);
     if(selected.length<1||selected.length>6)return;
-    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
+    const scanner=await import('./shopdrop-free-photo-screen.mjs?v=admin2-photo-rate-01');
     return scanner.scanPhotos(selected);
   }
 

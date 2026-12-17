@@ -181,7 +181,11 @@ function resultCode(result){
 async function decodeCode(reader,url){
   try{return resultCode(await reader.decodeFromImageUrl(url));}
   catch(error){
-    if(error?.name==='NotFoundException'||error?.constructor?.name==='NotFoundException')return null;
+    // ADMIN2-PHOTO-RATE-01: minified ZXing exception names are not stable.
+    // A genuine no-code result is normal; all other decoder failures still block screening.
+    const NotFound=globalThis.ZXing?.NotFoundException;
+    if((typeof NotFound==='function' && error instanceof NotFound)||
+       error?.name==='NotFoundException'||error?.constructor?.name==='NotFoundException')return null;
     throw error;
   }
 }

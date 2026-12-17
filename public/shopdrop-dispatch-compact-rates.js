@@ -175,9 +175,11 @@
       );
 
       const priceInput = make('input');
-      priceInput.type = 'number';
-      priceInput.min = '0.01';
-      priceInput.step = '0.01';
+      // ADMIN2-PHOTO-RATE-01: decimal text avoids the browser's numeric stepper.
+      // Keep the authoritative shared rate field and collector unchanged.
+      priceInput.type = 'text';
+      priceInput.inputMode = 'decimal';
+      priceInput.dataset.shopdropExactRate = '1';
       priceInput.placeholder = 'Example: 850.00';
       priceInput.required = true;
 
@@ -249,8 +251,17 @@
       active.set(currentUnit, card);
 
       function sync() {
+        const raw = priceInput.value;
+        const normalized = raw.replace(',', '.');
+        const amount = Number(normalized);
+        const valid = /^\d+(?:\.\d{1,2})?$/.test(normalized) &&
+          Number.isFinite(amount) && amount >= 0.01 && amount <= 9999999999;
+        priceInput.setCustomValidity(raw && !valid
+          ? 'Enter a positive rand amount with no more than two decimal places.' : '');
+        // Never silently round or decrement the entered price.
+        // Invalid values stay in the visible field for correction, not in the saved rate.
         synchronize(currentUnit, {
-          price: priceInput.value,
+          price: valid ? normalized : '',
           duration: durationInput.value,
           capacity: capacityInput.value
         });
@@ -284,6 +295,7 @@
         'input',
         sync
       );
+      priceInput.addEventListener('change', sync);
 
       durationInput.addEventListener(
         'input',

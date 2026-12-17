@@ -225,7 +225,7 @@
               try {
               // Reuse a completed exact-byte check, or check new bytes before any storage write.
               if(selected.length){
-                const scanner=await import('./shopdrop-free-photo-screen.mjs?v=advert-flow-01');
+                const scanner=await import('./shopdrop-free-photo-screen.mjs?v=admin2-photo-rate-01');
                 const results=await scanner.scanPhotos(selected.map(item=>item.blob));
                 const failed=results.find(r=>r?.status!=='preliminary_pass');
                 if(results.length!==selected.length||!Array.from(results).every(r=>r?.status==='preliminary_pass'))
@@ -409,7 +409,7 @@
       if (!selected.length) return [];
 
       const scanner = await import(
-        './shopdrop-free-photo-screen.mjs?v=advert-flow-01'
+        './shopdrop-free-photo-screen.mjs?v=admin2-photo-rate-01'
       );
 
       const files = selected.map(

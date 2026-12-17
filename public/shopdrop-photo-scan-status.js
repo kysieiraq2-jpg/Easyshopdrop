@@ -48,7 +48,7 @@
 
     try{
       const module=await import(
-        './shopdrop-free-photo-screen.mjs?v=advert-flow-01'
+        './shopdrop-free-photo-screen.mjs?v=admin2-photo-rate-01'
       );
 
       if(run!==sequence)return;
