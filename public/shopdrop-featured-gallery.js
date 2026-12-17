@@ -71,7 +71,7 @@ function mount(doc){
  function onBatch(items){
   const fragment=doc.createDocumentFragment();
   for(const item of items){
-   const tile=doc.createElement('a');tile.className='featured-tile';tile.href='./product.html?id='+encodeURIComponent(item.id);
+   const tile=doc.createElement('a');tile.className='featured-tile';tile.href='./product.html?id='+encodeURIComponent(item.id)+'#shopdropProductPhotos01';
    const photo=doc.createElement('div');photo.className='featured-photo';
    const placeholder=doc.createElement('span');placeholder.textContent='Photograph unavailable';photo.append(placeholder);
    if(item.photo){const image=doc.createElement('img');image.alt=item.title;image.loading='lazy';image.decoding='async';image.addEventListener('error',()=>image.remove(),{once:true});image.src=item.photo;photo.append(image);}

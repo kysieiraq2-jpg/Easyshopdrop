@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const rules=Object.freeze({
+ 'shopdrop-division-advertise-01.html':{division:'division'},
  'my-banking-details-pay01a.html':{},
  'sell-item.html':{},
  'account.html':{},
@@ -30,7 +31,7 @@ const rules=Object.freeze({
  'customer-dispute-evidence-199gb.html':{dispute_id:'uuid',booking_type:'type',booking_id:'uuid',role:'role'}
 });
 const accountSections=new Set(['orders','seller-courier-pickup-panel','shopdropPaymentPurpose195a','notifications','shopdropAccountProfile199r']);
-const valid={uuid:v=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v),ref:v=>/^[A-Za-z0-9_-]{1,120}$/.test(v),token:v=>/^[a-z_]{1,32}$/.test(v),role:v=>['customer','provider','buyer','seller'].includes(v),type:v=>['service','dispatch'].includes(v),flag:v=>v==='1'};
+const valid={uuid:v=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v),ref:v=>/^[A-Za-z0-9_-]{1,120}$/.test(v),token:v=>/^[a-z_]{1,32}$/.test(v),role:v=>['customer','provider','buyer','seller'].includes(v),type:v=>['service','dispatch'].includes(v),flag:v=>v==='1',division:v=>['pets','vehicles'].includes(v)};
 function safe(raw){
  if(typeof raw!=='string'||raw.length>900)return null;
  const match=/^(?:\.\/)?([a-z0-9-]+\.html)(?:\?([^#]*))?(?:#([A-Za-z0-9-]+))?$/.exec(raw);

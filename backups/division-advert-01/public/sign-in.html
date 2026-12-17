@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign In | Shop&Drop</title><style>*{box-sizing:border-box}body{margin:0;font:16px Arial;background:#f4f6f8;color:#17202a}.wrap{max-width:650px;margin:auto;padding:24px}.card{background:#fff;padding:24px;border-radius:14px;margin:18px 0}input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px}button{background:#0f766e;color:#fff;border:0}.note{background:#eef2ff;padding:14px;border-radius:10px}.message{padding:12px;background:#fff7ed;border-radius:8px}</style><style>
+/* SHOPDROP VISUAL RESTART 03A: page-specific presentation only. Original code retained. */
+@media screen and (forced-colors:none) {
+ body {background-color:#e0eee1;isolation:isolate;min-height:100vh;}
+ body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('./shopdrop-destination-sign-in-03a.webp') center center/cover no-repeat;}
+ body > main {background:transparent;}
+ body > main > h1 {background:rgba(238,250,237,.86);color:#17202a;border-radius:10px;padding:8px 10px;}
+ body > main > a:first-child {display:inline-block;background:rgba(5,75,59,.87);color:#fff;border:1px solid #a4cbb8;border-radius:9px;padding:10px 12px;text-decoration:none;}
+ body > main > a:first-child:hover {background:rgba(0,48,38,.95);}
+ body > main :is(a,button,input,select,textarea):focus-visible {outline:3px solid #075a49;outline-offset:2px;}
+
+ main.wrap > section.card {background:transparent;border:1px solid rgba(255,255,255,.94);box-shadow:none;}
+ main.wrap > .note,main.wrap > section.card > p:not([hidden]):not(.message),main.wrap #form > p:not([hidden]) {background:rgba(235,248,235,.85);color:#17202a;border-radius:9px;padding:8px 10px;}
+ main.wrap #form > label {display:block;background:rgba(235,248,235,.85);color:#17202a;border-radius:7px;padding:6px 8px;}
+ main.wrap #form > button:not(:disabled) {background:rgba(5,75,59,.88);color:#fff;border:1px solid #a4cbb8;}
+ main.wrap #form > button:not(:disabled):hover {background:rgba(0,48,38,.95);}
+ main.wrap > section.card > p:not([hidden]) > a {color:#075a49;font-weight:700;}
+ main.wrap #form > input {background-color:#fff;color:#17202a;}
+ main.wrap > aside.shopdrop-purpose-195a {background:transparent;border:1px solid rgba(255,255,255,.94);border-radius:12px;padding:10px;}
+ main.wrap > aside.shopdrop-purpose-195a > .purpose-note-195a {background:rgba(235,248,235,.85);color:#17202a;margin:0;}
+
+}
+</style>
+</head><body><main class=wrap><a href="./index.html">← Shop&Drop</a><h1>Sign in to Shop&Drop</h1><div class=note>Browse Shop&Drop without signing in. Sign in when you want to buy, sell, list a service, request transport, track your transactions or manage your account.</div><section class=card><form id=form><label>Email</label><input id=email type=email required autocomplete=email><label>Password</label><input id=password type=password required autocomplete=current-password><button>Sign in</button></form><p id=message class=message hidden></p>
+<aside id="shopdropResendPanel01" aria-label="Email confirmation assistance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;overflow-wrap:anywhere;">
+  <strong>Already registered but waiting for your confirmation email?</strong>
+  <p style="margin:8px 0">Enter your registered email address in the Email field above and request a fresh confirmation link. No password is needed for this request. Check your inbox and spam folder. Do not create another account.</p>
+  <button type="button" id="shopdropResend01" aria-describedby="shopdropResendStatus01" disabled>Resend Confirmation Email</button>
+  <p id="shopdropResendStatus01" role="status" aria-live="polite" style="margin:8px 0 0"></p>
+</aside>
+<p>New to Shop&Drop? <a href="./register.html">Create your free account</a>.</p></section></main><script src="./common.js"></script>
+<script src="./v26-consolidated.js"></script><script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const client=createClient('https://dtkdvvxpwonywtsgqmdx.supabase.co','sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const formEl=document.getElementById('form');
+const messageEl=document.getElementById('message');
+formEl.addEventListener('submit',async(event)=>{
+ event.preventDefault();
+ const submit=formEl.querySelector('button');submit.disabled=true;
+ try{
+  const {data,error}=await client.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
+  if(error)throw error;
+  const {data:verified,error:verifyError}=await client.auth.getUser();
+  if(verifyError||!verified.user||verified.user.id!==data.user?.id)throw Error('Account verification failed.');
+  document.getElementById('password').value='';
+  const destination=window.ShopDropReturn199h?.requested()||'./account.html';
+  ShopDrop.msg(messageEl,'Signed in successfully. Opening your selected page...');
+  window.location.assign(destination);
+ }catch(error){ShopDrop.msg(messageEl,error.message||'Sign-in failed.','error')}
+ finally{submit.disabled=false}
+});
+
+// AUTH-RESEND-01: use the existing authenticated project's public Auth client.
+// No changes to signup, sign-in, password handling or existing redirects.
+(function mountShopDropResend01(authClient) {
+  const button = document.getElementById('shopdropResend01');
+  const status = document.getElementById('shopdropResendStatus01');
+  const emailField = document.getElementById('email');
+  const originalForm = document.getElementById('form');
+  if (!button || !status || !emailField || !originalForm ||
+      typeof authClient?.auth?.resend !== 'function') return;
+
+  const KEY = 'shopdrop_confirmation_resend_until_v1';
+  const DELAY = 60000;
+  const DESTINATION = 'https://shopadrop.co.za/';
+  let busy = false, until = 0, timer;
+  const say = text => { status.textContent = text; };
+
+  function remaining() {
+    const now = Date.now();
+    let shared = 0;
+    try {
+      const value = Number(localStorage.getItem(KEY));
+      if (Number.isFinite(value) && value > now) shared = Math.min(value, now + DELAY);
+    } catch (_) { /* Storage can be blocked; retain the in-page delay. */ }
+    return Math.max(0, Math.ceil((Math.max(shared, until) - now) / 1000));
+  }
+  function refresh() {
+    clearTimeout(timer);
+    const seconds = remaining();
+    button.disabled = busy || seconds > 0;
+    button.textContent = busy ? 'Requesting confirmation email…' : seconds > 0
+      ? 'Resend confirmation email (' + seconds + 's)' : 'Resend Confirmation Email';
+    if (seconds > 0) timer = setTimeout(refresh, 1000);
+  }
+  function startDelay() {
+    until = Date.now() + DELAY;
+    try { localStorage.setItem(KEY, String(until)); } catch (_) {}
+  }
+
+  button.addEventListener('click', async function () {
+    if (busy || remaining() > 0) { refresh(); return; }
+    if (originalForm.querySelector('button')?.disabled) {
+      say('Please wait for your current registration or sign-in request to finish.');
+      return;
+    }
+    const email = emailField.value.trim();
+    if (!email || !emailField.checkValidity() || email.length > 254) {
+      say('Enter your registered email address in the email field above.');
+      emailField.focus();
+      return;
+    }
+    busy = true;
+    startDelay();
+    refresh();
+    say('Requesting a fresh confirmation link. Please do not register again.');
+    try {
+      const {error} = await authClient.auth.resend({
+        type: 'signup', email,
+        options: {emailRedirectTo: DESTINATION}
+      });
+      if (error) {
+        if (Number(error.status) === 429 || ['over_email_send_rate_limit','over_request_rate_limit'].includes(error.code)) {
+          say('Email requests are temporarily limited. Please try again later. Do not create another account.');
+        } else {
+          say('A new confirmation request could not be confirmed. If you have already verified your email, sign in. Otherwise try again later.');
+        }
+      } else {
+        say('If your registered email is still awaiting confirmation, a fresh confirmation email has been requested. Check your inbox and spam folder. Use the newest link, then sign in.');
+      }
+    } catch (_) {
+      say('The confirmation request could not be confirmed. Check your connection and try again later. If already confirmed, sign in.');
+    } finally {
+      startDelay();
+      busy = false;
+      refresh();
+    }
+  });
+  window.addEventListener('storage', event => { if (event.key === KEY) refresh(); });
+  refresh();
+})(client);
+
+</script><script src="v26-bridge.js"></script><script defer src="shopdrop-account-language.js"></script><script src="./shopdrop-auth-return-199ha.js?v=199t"></script></body></html>
