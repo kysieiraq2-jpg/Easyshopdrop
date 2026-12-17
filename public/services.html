@@ -161,6 +161,78 @@ main details.sd-help01 h1,main details.sd-help01 h2{font-size:19px;line-height:1
 main details.sd-help01 input,main details.sd-help01 select,main details.sd-help01 textarea{max-width:100%;}
 .service-search-view-193b #shopdropServiceCompactIntro01 h1{display:none;}
 </style>
+<style id="shopdrop-service-footer-style-01">
+/* SERVICE-FOOTER-STYLE-01: these two division pages' existing bottom sections only. */
+@media screen and (forced-colors:none) {
+ body > section:is(#v26ServiceExtension,#v26DispatchExtension,.v26DraftControls,.v26AvailabilityLink,.v26ReportListing),
+ body > #shopdropV26Status:not(:empty) {
+   box-sizing:border-box;
+   width:calc(100% - 24px);
+   max-width:918px;
+   margin:8px auto;
+   padding:12px;
+   color:#17202a;
+   border:1px solid rgba(255,255,255,.94);
+   border-radius:12px;
+   overflow-wrap:anywhere;
+   box-shadow:none;
+ }
+ body > section:is(#v26ServiceExtension,#v26DispatchExtension),
+ body > #shopdropV26Status:not(:empty) {
+   background:rgba(235,248,235,.88)!important;
+ }
+ body > section:is(.v26DraftControls,.v26AvailabilityLink,.v26ReportListing) {
+   background:transparent!important;
+ }
+ body > section:is(#v26ServiceExtension,#v26DispatchExtension) > h2,
+ body > section.v26ReportListing > h2 {
+   font-size:clamp(19px,4.8vw,23px);
+   line-height:1.3;
+   margin:0 0 10px;
+ }
+ body > section.v26ReportListing > h2 {
+   background:rgba(235,248,235,.88);
+   border-radius:9px;
+   padding:8px 10px;
+ }
+ body > section:is(#v26ServiceExtension,#v26DispatchExtension) > p {
+   margin:0 0 10px;
+   font-size:15px;
+   line-height:1.5;
+ }
+ body > section:is(#v26ServiceExtension,#v26DispatchExtension) > p:last-child {margin-bottom:0;}
+ body > section:is(.v26AvailabilityLink,.v26ReportListing) > p {margin:0;padding:0;background:transparent;}
+ body > section.v26DraftControls > button:not([hidden]),
+ body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:not([hidden]) {
+   display:flex;
+   align-items:center;
+   justify-content:center;
+   box-sizing:border-box;
+   width:100%;
+   min-height:46px;
+   padding:11px 10px;
+   margin:0;
+   background:linear-gradient(145deg,rgba(5,77,60,.84),rgba(0,48,38,.88));
+   color:#fff;
+   border:1px solid #9cc6b8;
+   border-radius:9px;
+   text-align:center;
+   text-decoration:none;
+   font:700 15px/1.35 Arial,sans-serif;
+   white-space:normal;
+   overflow-wrap:anywhere;
+   cursor:pointer;
+ }
+ body > section.v26DraftControls > button + button {margin-top:8px;}
+ body > section.v26DraftControls > button:disabled {opacity:.65;cursor:default;}
+ body > section.v26DraftControls > button:focus-visible,
+ body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:focus-visible {
+   outline:3px solid #17202a;outline-offset:2px;
+ }
+ body > section:is(.v26AvailabilityLink,.v26ReportListing) > p > a:hover,
+ body > section.v26DraftControls > button:not(:disabled):hover {background:rgba(0,48,38,.94);}
+}
+</style>
 </head>
 <body>
 <header>
