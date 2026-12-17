@@ -52,9 +52,9 @@
   }
   function draw(s){
     const dl=el('dl');
-    const entries=[['Provider amount',money(s.provider)],['Shop&Drop service fee ('+(s.provider<100000?'10%':'7%')+')',money(s.fee)],['Total payable',money(s.total)]];
+    const entries=[['Provider amount',money(s.provider)],['Secure transaction fee',money(s.fee)],['Total payable',money(s.total)]];
     entries.forEach(([label,value],i)=>{const d=el('div');if(i===2)d.className='total';d.append(el('dt',label),el('dd',value));dl.append(d);});
-    summary.replaceChildren(el('h2',s.row.title||'Transport booking'),el('p','Confirmed appointment: '+date(s.row.confirmed_at)),el('p','Quantity: '+s.row.quantity),dl,el('p','No courier charges. Payment provider activation is pending. Card and EFT payments are not yet available.'));
+    summary.replaceChildren(el('h2',s.row.title||'Transport booking'),el('p','Confirmed appointment: '+date(s.row.confirmed_at)),el('p','Quantity: '+s.row.quantity),dl,el('p',"The secure transaction fee covers standard card or EFT processing and supports secure payment holding, verification and release of funds under the approved payment arrangement once it is activated. For transport and equipment hire, release to the provider requires verified completion using the six-digit Completion PIN, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added."),el('p','No courier charges. Payment provider activation is pending. Card and EFT payments are not yet available.'));
     window.ShopDropReferences199dc?.lines(summary,s.row);
     summary.hidden=false;
     // PAY-04R: supplemental single-payment verification using the existing signed-in client.

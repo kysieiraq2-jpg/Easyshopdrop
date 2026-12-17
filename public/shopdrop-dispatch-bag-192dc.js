@@ -106,8 +106,8 @@
           card.append(el('p',`Requested start: ${date(row.starts_at)} SAST`),el('p',`Quantity: ${row.quantity}`));
           if(!row.booking_id) card.append(el('p',`Estimated end: ${date(row.ends_at)} SAST`));
           if(row.confirmed_at&&row.status==='confirmed') card.append(el('p',`Confirmed appointment: ${date(row.confirmed_at)} SAST`));
-          card.append(el('p',`Provider price: ${money(row.provider_amount)}`),el('p',`Shop&Drop service fee: ${money(row.commission)}`));
-          const total=el('p');total.append(el('strong',`Estimated total: ${money(row.total)}`));card.append(total);
+          card.append(el('p',`Transport or hire amount: ${money(row.provider_amount)}`));
+          card.append(el('p','Review the final payable amount at checkout.'));
           const appointmentLabels={saved:'Saved — send appointment request.',expired:'Expired — choose a new appointment.',awaiting_provider:'Awaiting provider confirmation.',alternative_proposed:'Provider has proposed another appointment.',confirmed:'Appointment confirmed.',declined:'Appointment declined.'};
           card.append(el('p',appointmentLabels[row.status]||'Check appointment status.'));
           if(row.booking_id) card.append(el('p','Payment status: '+(row.payment_status||'pending')));

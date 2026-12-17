@@ -286,7 +286,7 @@ main details.sd-help01 input,main details.sd-help01 select,main details.sd-help0
 
 <p class="muted">Browse service advertisements without registering. Sign in when making or managing a booking.</p>
 </details>
-<details class="sd-help01"><summary style="cursor:pointer;font-weight:700">Why Shop&amp;Drop charges commission</summary><p>Advertising and registration are free. Shop&amp;Drop uses its commission to cover standard card and EFT processing costs and to support secure payment verification, transaction records and dispute handling. No additional standard Shop&amp;Drop processing fee is charged; charges from your own bank may still apply. The commission is 10% below R1,000 and 7% from R1,000 upward. The rate applies to the agreed service booking amount. Once payment services are activated, the customer pays at checkout and funds are held under the approved payment arrangement. The provider is paid only after the agreed service is completed and the customer-held six-digit Completion PIN is verified, subject to the applicable safeguards. No courier charge applies. This helps reduce fraud.</p></details>
+
 <details class="sd-help01"><summary>About this section</summary>
 <b>Browse Other Services — FREE:</b>
 Explore approved service advertisements without registering.
@@ -470,13 +470,11 @@ function render(list,term=''){
    ' per '+(x.pricing_unit||'service')+
    ' · minimum '+(x.minimum_units||1)+' unit(s)';
 
-  const notice=document.createElement('p');
-  notice.className='muted';
-  notice.textContent='Published customer price includes the disclosed Shop&Drop marketplace service fee.';
+
 
   el.append(heading);
   if(imageValid)el.append(photo);
-  el.append(area,description,price,notice);
+  el.append(area,description,price);
 
   // Read-only customer preview. No booking or payment.
   const cents=Number(x.unit_price_cents);
@@ -528,7 +526,7 @@ function render(list,term=''){
       }
 
       total.textContent=
-        'Estimated customer total: '+
+        'Estimated service amount: '+
         ShopDrop.money(
           amount,x.currency_code
         );

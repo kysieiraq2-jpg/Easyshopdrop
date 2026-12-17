@@ -52,7 +52,7 @@
     if(row.town||row.province)card.append(el('p','Service area: '+[row.town,row.province].filter(Boolean).join(', ')));
     if(row.quantity!=null)card.append(el('p','Quantity: '+row.quantity+' × '+String(row.pricing_unit||'unit').replaceAll('_',' ')));
     card.append(el('p','Provider amount: '+money(row.provider_amount)));
-    if(!provider){card.append(el('p','Shop&Drop service fee: '+money(row.commission)));const total=el('p');total.append(el('strong','Total: '+money(row.total)));card.append(total);}
+    if(!provider&&row.payment_status==='paid'){const total=el('p');total.append(el('strong','Total paid: '+money(row.total)));card.append(total);}
     const inactive=['cancelled','canceled','disputed','refunded','rejected','expired','completed'].includes(row.booking_status);
     const state=el('p',inactive?'Booking '+row.booking_status:(labels[row.status]||'Check appointment status'));state.className='appointment-state';card.append(state);
     if(row.status==='alternative_proposed')card.append(el('p','Alternative: '+format(row.proposed_date,row.proposed_time)));

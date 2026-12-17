@@ -159,7 +159,7 @@
     if(row.pickup_area)card.append(el('p','Collection / work area: '+row.pickup_area));
     if(row.dropoff_area)card.append(el('p','Delivery / return area: '+row.dropoff_area));
     card.append(el('p','Provider amount: '+money(row.provider_amount)));
-    if(!provider){card.append(el('p','Shop&Drop service fee: '+money(row.commission)),el('p','Total: '+money(row.total)));}
+    if(!provider&&row.payment_status==='paid'){card.append(el('p','Total paid: '+money(row.total)));}
     const state=el('p',labelStatus[row.status]||'Check appointment status');state.className='appointment-status';card.append(state);
     if(row.proposed_at&&row.status==='alternative_proposed')card.append(el('p','Proposed time: '+date(row.proposed_at)));
     if(row.confirmed_at&&row.status==='confirmed')card.append(el('p','Confirmed time: '+date(row.confirmed_at)));

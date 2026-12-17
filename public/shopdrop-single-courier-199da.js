@@ -28,9 +28,9 @@
   function draw(c){
     const q=c.selected_quote;
     company.textContent=c.appointed_courier?'Appointed courier: '+c.appointed_courier.name:'Appointed courier: to be confirmed';
-    const dl=el('dl');dl.append(line('Item price',money(c.amounts.product)),line('Shop&Drop commission',money(c.amounts.shopdrop_commission)),line('Courier quotation',q?money(c.amounts.courier):'Not yet quoted'));
+    const dl=el('dl');dl.append(line('Item price',money(c.amounts.product)),line('Secure transaction fee',money(c.amounts.shopdrop_commission)),line('Courier quotation',q?money(c.amounts.courier):'Not yet quoted'));
     const total=line('Total payable',q?money(c.amounts.total):'Awaiting quotation');total.className='shopdrop-total-199da';dl.append(total);
-    totals.replaceChildren(dl);
+    totals.replaceChildren(dl,el('p',"The secure transaction fee covers standard card or EFT processing and supports secure payment holding, verification and release of funds under the approved payment arrangement once it is activated. For products, release to the seller requires verified courier collection, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added."));
     if(q)totals.append(el('p','Courier quotation reference: '+q.quote_reference));
     totals.append(el('p','One payment to the financial service provider. No separate courier payment.'));
     // PAY-04R: independently verify the same total only after a valid quotation.

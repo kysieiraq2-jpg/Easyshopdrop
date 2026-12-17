@@ -51,8 +51,8 @@
           const card=el('article');card.append(el('h2',row.title||'Service selection'));
     window.ShopDropReferences199dc?.lines(card,row);
           card.append(el('p','Requested date: '+row.booking_date),el('p','Requested time: '+String(row.booking_time).slice(0,5)+' SAST'),el('p','Service area: '+row.town+', '+row.province),el('p','Quantity: '+row.quantity+' × '+String(row.pricing_unit).replaceAll('_',' ')));
-          card.append(el('p','Provider amount: '+money(row.provider_amount)),el('p','Shop&Drop service fee: '+money(row.commission)));
-          const total=el('p');total.append(el('strong','Estimated total: '+money(row.total)));card.append(total);
+          card.append(el('p','Service amount: '+money(row.provider_amount)));
+          card.append(el('p','Review the final payable amount at checkout.'));
           const labels={saved:'Saved only — not confirmed.',expired:'Expired — select a new appointment.',submitted:'Appointment request submitted. Check its current status in My Service Appointments.'};
           card.append(el('p',labels[row.status]||'Refresh to check status.'));
           const feedback=el('p');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');

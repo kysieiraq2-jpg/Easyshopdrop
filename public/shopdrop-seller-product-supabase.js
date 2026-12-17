@@ -454,37 +454,7 @@ async function verifySeller(sb,userId){
 
   // Display the established Shop&Drop buyer fee.
   // Final charges remain backend-authoritative.
-  function serviceFeePreviewLive(){
-    const target=Math.round(
-      Number(value('sp')||0)*100
-    );
-
-    const box=el('serviceFeeBox');
-    if(!box)return;
-
-    if(
-      !Number.isFinite(target)||
-      target<=0
-    ){
-      box.textContent=
-        'Enter your desired amount to see the customer price.';
-      return;
-    }
-
-    const fee=Math.round(
-      target*(target<100000?0.10:0.07)
-    );
-
-    box.textContent=
-      'You receive '+ShopDrop.money(target)+
-      ' per '+value('su')+
-      ' · Shop&Drop buyer-paid fee '+
-      ShopDrop.money(fee)+
-      ' · Customer pays '+
-      ShopDrop.money(target+fee)+
-      ' per '+value('su')+
-      ' (excluding any separately agreed travel charges).';
-  }
+  function serviceFeePreviewLive(){ /* Fee display is checkout-only; compatibility hook. */ }
 
   function selectedServiceAreas(){
     const raw=value('sarea');

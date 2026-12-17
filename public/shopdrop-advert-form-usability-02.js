@@ -17,12 +17,12 @@
  function setLabel(el,text){const l=el?.closest('label');if(!l)return;const span=Array.from(l.children).find(x=>x.tagName==='SPAN');if(span){span.textContent=text;return;}const node=Array.from(l.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=text+' ';else l.prepend(make(el.ownerDocument,'span',text));}
  function setPrompt(el,text){if(!el||el.tagName!=='SELECT')return;const opt=Array.from(el.options).find(x=>x.value==='');if(opt&&opt.textContent!==text)opt.textContent=text;}
  function serviceRates(d){
-  const unit=$(d,'su'),price=$(d,'sp'),min=$(d,'smin'),fee=$(d,'serviceFeeBox'),host=$(d,'shopdropExtraServiceRates');
-  if(!unit||!price||!min||!fee||!host||host.dataset.serviceCompact01!=='ready'||host.dataset.sd02==='ready')return;
+  const unit=$(d,'su'),price=$(d,'sp'),min=$(d,'smin'),host=$(d,'shopdropExtraServiceRates');
+  if(!unit||!price||!min||!host||host.dataset.serviceCompact01!=='ready'||host.dataset.sd02==='ready')return;
   const row=unit.closest('.pricing-row'),priceLabel=price.closest('label'),minLabel=min.closest('label');
   const section=host.querySelector('section'),picker=host.querySelector('.sd-rate-picker01'),cards=host.querySelector('.sd-rate-cards01'),controls=host.querySelector('.sd-rate-picker-controls01'),schedule=host.querySelector('.sd-rate-schedule01');
   if(!row||!priceLabel||!minLabel||!section||!picker||!cards||!controls||!schedule||cards.parentNode!==picker||controls.parentNode!==picker)return;
-  const g=wrapOriginal(d,'Your service rates',[row,priceLabel,fee,minLabel,host]);if(!g)return;
+  const g=wrapOriginal(d,'Your service rates',[row,priceLabel,minLabel,host]);if(!g)return;
   g.id='shopdropUnifiedServiceRates02';
   // One visual rates section. The original primary fields and additional-rate input objects remain unchanged.
   for(const n of Array.from(section.children).slice(0,2))if(['H3','P'].includes(n.tagName))n.hidden=true;

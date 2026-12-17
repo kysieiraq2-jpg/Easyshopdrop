@@ -41,8 +41,8 @@
     return {row,provider,fee,total};
   }
   function draw(s){
-    const dl=el('dl');[['Provider amount',money(s.provider)],['Shop&Drop service fee ('+(s.provider<100000?'10%':'7%')+')',money(s.fee)],['Total payable',money(s.total)]].forEach(([label,value],i)=>{const d=el('div');if(i===2)d.className='total';d.append(el('dt',label),el('dd',value));dl.append(d);});
-    summary.replaceChildren(el('h2',s.row.title||'Service booking'),el('p','Confirmed appointment: '+s.row.confirmed_date+' at '+String(s.row.confirmed_time).slice(0,5)+' SAST'),el('p','Service area: '+[s.row.town,s.row.province].filter(Boolean).join(', ')),dl,el('p','No courier charges. Card and EFT payments will become available after the financial service provider is activated.'));
+    const dl=el('dl');[['Provider amount',money(s.provider)],['Secure transaction fee',money(s.fee)],['Total payable',money(s.total)]].forEach(([label,value],i)=>{const d=el('div');if(i===2)d.className='total';d.append(el('dt',label),el('dd',value));dl.append(d);});
+    summary.replaceChildren(el('h2',s.row.title||'Service booking'),el('p','Confirmed appointment: '+s.row.confirmed_date+' at '+String(s.row.confirmed_time).slice(0,5)+' SAST'),el('p','Service area: '+[s.row.town,s.row.province].filter(Boolean).join(', ')),dl,el('p',"The secure transaction fee covers standard card or EFT processing and supports secure payment holding, verification and release of funds under the approved payment arrangement once it is activated. For services, release to the provider requires verified completion using the six-digit Completion PIN, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added."),el('p','No courier charges. Card and EFT payments will become available after the financial service provider is activated.'));
     window.ShopDropReferences199dc?.lines(summary,s.row);
     summary.hidden=false;
     // PAY-04R: supplemental single-payment verification using the existing signed-in client.
