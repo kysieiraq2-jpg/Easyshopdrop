@@ -1,0 +1,291 @@
+name: ShopDrop ADMIN2-PHOTO-RATE-01 - photograph decoder and exact transport rates
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install correction or restore exact previous files
+        type: choice
+        options:
+          - install
+          - rollback
+        default: install
+        required: true
+  push:
+    branches:
+      - shopdrop-phase6-integration
+    paths:
+      - .github/workflows/shopdrop-admin2-photo-rate-01.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-admin2-photo-rate-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard sources, test scanner and exact prices, then install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-admin2-photo-rate-01.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib, json, os, subprocess, tempfile, re
+
+          BRANCH = 'shopdrop-phase6-integration'
+          FIX = 'admin2-photo-rate-01'
+          BACKUP = Path('backups') / FIX / 'public'
+          EXPECTED = {
+              'shopdrop-free-photo-screen.mjs':'c607e91c2018e6632edc5da80a1b06301648bb71',
+              'shopdrop-dispatch-compact-rates.js':'af77d409cc10a3705d54c4d1e21d7aaa54194874',
+              'shopdrop-advert-form-usability-02.js':'46b6b410590a8b806b20601532a8f073360d50c0',
+              'shopdrop-product-photos.js':'28cd43c84a8dfa29b2887d23cec0d8d70c8e9f07',
+              'shopdrop-ad-gallery-uploader.js':'7ca19c1af6f15aa5b155c82c0e57d507d25f0e6c',
+              'shopdrop-photo-scan-status.js':'23b8bb84623f19a0652e214546a9da447eb790ec',
+              'sell-item.html':'39e3c2a51144c65814c07247ca8211ba123d26db',
+              'shopdrop-vehicle-draft-private.html':'a253999735e4d36635f31cc9290daac6c1db36d9',
+              'seller.html':'78ac16ea8028417924faa2ed1d6778885b9a807a',
+          }
+
+          BARCODE_OLD="    if(error?.name==='NotFoundException'||error?.constructor?.name==='NotFoundException')return null;"
+          BARCODE_NEW="""    // ADMIN2-PHOTO-RATE-01: minified ZXing exception names are not stable.
+              // A genuine no-code result is normal; all other decoder failures still block screening.
+              const NotFound=globalThis.ZXing?.NotFoundException;
+              if((typeof NotFound==='function' && error instanceof NotFound)||
+                 error?.name==='NotFoundException'||error?.constructor?.name==='NotFoundException')return null;"""
+          RATE_FIELD_OLD="""      priceInput.type = 'number';
+                priceInput.min = '0.01';
+                priceInput.step = '0.01';"""
+          RATE_FIELD_NEW="""      // ADMIN2-PHOTO-RATE-01: decimal text avoids the browser's numeric stepper.
+                // Keep the authoritative shared rate field and collector unchanged.
+                priceInput.type = 'text';
+                priceInput.inputMode = 'decimal';
+                priceInput.dataset.shopdropExactRate = '1';"""
+          RATE_SYNC_OLD="""      function sync() {
+                  synchronize(currentUnit, {
+                    price: priceInput.value,"""
+          RATE_SYNC_NEW=r"""      function sync() {
+                  const raw = priceInput.value;
+                  const normalized = raw.replace(',', '.');
+                  const amount = Number(normalized);
+                  const valid = /^\d+(?:\.\d{1,2})?$/.test(normalized) &&
+                    Number.isFinite(amount) && amount >= 0.01 && amount <= 9999999999;
+                  priceInput.setCustomValidity(raw && !valid
+                    ? 'Enter a positive rand amount with no more than two decimal places.' : '');
+                  // Never silently round or decrement the entered price.
+                  // Invalid values stay in the visible field for correction, not in the saved rate.
+                  synchronize(currentUnit, {
+                    price: valid ? normalized : '',"""
+          RATE_EVENT_OLD="""      priceInput.addEventListener(
+                  'input',
+                  sync
+                );"""
+          RATE_EVENT_NEW=RATE_EVENT_OLD+"\n      priceInput.addEventListener('change', sync);"
+          SELECTOR_OLD="const unit=card.querySelector('select'),price=card.querySelector('input[type=number]'),details=card.querySelector('details')"
+          SELECTOR_NEW="const unit=card.querySelector('select'),price=card.querySelector('input[data-shopdrop-exact-rate]')||card.querySelector('input[type=number]'),details=card.querySelector('details')"
+
+          REPLACEMENTS={
+           'shopdrop-free-photo-screen.mjs':[(BARCODE_OLD,BARCODE_NEW,1)],
+           'shopdrop-dispatch-compact-rates.js':[(RATE_FIELD_OLD,RATE_FIELD_NEW,1),(RATE_SYNC_OLD,RATE_SYNC_NEW,1),(RATE_EVENT_OLD,RATE_EVENT_NEW,1)],
+           'shopdrop-advert-form-usability-02.js':[(SELECTOR_OLD,SELECTOR_NEW,1)],
+           'shopdrop-product-photos.js':[('./shopdrop-free-photo-screen.mjs?v=advert-flow-01','./shopdrop-free-photo-screen.mjs?v='+FIX,2)],
+           'shopdrop-ad-gallery-uploader.js':[('./shopdrop-free-photo-screen.mjs?v=advert-flow-01','./shopdrop-free-photo-screen.mjs?v='+FIX,2)],
+           'shopdrop-photo-scan-status.js':[('./shopdrop-free-photo-screen.mjs?v=advert-flow-01','./shopdrop-free-photo-screen.mjs?v='+FIX,1)],
+           'seller.html':[
+             ('shopdrop-ad-gallery-uploader.js?v=service-screen-01-advert-flow-01','shopdrop-ad-gallery-uploader.js?v='+FIX,1),
+             ('shopdrop-product-photos.js?v=advert-flow-01','shopdrop-product-photos.js?v='+FIX,1),
+             ('shopdrop-photo-scan-status.js?v=advert-flow-01','shopdrop-photo-scan-status.js?v='+FIX,1),
+             ('shopdrop-advert-form-usability-02.js?v=fee-checkout-only-01','shopdrop-advert-form-usability-02.js?v='+FIX,1)],
+           'sell-item.html':[
+             ('shopdrop-product-photos.js?v=advert-flow-01','shopdrop-product-photos.js?v='+FIX,1),
+             ('shopdrop-photo-scan-status.js?v=advert-flow-01','shopdrop-photo-scan-status.js?v='+FIX,1)],
+           'shopdrop-vehicle-draft-private.html':[
+             ('shopdrop-ad-gallery-uploader.js?v=service-screen-01-advert-flow-01','shopdrop-ad-gallery-uploader.js?v='+FIX,1),
+             ('shopdrop-dispatch-compact-rates.js"','shopdrop-dispatch-compact-rates.js?v='+FIX+'"',1),
+             ('shopdrop-advert-form-usability-02.js?v=fee-checkout-only-01','shopdrop-advert-form-usability-02.js?v='+FIX,1)],
+          }
+
+          def transform(name, raw):
+              result=raw
+              for a,b,count in REPLACEMENTS[name]:
+                  a,b=a.encode(),b.encode()
+                  assert result.count(a)==count, 'Unexpected replacement count: '+name
+                  result=result.replace(a,b)
+              # Exact reversibility is checked independently of file hashes.
+              reversed_bytes=result
+              for a,b,count in reversed(REPLACEMENTS[name]):
+                  a,b=a.encode(),b.encode()
+                  assert reversed_bytes.count(b)==count, 'Unexpected patched marker count: '+name
+                  reversed_bytes=reversed_bytes.replace(b,a)
+              assert reversed_bytes==raw, 'Unexpected unrelated modification: '+name
+              return result
+
+          def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+
+          # These tests exercise the actual transformed scanner and the transport sync function.
+          NODE_TEST = r"""
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import {pathToFileURL} from 'node:url';
+          import path from 'node:path';
+          const dir=process.argv[2];
+          let mode='none', text='Original artwork, signed by the artist';
+          class N extends Error {constructor(){super('No code detected');this.name='N';}}
+          class OtherN extends Error {constructor(){super('Unrelated decoder failure');this.name='N';}}
+          const result=(format,value)=>({getBarcodeFormat:()=>format,getText:()=>value});
+          class Multi {
+            async decodeFromImageUrl(){
+              if(mode==='none') throw new N();
+              if(mode==='broken') throw new Error('decoder unavailable');
+              if(mode==='unrelated') throw new OtherN();
+              if(mode==='retail'||mode==='retail-contact')return result('EAN_13','6001234567890');
+              if(mode==='contact')return result('QR_CODE','https://example.com/contact');
+              throw new Error('Unexpected test mode');
+            }
+          }
+          class QR {
+            async decodeFromImageUrl(){
+              if(mode==='retail-contact')return result('QR_CODE','https://example.com/contact');
+              throw new N();
+            }
+          }
+          globalThis.BarcodeDetector=undefined;
+          globalThis.ZXing={NotFoundException:N,BrowserMultiFormatReader:Multi,BrowserQRCodeReader:QR};
+          globalThis.Tesseract={createWorker:async()=>({recognize:async()=>({data:{text}})})};
+          const {scanPhotos}=await import(pathToFileURL(path.join(dir,'shopdrop-free-photo-screen.mjs')));
+          let n=0;
+          async function scan(m,t='Original artwork, signed by the artist'){
+            mode=m;text=t;const file=new Blob(['mock image bytes '+(++n)],{type:'image/png'});
+            const r=await scanPhotos([file]);assert.equal(r.length,1);return r[0];
+          }
+          assert.equal((await scan('none')).status,'preliminary_pass','minified no-code exception');
+          assert.equal((await scan('retail')).status,'preliminary_pass','retail code and no QR');
+          assert.equal((await scan('retail-contact')).status,'reject','retail code cannot hide contact QR');
+          assert.equal((await scan('contact')).status,'reject','contact QR still blocked');
+          assert.equal((await scan('none','Email me: seller@example.com')).status,'reject','OCR policy preserved');
+          assert.equal((await scan('broken')).status,'review','genuine decoder errors remain blocked');
+          assert.equal((await scan('unrelated')).status,'review','unrelated minified errors remain blocked');
+          console.log('PASS: seven scanner regression tests with mocked decoders; no screening bypass');
+          const src=fs.readFileSync(path.join(dir,'shopdrop-dispatch-compact-rates.js'),'utf8');
+          const match=src.match(/      function sync\(\) \{[\s\S]*?\n      \}(?=\n\n      unitSelect\.addEventListener)/);
+          assert.ok(match,'rate synchronizer missing');
+          assert.ok(src.includes("priceInput.type = 'text';"));
+          assert.ok(src.includes("priceInput.inputMode = 'decimal';"));
+          let calls=[],invalid='';
+          const priceInput={value:'',setCustomValidity(v){invalid=v;}};
+          const ctx={priceInput,currentUnit:'trip',durationInput:{value:'30'},capacityInput:{value:'2'},synchronize:(unit,data)=>calls.push({unit,...data})};
+          vm.createContext(ctx);vm.runInContext(match[0]+'\nthis.runSync=sync;',ctx);
+          for(const unit of ['trip','hour','day','half_day','week','month','kilometre','load','visit','job','square_metre','night']){
+            ctx.currentUnit=unit;
+            for(const [raw,expected] of [['500','500'],['500.00','500.00'],['499.99','499.99'],['1','1'],['0.01','0.01'],['500,25','500.25'],['1000','1000']]){
+              priceInput.value=raw;ctx.runSync();assert.equal(invalid,'');assert.equal(calls.at(-1).unit,unit);assert.equal(calls.at(-1).price,expected);assert.equal(priceInput.value,raw);assert.equal(calls.at(-1).duration,'30');assert.equal(calls.at(-1).capacity,'2');
+            }
+          }
+          for(const raw of ['0','-1','500.001','1e3','R500','10000000000','500.','500,2,3']){
+            priceInput.value=raw;ctx.runSync();assert.ok(invalid);assert.equal(calls.at(-1).price,'');assert.equal(priceInput.value,raw);
+          }
+          priceInput.value='';ctx.runSync();assert.equal(invalid,'');assert.equal(calls.at(-1).price,'');
+          console.log('PASS: exact prices for all 12 transport rate methods, decimal comma, invalid price and unchanged duration/capacity');
+          """
+
+          def check_patched(plans):
+              with tempfile.TemporaryDirectory() as tmp:
+                  temp=Path(tmp)
+                  for name, target, backup, original, patched, output in plans:
+                      if name.endswith(('.js','.mjs')):
+                          path=temp/name;path.write_bytes(patched)
+                          subprocess.run(['node','--check',str(path)],check=True)
+                  test=temp/'test-admin2.mjs';test.write_text(NODE_TEST)
+                  subprocess.run(['node',str(test),tmp],check=True)
+
+          def main():
+              mode=os.environ['MODE']
+              assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+              assert git('branch','--show-current')==BRANCH and not git('status','--porcelain'),'Unexpected branch or dirty worktree'
+              plans=[]
+              for name,sha in EXPECTED.items():
+                  target=Path('public')/name; backup=BACKUP/name; current=target.read_bytes()
+                  if backup.exists():
+                      original=backup.read_bytes();assert blob(original)==sha,'Backup mismatch: '+name
+                  else:
+                      original=current;assert mode=='install' and blob(original)==sha,'Unexpected original source: '+name
+                  patched=transform(name,original)
+                  assert current in (original,patched),'File changed after inspected baseline: '+name
+                  plans.append((name,target,backup,original,patched,patched if mode=='install' else original))
+              # No repository writes until exact-source guards and regression tests pass.
+              check_patched(plans)
+              hashes={};allowed=set()
+              for name,target,backup,original,patched,out in plans:
+                  if not backup.exists():backup.parent.mkdir(parents=True,exist_ok=True);backup.write_bytes(original)
+                  target.write_bytes(out)
+                  assert backup.read_bytes()==original and target.read_bytes()==out
+                  hashes[name]=hashlib.sha256(out).hexdigest();allowed.update((str(target),str(backup)))
+                  subprocess.run(['git','add','--',str(target),str(backup)],check=True)
+              assert set(git('diff','--cached','--name-only').splitlines())<=allowed
+              assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+              for name,target,backup,original,patched,out in plans:
+                  assert git('rev-parse',':'+str(backup))==blob(original)
+                  assert git('rev-parse',':'+str(target))==blob(out)
+              subprocess.run(['git','diff','--cached','--check','--',*[str(t) for _,t,_,_,_,_ in plans]],check=True)
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('hashes='+json.dumps(hashes,separators=(',',':')),file=f)
+              print('PASS: nine scoped files; originals backed up; shared payment, database, listing, upload and screening policy logic preserved.')
+
+          if __name__=='__main__':main()
+          PYTHON
+          python3 "$RUNNER_TEMP/shopdrop-admin2-photo-rate-01.py"
+          if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "ADMIN2-PHOTO-RATE-01: $MODE scanner and exact transport rates"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+      - install
+      - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact deployed files
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          assert len(expected)==9 and all(re.fullmatch(r'[a-zA-Z0-9_.-]+\.(?:mjs|js|html)',k) and re.fullmatch('[0-9a-f]{64}',v) for k,v in expected.items())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-admin2-photo-rate-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as r: data=r.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS:',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
