@@ -263,6 +263,17 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 #shopdropHomeMore01{display:block;min-height:44px;width:100%;margin:8px 0;text-align:center;white-space:normal;font:inherit;font-weight:700}
 #shopdropHomeMore01[hidden]{display:none!important}
 </style>
+<style id="shopdrop-division-tiles-01">
+/* DIVISION-TILES-01: photos for the two new homepage cards only. */
+:is(#shopdropHomePets02,#shopdropHomeVehicles02)>img.sd-division-photo01{
+ display:block!important;box-sizing:border-box;width:100%!important;max-width:100%!important;
+ height:auto!important;aspect-ratio:8/5;object-fit:cover;flex:0 0 auto;
+ align-self:stretch;border:1px solid rgba(255,255,255,.55);border-radius:9px;
+ margin:0 0 3px!important;pointer-events:none;
+}
+#shopdropHomePets02>img.sd-division-photo01{object-position:center center}
+#shopdropHomeVehicles02>img.sd-division-photo01{object-position:35% 51%}
+</style>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
@@ -338,8 +349,8 @@ body #help aside[aria-label="Minimum product purchase"] strong {
     <a class="v264Card" href="./product-shopping-194a.html?v=198j"><h2>Shop Products</h2><p>New, handmade & second-hand</p></a>
     <a class="v264Card" href="./services.html"><h2>Other Services</h2><p>Everyday services & professionals</p></a>
     <a class="v264Card" href="./dispatching.html"><h2>Transport Services &amp; Equipment Hire</h2><p>Move goods • Hire transport • Equipment</p></a>
-    <a class="v264Card" id="shopdropHomePets02" href="./pets-livestock.html"><h2>Pets &amp; Livestock</h2><p>Buy and sell animals — coming soon</p></a>
-    <a class="v264Card" id="shopdropHomeVehicles02" href="./affordable-vehicles.html"><h2>Affordable Second-Hand Vehicles</h2><p>R100,000 &amp; Under — coming soon</p></a>
+    <a class="v264Card" id="shopdropHomePets02" href="./pets-livestock.html"><img class="sd-division-photo01" src="./shopdrop-destination-pets-livestock-02.webp" alt="" width="320" height="200" loading="lazy" decoding="async" draggable="false"><h2>Pets &amp; Livestock</h2><p>Buy and sell animals — coming soon</p></a>
+    <a class="v264Card" id="shopdropHomeVehicles02" href="./affordable-vehicles.html"><img class="sd-division-photo01" src="./shopdrop-destination-transport-v1.webp" alt="" width="320" height="200" loading="lazy" decoding="async" draggable="false"><h2>Affordable Second-Hand Vehicles</h2><p>R100,000 &amp; Under — coming soon</p></a>
   </section>
   <section class="v264Section">
     <h2>Sell / Offer — FREE</h2>
