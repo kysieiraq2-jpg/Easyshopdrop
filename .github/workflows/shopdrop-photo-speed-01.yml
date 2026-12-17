@@ -1,0 +1,200 @@
+name: ShopDrop PHOTO-SPEED-01 - smaller homepage division photographs
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install smaller thumbnails or restore original homepage
+        type: choice
+        options:
+        - install
+        - rollback
+        default: install
+        required: true
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-photo-speed-01.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-photo-speed-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+      mode: ${{ steps.install.outputs.mode }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 1
+    - name: Generate optimized thumbnails, preserve original sources, back up and install
+      id: install
+      env:
+        MODE: ${{ inputs.mode || 'install' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/shopdrop-photo-speed-01.py" <<'PYTHON'
+        from pathlib import Path
+        from io import BytesIO
+        import os,hashlib,json,subprocess
+        from PIL import Image,ImageOps
+        BRANCH='shopdrop-phase6-integration'
+        EXPECTED='48f59732d2f0168ea5eb70b1ee6207d68d5cd482'
+        TARGET=Path('public/index.html')
+        BACKUP=Path('backups/photo-speed-01/public/index.html')
+        SPECS=(
+         ('shopdropHomePets02','shopdrop-destination-pets-livestock-02.webp','4fd8a16e5e1c7fe864c47f0b068c10a354c7ffe8','shopdrop-tile-pets-livestock-03.webp'),
+         ('shopdropHomeVehicles02','shopdrop-destination-transport-v1.webp','4c331c16092281eaf0a5ecc5efe1a71bc5a99ce4','shopdrop-tile-affordable-vehicles-03.webp'),
+        )
+        MAX_BYTES=45000
+
+        def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+        def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+        def thumbnail(data):
+         # Keep the full framing; the unchanged existing CSS controls the visible crop.
+         with Image.open(BytesIO(data)) as src:
+          assert src.format=='WEBP' and src.width*src.height<=16000000
+          image=ImageOps.exif_transpose(src).convert('RGB')
+          for edge in (480,400,320):
+           resized=image.copy();resized.thumbnail((edge,edge),Image.Resampling.LANCZOS)
+           for quality in (86,82,78,74,70):
+            out=BytesIO();resized.save(out,format='WEBP',quality=quality,method=6)
+            result=out.getvalue()
+            if len(result)<=MAX_BYTES and len(result)<len(data):
+             with Image.open(BytesIO(result)) as check:
+              check.load();assert check.format=='WEBP' and check.size==resized.size
+             return result, resized.size,quality
+         raise ValueError('Unable to make a compact high-quality thumbnail within the size budget')
+
+        def transform(raw):
+         s=raw.decode('utf-8')
+         for ident,src,_,dest in SPECS:
+          old=f'id="{ident}" href="./'+('pets-livestock.html' if ident.endswith('Pets02') else 'affordable-vehicles.html')+f'"><img class="sd-division-photo01" src="./{src}"'
+          new=old.replace(f'src="./{src}"',f'src="./{dest}"')
+          assert s.count(old)==1 and new not in s, 'Unexpected tile markup: '+ident
+          s=s.replace(old,new,1)
+         return s.encode('utf-8')
+
+        def validate(original,patched):
+         restored=patched
+         for ident,src,_,dest in SPECS:
+          old=f'src="./{src}"'.encode();new=f'src="./{dest}"'.encode()
+          assert restored.count(new)==1 and original.count(old)==1
+          restored=restored.replace(new,old,1)
+         assert restored==original,'Only the two image source URLs may change'
+         assert b'loading="lazy" decoding="async"' in patched
+
+
+        def main():
+         mode=os.environ['MODE'];assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+         assert not git('status','--porcelain'),'Working tree is not clean'
+         current=TARGET.read_bytes()
+         # Validate original photo artwork; leave it byte-for-byte unchanged.
+         sources={};derived={}
+         for ident,src,expected,dest in SPECS:
+          srcpath=Path('public')/src; data=srcpath.read_bytes();assert blob(data)==expected,'Original artwork changed: '+src
+          sources[srcpath]=data
+          result,size,q=thumbnail(data)
+          derived[Path('public')/dest]=result
+          print(f'{src}: {len(data)} -> {len(result)} bytes; {size[0]}x{size[1]} WebP q{q}')
+         if BACKUP.exists():
+          original=BACKUP.read_bytes();assert blob(original)==EXPECTED,'Backup mismatch'
+         else:
+          assert mode=='install' and blob(current)==EXPECTED,'Unexpected homepage revision'
+          original=current
+         patched=transform(original);validate(original,patched)
+         assert current in (original,patched),'Homepage changed since backup'
+         for p,data in derived.items():
+          if current==original:assert not p.exists(),'Unexpected thumbnail already exists: '+str(p)
+          else:assert p.is_file() and p.read_bytes()==data,'Installed thumbnail is missing or changed: '+str(p)
+         if not BACKUP.exists():BACKUP.parent.mkdir(parents=True,exist_ok=True);BACKUP.write_bytes(original)
+         output=patched if mode=='install' else original
+         TARGET.write_bytes(output)
+         for p,data in derived.items():
+          if mode=='install':p.write_bytes(data)
+          elif p.exists():p.unlink()
+         assert TARGET.read_bytes()==output and BACKUP.read_bytes()==original
+         for p,data in sources.items():assert p.read_bytes()==data
+         allowed={TARGET,BACKUP,*derived.keys()}
+         for p in sorted(allowed):
+          if p.exists() or p in derived and current==patched:subprocess.run(['git','add','-A','--',str(p)],check=True)
+         assert set(git('diff','--cached','--name-only').splitlines())<={str(p) for p in allowed}
+         assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+         subprocess.run(['git','diff','--cached','--check'],check=True)
+         hashes={TARGET.name:hashlib.sha256(output).hexdigest()}
+         # Confirm the two high-resolution backgrounds remain on the website as well.
+         hashes.update({p.name:hashlib.sha256(d).hexdigest() for p,d in sources.items()})
+         if mode=='install':hashes.update({p.name:hashlib.sha256(d).hexdigest() for p,d in derived.items()})
+         with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+          print('hashes='+json.dumps(hashes,separators=(',',':')),file=f);print('mode='+mode,file=f)
+         print('PASS: two image URL changes only; all original HTML, scripts, links, and artwork preserved; exact rollback available')
+        if __name__=='__main__':main()
+        PYTHON
+        python3 -m venv "$RUNNER_TEMP/shopdrop-photo-speed-venv"
+        "$RUNNER_TEMP/shopdrop-photo-speed-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: Pillow==12.3.0
+        "$RUNNER_TEMP/shopdrop-photo-speed-venv/bin/python" "$RUNNER_TEMP/shopdrop-photo-speed-01.py"
+        if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+        git config user.name 'ShopDrop Integration'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git commit -m "PHOTO-SPEED-01: $MODE optimized division thumbnails"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+    - install
+    - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Verify published homepage, thumbnails and original photographs
+      env:
+        EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+        MODE: ${{ needs.install.outputs.mode }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYTHON'
+        import hashlib,json,os,re,time,urllib.request,urllib.error
+        expected=json.loads(os.environ['EXPECTED_HASHES'])
+        mode=os.environ['MODE'];assert mode in ('install','rollback')
+        thumbs={'shopdrop-tile-pets-livestock-03.webp','shopdrop-tile-affordable-vehicles-03.webp'}
+        required={'index.html','shopdrop-destination-pets-livestock-02.webp','shopdrop-destination-transport-v1.webp'}|(thumbs if mode=='install' else set())
+        assert set(expected)==required and all(re.fullmatch('[0-9a-f]{64}',v) for v in expected.values())
+        for name,digest in expected.items():
+         for attempt in range(12):
+          try:
+           url='https://shopadrop.co.za/'+name+'?verify-photo-speed-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+           req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+           with urllib.request.urlopen(req,timeout=20) as response:data=response.read(2000000)
+           if hashlib.sha256(data).hexdigest()==digest:
+            if name in thumbs:assert len(data)<=45000 and data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+            print('PASS: published',name,len(data),'bytes');break
+          except Exception as e:print(name,type(e).__name__)
+          if attempt<11:time.sleep(10)
+         else:raise SystemExit('Published file mismatch: '+name)
+        if mode=='rollback':
+         for name in sorted(thumbs):
+          for attempt in range(12):
+           try:
+            with urllib.request.urlopen('https://shopadrop.co.za/'+name+'?verify-rollback='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt),timeout=20):pass
+           except urllib.error.HTTPError as e:
+            if e.code in (404,410):print('PASS: removed',name);break
+           except Exception as e:print(type(e).__name__)
+           if attempt<11:time.sleep(10)
+          else:raise SystemExit('Rollback thumbnail removal not verified: '+name)
+        PYTHON
