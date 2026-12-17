@@ -299,6 +299,8 @@ body #help aside[aria-label="Minimum product purchase"] strong {
           <a href="./sell-item.html?v=198j">Sell an Item — FREE</a>
           <a href="./services.html">Other Services</a>
           <a href="./dispatching.html">Transport Services &amp; Equipment Hire</a>
+          <a href="./pets-livestock.html">Pets &amp; Livestock</a>
+          <a href="./affordable-vehicles.html">Affordable Second-Hand Vehicles — R100,000 &amp; Under</a>
           <div class="menu-heading198k">Your account</div>
           <a href="./sign-in.html">Sign In / Create Account</a>
           <a href="./my-purchases-sales-198j.html?v=198k">My Account</a>
@@ -336,6 +338,8 @@ body #help aside[aria-label="Minimum product purchase"] strong {
     <a class="v264Card" href="./product-shopping-194a.html?v=198j"><h2>Shop Products</h2><p>New, handmade & second-hand</p></a>
     <a class="v264Card" href="./services.html"><h2>Other Services</h2><p>Everyday services & professionals</p></a>
     <a class="v264Card" href="./dispatching.html"><h2>Transport Services &amp; Equipment Hire</h2><p>Move goods • Hire transport • Equipment</p></a>
+    <a class="v264Card" id="shopdropHomePets02" href="./pets-livestock.html"><h2>Pets &amp; Livestock</h2><p>Buy and sell animals — coming soon</p></a>
+    <a class="v264Card" id="shopdropHomeVehicles02" href="./affordable-vehicles.html"><h2>Affordable Second-Hand Vehicles</h2><p>R100,000 &amp; Under — coming soon</p></a>
   </section>
   <section class="v264Section">
     <h2>Sell / Offer — FREE</h2>
@@ -792,6 +796,34 @@ window.ShopDropPublicContact = Object.freeze({
 </script>
 
 <script src="v26-homepage-layout.js?v=198m"></script>
+<script id="shopdrop-divisions-02">
+/* DIVISIONS-02: extend the existing four green blocks, without altering their layout code. */
+(function(){
+ 'use strict';
+ function extend(){
+  const block=document.getElementById('v26HomeActionBlock');
+  const grid=block?.querySelector('.v26-home-action-grid');
+  const pets=document.getElementById('shopdropHomePets02');
+  const vehicles=document.getElementById('shopdropHomeVehicles02');
+  if(!grid||!pets||!vehicles)return; // Native links remain available in the original grid.
+  const original=Array.from(grid.children);
+  if(original.length===6&&original[4]===pets&&original[5]===vehicles)return;
+  const expected=['dispatching.html','services.html','product-shopping-194a.html','sell-item.html'];
+  if(original.length!==4||!original.every((a,i)=>a.tagName==='A'&&new URL(a.href,location.href).pathname.split('/').pop()===expected[i]))return;
+  const sample=original[1],heading=sample.querySelector('h2'),description=sample.querySelector('p');
+  if(!heading||!description||!sample.getAttribute('style'))return;
+  for(const card of [pets,vehicles]){
+    card.classList.remove('v264Card','v26-home-action-tile');
+    card.setAttribute('style',sample.getAttribute('style'));
+    card.querySelector('h2').setAttribute('style',heading.getAttribute('style')||'');
+    card.querySelector('p').setAttribute('style',description.getAttribute('style')||'');
+  }
+  grid.append(pets,vehicles);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',extend,{once:true});
+ else extend();
+})();
+</script>
 <script defer src="shopdrop-language.js"></script>
 <script defer src="./shopdrop-public-advertiser-ui.js?v=59"></script>
 </body>
