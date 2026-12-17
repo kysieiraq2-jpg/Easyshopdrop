@@ -1,0 +1,152 @@
+name: ShopDrop DIVISION-TILES-01 - missing photos on two new homepage cards
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install tile images or restore the exact previous homepage
+        type: choice
+        options: [install, rollback]
+        default: install
+        required: true
+  push:
+    branches: [shopdrop-phase6-integration]
+    paths: [.github/workflows/shopdrop-division-tiles-01.yml]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-division-tiles-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      page_hash: ${{ steps.install.outputs.page_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Check source, photo assets, existing links and backup; install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-division-tiles-01.py" <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          import os,hashlib,subprocess
+          BRANCH='shopdrop-phase6-integration'
+          EXPECTED='2e5548742582031759edfc8c3623a0723693d5e1'
+          TARGET=Path('public/index.html')
+          BACKUP=Path('backups/division-tiles-01/public/index.html')
+          ASSETS={
+           'shopdrop-destination-pets-livestock-02.webp':'4fd8a16e5e1c7fe864c47f0b068c10a354c7ffe8',
+           'shopdrop-destination-transport-v1.webp':'4c331c16092281eaf0a5ecc5efe1a71bc5a99ce4',
+          }
+          STYLE='<style id="shopdrop-division-tiles-01">\n/* DIVISION-TILES-01: photos for the two new homepage cards only. */\n:is(#shopdropHomePets02,#shopdropHomeVehicles02)>img.sd-division-photo01{\n display:block!important;box-sizing:border-box;width:100%!important;max-width:100%!important;\n height:auto!important;aspect-ratio:8/5;object-fit:cover;flex:0 0 auto;\n align-self:stretch;border:1px solid rgba(255,255,255,.55);border-radius:9px;\n margin:0 0 3px!important;pointer-events:none;\n}\n#shopdropHomePets02>img.sd-division-photo01{object-position:center center}\n#shopdropHomeVehicles02>img.sd-division-photo01{object-position:35% 51%}\n</style>'
+          CARDS=[
+           ('shopdropHomePets02','pets-livestock.html','Pets &amp; Livestock','shopdrop-destination-pets-livestock-02.webp'),
+           ('shopdropHomeVehicles02','affordable-vehicles.html','Affordable Second-Hand Vehicles','shopdrop-destination-transport-v1.webp')
+          ]
+          def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+          def photo(asset):return '<img class="sd-division-photo01" src="./'+asset+'" alt="" width="320" height="200" loading="lazy" decoding="async" draggable="false">'
+          def transform(raw):
+           s=raw.decode('utf-8');assert s.count('</head>')==1 and 'shopdrop-division-tiles-01' not in s
+           for ident,href,title,asset in CARDS:
+            old='<a class="v264Card" id="'+ident+'" href="./'+href+'"><h2>'+title+'</h2>'
+            assert s.count(old)==1,'Expected card missing or duplicated: '+ident
+            new=old.replace('><h2>','>'+photo(asset)+'<h2>',1)
+            s=s.replace(old,new,1)
+           return s.replace('</head>',STYLE+'\n</head>',1).encode('utf-8')
+          class Snapshot(HTMLParser):
+           def __init__(self,data):
+            super().__init__(convert_charrefs=False);self.links=[];self.ids=[];self.controls=[];self.scripts=[];self.photos=[];self.feed(data.decode('utf-8'));self.close()
+           def handle_starttag(self,tag,attrs):
+            a=dict(attrs)
+            if tag=='a':self.links.append(tuple(attrs))
+            if 'id' in a:self.ids.append(a['id'])
+            if tag in ('form','input','button','select','textarea','option'):self.controls.append((tag,tuple(attrs)))
+            if tag=='script':self.scripts.append(tuple(attrs))
+            if tag=='img':self.photos.append(tuple(attrs))
+          def validate(before,after):
+           a,b=Snapshot(before),Snapshot(after)
+           assert a.links==b.links and a.controls==b.controls and a.scripts==b.scripts,'Original links or functional controls changed'
+           assert Counter(b.ids)==Counter(a.ids)+Counter(['shopdrop-division-tiles-01'])
+           assert len(b.photos)==len(a.photos)+2
+           assert not Counter(a.photos)-Counter(b.photos),'Existing photos changed'
+           restored=after.decode('utf-8').replace(STYLE+'\n','',1)
+           for ident,href,title,asset in CARDS:
+            assert restored.count(photo(asset))==1
+            restored=restored.replace(photo(asset),'',1)
+           assert restored.encode('utf-8')==before,'Only the two photos and scoped styling may change'
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          def main():
+           mode=os.environ['MODE'];assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+           assert not git('status','--porcelain'),'Working tree is not clean'
+           current=TARGET.read_bytes()
+           for filename,digest in ASSETS.items():
+            data=(Path('public')/filename).read_bytes();assert blob(data)==digest,'Image version mismatch: '+filename
+           if BACKUP.exists():
+            original=BACKUP.read_bytes();assert blob(original)==EXPECTED,'Backup mismatch'
+            patched=transform(original);assert current in (original,patched),'Current source changed after installation'
+           else:
+            assert mode=='install' and blob(current)==EXPECTED,'Unexpected original homepage version'
+            original=current;patched=transform(original)
+           validate(original,patched)
+           # Keep original file unchanged until every guard and preservation test succeeds.
+           if not BACKUP.exists():BACKUP.parent.mkdir(parents=True,exist_ok=True);BACKUP.write_bytes(original)
+           output=patched if mode=='install' else original
+           TARGET.write_bytes(output);assert TARGET.read_bytes()==output and BACKUP.read_bytes()==original
+           subprocess.run(['git','add','--',str(TARGET),str(BACKUP)],check=True)
+           changed=set(git('diff','--cached','--name-only').splitlines())
+           assert changed<={str(TARGET),str(BACKUP)} and not git('diff','--name-only')
+           subprocess.run(['git','diff','--cached','--check'],check=True)
+           with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('page_hash='+hashlib.sha256(output).hexdigest(),file=f)
+           print('PASS: original links, scripts, controls and images preserved; both local image assets verified; exact rollback retained')
+          if __name__=='__main__':main()
+          PYTHON
+          python "$RUNNER_TEMP/shopdrop-division-tiles-01.py"
+          if git diff --cached --quiet; then echo 'Already in requested verified state'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "DIVISION-TILES-01: $MODE photographs on two new homepage cards"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact live homepage source
+        env:
+          EXPECTED_HASH: ${{ needs.install.outputs.page_hash }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,os,re,time,urllib.request
+          expected=os.environ['EXPECTED_HASH'];assert re.fullmatch('[0-9a-f]{64}',expected)
+          for attempt in range(12):
+              try:
+                  url='https://shopadrop.co.za/index.html?verify-division-tiles-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                  with urllib.request.urlopen(req,timeout=20) as r:data=r.read(2000000)
+                  if hashlib.sha256(data).hexdigest()==expected:
+                      print('PASS: live homepage matches exact tested source');break
+              except Exception as e:print(type(e).__name__)
+              if attempt<11:time.sleep(10)
+          else:raise SystemExit('Published homepage mismatch')
+          PYTHON
