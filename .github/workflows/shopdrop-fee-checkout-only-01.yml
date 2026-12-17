@@ -1,0 +1,317 @@
+name: ShopDrop FEE-CHECKOUT-ONLY-01 - fee display at checkout only
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install correction or restore exact previous files
+        type: choice
+        options:
+          - install
+          - rollback
+        default: install
+        required: true
+  push:
+    branches:
+      - shopdrop-phase6-integration
+    paths:
+      - .github/workflows/shopdrop-fee-checkout-only-01.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-fee-checkout-only-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Verify source, remove advertising fee previews, preserve checkout amounts
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-fee-checkout-only-01.py" <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import hashlib, json, os, re, subprocess, tempfile
+          BRANCH='shopdrop-phase6-integration'
+          ID='fee-checkout-only-01'
+          BACKUP=Path('backups')/ID/'public'
+          EXPECTED={
+           'seller.html':'6a1635cbd23b266778d7337be6de79733859ebe1',
+           'seller-apply.html':'b5d1b1555c0ba5a4734d521308377b09fa0e0b0a',
+           'shopdrop-seller-product-supabase.js':'842ec05ed11cc726f9ded4ee9ecdd6653a45d911',
+           'shopdrop-advert-form-usability-02.js':'38f45d7ef5b5180511239a1fa3e5018c51d946a8',
+           'sell-item.html':'90577c139100c5c989206907d2916f55b17941c1',
+           'services.html':'5e51acc3bd3b1b0467124f10880a83d1b04df3bb',
+           'dispatching.html':'bcb0fda89e335155bb13275e2cc13408b76c3abf',
+           'shopdrop-vehicle-draft-private.html':'d1521de859267cbaee3144b7cfe9abc422c1767c',
+           'shopdrop-division-advertise-01.html':'fa9768492c721d3609d674cd6e62e5f60be94a88',
+           'shopdrop-division-advertise-01.js':'140923991701f6e839536995e06f6485a86e55a6',
+           'pets-livestock.html':'6561943a20e94de6f079594c58087e193b117569',
+           'affordable-vehicles.html':'ff74ed6efd323e227566d37367048be63cac3024',
+           'product-shopping-194a.html':'484541e913263c36a502763d2982a7f3ef959a05',
+           'index.html':'5d27703b457b57aa76bc7aedd667fc998321d2fa',
+           'help.html':'81bc237054f3cf77e950a3c2e53cd76948b8c6f3',
+           'shopdrop-service-bag-193c.js':'3ccb40e0736c575b6899f9920d0b0335228d858a',
+           'shopdrop-dispatch-bag-192dc.js':'70c9b309321653c8377d9fe9d3adb412aa72ee4e',
+           'shopdrop-service-appointments-193d.js':'c9b9df4d2973f46d6ab166b2463c8ef34e427f97',
+           'shopdrop-dispatch-appointments-192dd.js':'d139934300967800e4d023247e4920984f94cdbc',
+           'service-bag-193c.html':'d8f203634d0381c92784da3c1701d826fd5e64d6',
+           'dispatch-bag-192dc.html':'d3f612b7fd351b091bdb47aa8df5211020d704aa',
+           'service-appointments-193d.html':'0d5ff7a2131578f071f805921a5470efcf7607d8',
+           'dispatch-appointments-192dd.html':'2d22de6c667e3100196c147c6441cb0981dc6407',
+           'checkout.html':'24112d58cbd9976d9d28fcbfab2e0f76d610fb07',
+           'shopdrop-single-courier-199da.js':'17e8fdfa3001097b41d916e7e0376859ffc3b4fc',
+           'service-checkout-193e.html':'0eef600a5b253a5536a5ca025995851712236bc8',
+           'dispatch-checkout-192de.html':'e3c87ac91ed4cb77fdfad4fe2a7204fd56bbfd3e',
+           'shopdrop-service-checkout-193e.js':'2f0d77da38d54242ed4cf6b7209f25739caee8a1',
+           'shopdrop-dispatch-checkout-192de.js':'5311579616182c5e172c5bd03c4a85e176f8feb6',
+          }
+          FEE_LABEL='Secure transaction fee'
+          FEE_COMMON='The secure transaction fee covers standard card or EFT processing and supports secure payment holding, verification and release of funds under the approved payment arrangement once it is activated.'
+          PRODUCT_NOTE=FEE_COMMON+' For products, release to the seller requires verified courier collection, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added.'
+          SERVICE_NOTE=FEE_COMMON+' For services, release to the provider requires verified completion using the six-digit Completion PIN, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added.'
+          TRANSPORT_NOTE=FEE_COMMON+' For transport and equipment hire, release to the provider requires verified completion using the six-digit Completion PIN, subject to the applicable safeguards. No separate standard Shop&Drop card or EFT processing fee is added.'
+          MIN_REASON='<p>This minimum helps keep transactions cost-effective by reducing the impact of payment processing and bank settlement fees.</p>'
+          MIN_FEE='<p>Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.</p>'
+
+          # Every replacement must match exactly once. Original source is additionally verified by Git blob SHA.
+          def rep(s,old,new):
+              assert s.count(old)==1, 'Expected one occurrence: '+repr(old[:180])+'; actual '+str(s.count(old))
+              return s.replace(old,new,1)
+          def rx(s,pattern,new,flags=0):
+              s,n=re.subn(pattern,lambda _:new,s,flags=flags)
+              assert n==1, 'Expected one match: '+pattern[:180]+'; actual '+str(n)
+              return s
+          def bust(s,script):
+              return rx(s,r'(?<=src="\./)'+re.escape(script)+r'(?:\?[^"<>]*)?(?=")',script+'?v='+ID)
+          def remove_guidance(s):
+              return rx(s,r'^[ \t]*<details\b[^>]*>\s*<summary\b[^>]*>Why Shop&amp;Drop charges commission</summary>[^\n]*?</details>','',re.M)
+          def replace_help_para(s,heading,new):
+              return rx(s,r'^[ \t]*<p><strong>'+re.escape(heading)+r'</strong>[^\n]*?</p>',new,re.M)
+
+          def transform(name,raw):
+              s=raw.decode('utf-8')
+              if name=='seller.html':
+                  s=rep(s,'<div id=feeBox class=message>Shop&Drop marketplace service fee and final customer price will be calculated before listing.</div>','')
+                  s=rep(s,'<div id=serviceFeeBox class=message>Shop&Drop marketplace service fee and final customer rate will be calculated before listing.</div>','')
+                  s=rep(s,' · Marketplace service fee: ${d.profile.commission_rate}%','')
+                  # These legacy hooks were solely for displaying estimates. Preserve their names/callers and the separate calculation function.
+                  s=rx(s,r'async function serviceFeePreview\(\)\{[^\n]*?catch\(e\)\{serviceFeeBox\.textContent=e\.message\}\}', 'async function serviceFeePreview(){ /* Fee display is checkout-only. */ }')
+                  s=rx(s,r'async function feePreview\(\)\{[^\n]*?catch\(e\)\{feeBox\.textContent=e\.message\}\}', 'async function feePreview(){ /* Fee display is checkout-only. */ }')
+                  s=rep(s,'  <p>Existing V25.24 progressive/configurable marketplace service-fee calculation remains authoritative and is not replaced by this V26 layer.</p>','')
+                  s=bust(s,'shopdrop-seller-product-supabase.js');s=bust(s,'shopdrop-advert-form-usability-02.js')
+                  assert 'function previewServiceFee(amount)' in s and 'id=feeBox' not in s and 'id=serviceFeeBox' not in s and 'feeBox.textContent' not in s and 'serviceFeeBox.textContent' not in s
+              elif name=='seller-apply.html':
+                  s=rep(s,'No company or website required. List for free. Shop&Drop earns a configured marketplace service fee only when a successful transaction is completed. Rates are designed to remain transparent and may use progressive tiers for higher-value transactions.','No company or website required. List for free.')
+              elif name=='shopdrop-seller-product-supabase.js':
+                  s=rx(s,r'  function serviceFeePreviewLive\(\)\{\n[\s\S]*?\n  \}(?=\n\n  function selectedServiceAreas\()', '  function serviceFeePreviewLive(){ /* Fee display is checkout-only; compatibility hook. */ }')
+                  assert "window.serviceFeePreview=serviceFeePreviewLive;" in s and 'Customer pays ' not in s
+              elif name=='shopdrop-advert-form-usability-02.js':
+                  s=rep(s,",fee=$(d,'serviceFeeBox')",'')
+                  s=rep(s,'!unit||!price||!min||!fee||!host','!unit||!price||!min||!host')
+                  s=rep(s,'[row,priceLabel,fee,minLabel,host]','[row,priceLabel,minLabel,host]')
+                  assert 'serviceFeeBox' not in s
+              elif name=='sell-item.html':
+                  s=remove_guidance(s)
+                  s=rep(s,MIN_REASON,'')
+                  s=rep(s,'<p><strong>Advertising remains FREE.</strong> Shop&amp;Drop covers standard card and EFT processing costs from its 7% or 10% commission.</p>','<p><strong>Advertising remains FREE.</strong></p>')
+                  assert 'MINIMUM PRODUCT LISTING VALUE' in s
+              elif name=='services.html':
+                  s=remove_guidance(s)
+                  s=rep(s,"  const notice=document.createElement('p');\n  notice.className='muted';\n  notice.textContent='Published customer price includes the disclosed Shop&Drop marketplace service fee.';",'')
+                  s=rep(s,'el.append(area,description,price,notice);','el.append(area,description,price);')
+                  s=rep(s,"'Estimated customer total: '+","'Estimated service amount: '+")
+              elif name in ('dispatching.html','product-shopping-194a.html'):
+                  s=remove_guidance(s)
+              elif name=='shopdrop-vehicle-draft-private.html':
+                  s=bust(s,'shopdrop-advert-form-usability-02.js')
+              elif name=='shopdrop-division-advertise-01.html':
+                  s=rep(s,'<output id="feePreview" aria-live="polite">Enter a price to calculate the commission.</output>','')
+                  s=bust(s,'shopdrop-division-advertise-01.js')
+              elif name=='shopdrop-division-advertise-01.js':
+                  s=rx(s,r" \$\('priceNote'\)\.textContent=pets\?[^\n]*?;(?=\n)"," $('priceNote').textContent=pets?'Price is per animal or complete bundle.':'One vehicle or fixed-price accessory/bundle per advertisement.';")
+                  s=rep(s,"'The final price including commission must be R100,000 or less.'","'Enter a lower asking price to meet the R100,000 maximum purchase price.'")
+                  s=rx(s,r"\$\('feePreview'\)\.textContent=f\?[^\n]*?;(?=\})",'')
+                  assert "function fee(division,n)" in s and "const expected=fee(division,data.price_minor)" in s and "if(!f||!f.allowed)throw Error" in s
+                  assert 'feePreview' not in s and 'setCustomValidity(f&&!f.allowed?' in s
+              elif name in ('pets-livestock.html','affordable-vehicles.html'):
+                  if name=='pets-livestock.html':
+                      body='<details><summary>Collection arrangements</summary><p>Advertising and registration are free. The buyer and seller arrange collection or suitable transport privately after verified payment. No ordinary parcel courier charge applies.</p><p>Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payment activation.</p></details>'
+                  else:
+                      body='<details><summary>Collection arrangements</summary><p>Advertising and registration are free. The maximum final purchase price is R100,000. EFT is the preferred payment method; card payments will only be available within confirmed provider limits. The buyer and seller arrange collection or suitable transport privately after verified payment. No ordinary parcel courier charge applies.</p><p>Escrow holding periods, payment limits and any permitted refund deductions must be confirmed before payment activation.</p></details>'
+                  s=rx(s,r'<details><summary>Prices, commission &amp; collection</summary>[^\n]*?</details>',body)
+              elif name=='index.html':
+                  s=rep(s,'<p><strong>FREE registration • FREE advertising • NO extra card or EFT processing fees</strong></p>','<p><strong>FREE registration • FREE advertising</strong></p>')
+                  s=rep(s,'<p><strong>Commission covers standard card and EFT processing and helps support secure transactions and fraud safeguards. No extra standard Shop&amp;Drop processing fee.</strong></p>','')
+                  s=rep(s,MIN_REASON,'')
+              elif name=='help.html':
+                  s=replace_help_para(s,'No extra standard Shop&amp;Drop card or EFT processing fee.','')
+                  s=rep(s,MIN_REASON,'');s=rep(s,MIN_FEE,'')
+                  s=replace_help_para(s,'Commission and payment protection:','<p><strong>Checkout:</strong> Review the full payable amount before authorising payment. The planned Affordable Second-Hand Vehicles division has a maximum final purchase price of R100,000.</p>')
+                  s=rep(s,'You choose the amount you want to receive; Shop&Drop shows its marketplace service fee and the published customer price before the listing goes live.','Enter the amount you want to receive.')
+              elif name=='shopdrop-service-bag-193c.js':
+                  s=rep(s,"card.append(el('p','Provider amount: '+money(row.provider_amount)),el('p','Shop&Drop service fee: '+money(row.commission)));", "card.append(el('p','Service amount: '+money(row.provider_amount)));")
+                  s=rep(s,"const total=el('p');total.append(el('strong','Estimated total: '+money(row.total)));card.append(total);", "card.append(el('p','Review the final payable amount at checkout.'));")
+              elif name=='shopdrop-dispatch-bag-192dc.js':
+                  s=rep(s,"card.append(el('p',`Provider price: ${money(row.provider_amount)}`),el('p',`Shop&Drop service fee: ${money(row.commission)}`));", "card.append(el('p',`Transport or hire amount: ${money(row.provider_amount)}`));")
+                  s=rep(s,"const total=el('p');total.append(el('strong',`Estimated total: ${money(row.total)}`));card.append(total);", "card.append(el('p','Review the final payable amount at checkout.'));")
+              elif name=='shopdrop-service-appointments-193d.js':
+                  s=rep(s,"if(!provider){card.append(el('p','Shop&Drop service fee: '+money(row.commission)));const total=el('p');total.append(el('strong','Total: '+money(row.total)));card.append(total);}","if(!provider&&row.payment_status==='paid'){const total=el('p');total.append(el('strong','Total paid: '+money(row.total)));card.append(total);}")
+              elif name=='shopdrop-dispatch-appointments-192dd.js':
+                  s=rep(s,"if(!provider){card.append(el('p','Shop&Drop service fee: '+money(row.commission)),el('p','Total: '+money(row.total)));}","if(!provider&&row.payment_status==='paid'){card.append(el('p','Total paid: '+money(row.total)));}")
+              elif name=='service-bag-193c.html':
+                  s=bust(s,'shopdrop-service-bag-193c.js')
+              elif name=='dispatch-bag-192dc.html':
+                  s=rep(s,'Prices include the Shop&amp;Drop fee. Request an appointment','Request an appointment')
+                  s=bust(s,'shopdrop-dispatch-bag-192dc.js')
+              elif name=='service-appointments-193d.html':
+                  s=bust(s,'shopdrop-service-appointments-193d.js')
+              elif name=='dispatch-appointments-192dd.html':
+                  s=bust(s,'shopdrop-dispatch-appointments-192dd.js')
+              elif name=='checkout.html':
+                  s=rep(s,'Prepare your order to view the verified item price and Shop&amp;Drop commission.','Prepare your order to view the verified item price and secure transaction fee.')
+                  s=rep(s,'  <p>The existing V25.24 progressive/configurable marketplace service-fee and trusted server-side checkout calculations remain authoritative.</p>','')
+                  s=bust(s,'shopdrop-single-courier-199da.js')
+              elif name=='shopdrop-single-courier-199da.js':
+                  s=rep(s,"line('Shop&Drop commission',money(c.amounts.shopdrop_commission))", "line('"+FEE_LABEL+"',money(c.amounts.shopdrop_commission))")
+                  s=rep(s,'totals.replaceChildren(dl);',"totals.replaceChildren(dl,el('p',"+json.dumps(PRODUCT_NOTE)+"));")
+                  assert 'commission_minor:cents(c.amounts.shopdrop_commission)' in s
+              elif name=='service-checkout-193e.html':
+                  s=rep(s,'including the Shop&amp;Drop fee.','including the secure transaction fee.')
+                  s=bust(s,'shopdrop-service-checkout-193e.js')
+              elif name=='dispatch-checkout-192de.html':
+                  s=rep(s,'including the Shop&amp;Drop fee.','including the secure transaction fee.')
+                  s=bust(s,'shopdrop-dispatch-checkout-192de.js')
+              elif name in ('shopdrop-service-checkout-193e.js','shopdrop-dispatch-checkout-192de.js'):
+                  s=rep(s,"'Shop&Drop service fee ('+(s.provider<100000?'10%':'7%')+')'",repr(FEE_LABEL))
+                  note=SERVICE_NOTE if name=='shopdrop-service-checkout-193e.js' else TRANSPORT_NOTE
+                  s=rep(s,"dl,el('p','No courier charges.","dl,el('p',"+json.dumps(note)+"),el('p','No courier charges.")
+                  assert 'fee!==Math.round(provider*(provider<100000?10:7)/100)' in s and 'commission_minor:s.fee' in s
+              else:raise AssertionError('Unapproved target: '+name)
+              assert s!=raw.decode('utf-8'),'No change: '+name
+              return s.encode('utf-8')
+
+          class Scripts(HTMLParser):
+              def __init__(self,source):
+                  super().__init__(convert_charrefs=False);self.current=None;self.scripts=[];self.feed(source)
+              def handle_starttag(self,tag,attrs):
+                  if tag=='script':self.current=({'src':None,**dict(attrs)},[])
+              def handle_data(self,data):
+                  if self.current is not None:self.current[1].append(data)
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.current is not None:
+                      a,b=self.current
+                      self.scripts.append((a,''.join(b)));self.current=None
+
+          def check_js(text,name):
+              with tempfile.TemporaryDirectory() as d:
+                  p=Path(d)/'check.mjs';p.write_text(text,encoding='utf-8')
+                  try:subprocess.run(['node','--check',str(p)],check=True,capture_output=True,text=True)
+                  except subprocess.CalledProcessError as e:raise AssertionError('JS syntax check failed: '+name+'\n'+e.stderr) from e
+
+          def check(name,original,patched):
+              if name.endswith('.js'):
+                  check_js(patched.decode(),name)
+              elif name.endswith('.html'):
+                  a=Scripts(original.decode()).scripts;b=Scripts(patched.decode()).scripts
+                  assert len(a)==len(b),'Script element count changed: '+name
+                  for i,((oa,ob),(na,nb)) in enumerate(zip(a,b)):
+                      if ob!=nb and not na.get('src') and na.get('type','').lower() in ('','module','text/javascript','application/javascript'):
+                          check_js(nb,name+' inline script '+str(i))
+              # Check exact pricing formulas and API validation stay untouched in the only validation-bearing files changed.
+              if name=='shopdrop-division-advertise-01.js':
+                  for pat in (r'function fee\(division,n\)\{[^\n]*\}',r' function payload\(\)\{[^\n]*\}',r' async function save\(e\)\{[^\n]*\}'):
+                      a=re.search(pat,original.decode());b=re.search(pat,patched.decode());assert a and b and a.group()==b.group(),name+' changed protected function'
+              if name in ('shopdrop-service-checkout-193e.js','shopdrop-dispatch-checkout-192de.js','shopdrop-single-courier-199da.js'):
+                  # All lines except the specifically scoped display lines must be byte-identical.
+                  a=original.decode().splitlines();b=patched.decode().splitlines();assert len(a)==len(b)
+                  diff=[(x,y) for x,y in zip(a,b) if x!=y]
+                  assert len(diff)==2 and all('money(' in x or 'replaceChildren(' in x for x,y in diff),name+' changed non-display checkout code'
+
+
+          def blob(data):return hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          def main():
+              mode=os.environ['MODE'];assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+              assert git('branch','--show-current')==BRANCH and not git('status','--porcelain'),'Unexpected branch or dirty tree'
+              plans=[]
+              for name,sha in EXPECTED.items():
+                  target=Path('public')/name;backup=BACKUP/name;current=target.read_bytes()
+                  if backup.exists():original=backup.read_bytes();assert blob(original)==sha,'Backup mismatch: '+name
+                  else:original=current;assert mode=='install' and blob(original)==sha,'Unexpected original source: '+name
+                  patched=transform(name,original);check(name,original,patched)
+                  assert current in (original,patched),'Target changed since inspected source: '+name
+                  plans.append((name,target,backup,original,patched if mode=='install' else original))
+              # No writes until all files pass guards, transformation and syntax checks.
+              hashes={};allowed=set()
+              for name,target,backup,original,out in plans:
+                  if not backup.exists():backup.parent.mkdir(parents=True,exist_ok=True);backup.write_bytes(original)
+                  target.write_bytes(out)
+                  assert backup.read_bytes()==original and target.read_bytes()==out
+                  hashes[name]=hashlib.sha256(out).hexdigest();allowed.update((str(target),str(backup)))
+                  subprocess.run(['git','add','--',str(target),str(backup)],check=True)
+              assert set(git('diff','--cached','--name-only').splitlines())<=allowed
+              assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+              for name,target,backup,original,out in plans:
+                  assert git('rev-parse',':'+str(backup))==blob(original)
+                  assert git('rev-parse',':'+str(target))==blob(out)
+              subprocess.run(['git','diff','--cached','--check','--',*[str(t) for _,t,_,_,_ in plans]],check=True)
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('hashes='+json.dumps(hashes,separators=(',',':')),file=f)
+              print('PASS: exact source guards, scoped changes, original backups, JS syntax and protected checkout calculations. '+str(len(plans))+' published files verified.')
+          if __name__=='__main__':main()
+          PYTHON
+          python3 "$RUNNER_TEMP/shopdrop-fee-checkout-only-01.py"
+          if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "FEE-CHECKOUT-ONLY-01: $MODE checkout-only fee presentation"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+      - install
+      - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact deployed files
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          assert len(expected)==29 and all(re.fullmatch(r'[a-zA-Z0-9_.-]+\.(?:js|html)',k) and re.fullmatch('[0-9a-f]{64}',v) for k,v in expected.items())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-fee-checkout-only-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as r: data=r.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS:',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
