@@ -1,0 +1,220 @@
+name: ShopDrop VEHICLE-PRICE-LIMIT-01 - advertised price excluding commission
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install correction or restore exact previous files
+        type: choice
+        options:
+          - install
+          - rollback
+        default: install
+        required: true
+  push:
+    branches:
+      - shopdrop-phase6-integration
+    paths:
+      - .github/workflows/shopdrop-vehicle-price-limit-01.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-vehicle-price-limit-01
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+          fetch-depth: 1
+      - name: Guard sources, test advertised price limit, then install
+        id: install
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-vehicle-price-limit-01.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib, json, os, subprocess, tempfile
+
+          BRANCH = 'shopdrop-phase6-integration'
+          FIX = 'vehicle-price-limit-01'
+          BACKUP = Path('backups') / FIX / 'public'
+          EXPECTED = {
+              'shopdrop-division-advertise-01.js': 'd0c2421e386c1fa8bf26f7809ca87ceb873d6d81',
+              'shopdrop-division-advertise-01.html': 'f26897d7b3c38e6b5d3125805e62ba470dc941b8',
+              'affordable-vehicles.html': '8246d6accff56d3bacf6ce95f3b59c3792bd6376',
+          }
+          REPLACEMENTS = {
+              'shopdrop-division-advertise-01.js': [
+                  ("allowed:division!=='vehicles'||n+commission<=10000000", "allowed:division!=='vehicles'||n<=10000000"),
+                  ('Enter a lower asking price to meet the R100,000 maximum purchase price.', 'The advertised price must not exceed R100,000.'),
+                  ('One vehicle or fixed-price accessory/bundle per advertisement.', 'One vehicle or fixed-price accessory/bundle per advertisement. Maximum advertised price: R100,000.'),
+              ],
+              'shopdrop-division-advertise-01.html': [
+                  ('shopdrop-division-advertise-01.js?v=fee-checkout-only-01', 'shopdrop-division-advertise-01.js?v='+FIX),
+              ],
+              'affordable-vehicles.html': [
+                  ('The maximum final purchase price is R100,000.', 'The maximum advertised asking price is R100,000.'),
+                  ('The advertised customer purchase price must not exceed R100,000.', 'The advertised asking price must not exceed R100,000.'),
+              ],
+          }
+
+          def transform(name, raw):
+              result = raw
+              for old, new in REPLACEMENTS[name]:
+                  old, new = old.encode(), new.encode()
+                  assert result.count(old)==1, 'Unexpected original replacement count: '+name
+                  result = result.replace(old,new)
+              recovered = result
+              for old,new in reversed(REPLACEMENTS[name]):
+                  old,new=old.encode(),new.encode()
+                  assert recovered.count(new)==1, 'Unexpected corrected replacement count: '+name
+                  recovered = recovered.replace(new,old)
+              assert recovered == raw, 'Unexpected unrelated modification: '+name
+              return result
+
+          def blob(raw):
+              return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True).strip()
+
+          NODE_TEST = r'''const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const dir = process.argv[2];
+          const original = require(path.join(dir,'original.cjs'));
+          const fixed = require(path.join(dir,'fixed.cjs'));
+          let checks=0;
+          function equal(actual, expected, label){assert.deepEqual(actual,expected,label);checks++;}
+          const expectedVehicle=(n,allowed)=>({rate:5,commission:Math.floor((n*5+50)/100),total:n+Math.floor((n*5+50)/100),allowed});
+          for(const [n,allowed] of [[1,true],[9523809,true],[9523810,true],[9500000,true],[9999999,true],[10000000,true],[10000001,false],[100000000000,false]]){
+           equal(fixed.fee('vehicles',n),expectedVehicle(n,allowed),'vehicle price '+n);
+          }
+          equal(fixed.fee('vehicles',10000000),{rate:5,commission:500000,total:10500000,allowed:true},'R100000 seller / R105000 buyer');
+          equal(fixed.minor('100000.00'),10000000,'exact cents at limit');
+          equal(fixed.minor('100000.01'),10000001,'exact cents above limit');
+          for(const [division,n] of [['pets',99999],['pets',100000],['pets',100001],['pets',1],['pets',10000000],['pets',100000000000]]){
+           equal(fixed.fee(division,n),original.fee(division,n),'pets unchanged '+n);
+          }
+          for(const invalid of [null,undefined,-1,0,1.1,NaN,Infinity,100000000001]){
+           equal(fixed.fee('vehicles',invalid),original.fee('vehicles',invalid),'invalid amount unchanged');
+          }
+          equal(fixed.fee('unknown',10000000),original.fee('unknown',10000000),'unknown division remains unsupported');
+          for(const n of [1,50,25000,99999,100000,100001,9523809,9523810,9999999,10000000,10000001,100000000000]){
+           const a=original.fee('vehicles',n),b=fixed.fee('vehicles',n);
+           equal([a.rate,a.commission,a.total],[b.rate,b.commission,b.total],'vehicle financial totals unchanged '+n);
+          }
+          for(let n=9999900;n<=10000100;n++)equal(fixed.fee('vehicles',n).allowed,n<=10000000,'limit cents '+n);
+          for(let n=9523700;n<=9523900;n++)equal(fixed.fee('vehicles',n).allowed,true,'old incorrect limit removed '+n);
+          const advert=fs.readFileSync(path.join(dir,'shopdrop-division-advertise-01.html'),'utf8');
+          const listing=fs.readFileSync(path.join(dir,'affordable-vehicles.html'),'utf8');
+          const js=fs.readFileSync(path.join(dir,'fixed.cjs'),'utf8');
+          equal(advert.includes('shopdrop-division-advertise-01.js?v=vehicle-price-limit-01'),true,'cache update');
+          equal(js.includes('maximum purchase price'),false,'obsolete form wording removed');
+          equal(js.includes('Maximum advertised price: R100,000.'),true,'form guidance');
+          equal(listing.includes('maximum final purchase price is R100,000'),false,'obsolete vehicle wording removed');
+          equal(listing.includes('advertised customer purchase price must not exceed R100,000'),false,'obsolete vehicle wording removed');
+          console.log('PASS: '+checks+' exact-price, regression and wording assertions.');
+          '''
+
+          def check_patched(plans):
+              with tempfile.TemporaryDirectory() as tmp:
+                  d=Path(tmp)
+                  for name,target,backup,original,patched,out in plans:
+                      if name.endswith('.js'):
+                          (d/'original.cjs').write_bytes(original)
+                          (d/'fixed.cjs').write_bytes(patched)
+                          subprocess.run(['node','--check',str(d/'fixed.cjs')],check=True)
+                      else:
+                          (d/name).write_bytes(patched)
+                  (d/'test.cjs').write_text(NODE_TEST)
+                  subprocess.run(['node',str(d/'test.cjs'),str(d)],check=True)
+
+          def main():
+              mode=os.environ['MODE']
+              assert mode in ('install','rollback') and os.environ['GITHUB_REF_NAME']==BRANCH
+              assert git('branch','--show-current')==BRANCH and not git('status','--porcelain'), 'Unexpected branch or dirty worktree'
+              plans=[]
+              for name,sha in EXPECTED.items():
+                  target=Path('public')/name;backup=BACKUP/name;current=target.read_bytes()
+                  if backup.exists():
+                      original=backup.read_bytes()
+                      assert blob(original)==sha,'Backup mismatch: '+name
+                  else:
+                      original=current
+                      assert mode=='install' and blob(original)==sha,'Unexpected original source: '+name
+                  patched=transform(name,original)
+                  assert current in (original,patched),'File changed after inspected baseline: '+name
+                  plans.append((name,target,backup,original,patched,patched if mode=='install' else original))
+              check_patched(plans)
+              hashes={}; allowed=set()
+              for name,target,backup,original,patched,out in plans:
+                  if not backup.exists():
+                      backup.parent.mkdir(parents=True,exist_ok=True);backup.write_bytes(original)
+                  target.write_bytes(out)
+                  assert backup.read_bytes()==original and target.read_bytes()==out
+                  hashes[name]=hashlib.sha256(out).hexdigest();allowed.update((str(target),str(backup)))
+                  subprocess.run(['git','add','--',str(target),str(backup)],check=True)
+              assert set(git('diff','--cached','--name-only').splitlines())<=allowed
+              assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
+              for name,target,backup,original,patched,out in plans:
+                  assert git('rev-parse',':'+str(backup))==blob(original)
+                  assert git('rev-parse',':'+str(target))==blob(out)
+              subprocess.run(['git','diff','--cached','--check','--',*[str(t) for _,t,_,_,_,_ in plans]],check=True)
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('hashes='+json.dumps(hashes,separators=(',',':')),file=f)
+              print('PASS: three scoped files; exact originals backed up; payment code, commission formula, other divisions and database untouched.')
+
+          if __name__=='__main__':main()
+          PYTHON
+          python3 "$RUNNER_TEMP/shopdrop-vehicle-price-limit-01.py"
+          if git diff --cached --quiet; then echo 'Already in requested state; verified'; exit 0; fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "VEHICLE-PRICE-LIMIT-01: $MODE advertised asking price limit"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+      - install
+      - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact deployed files
+        env:
+          EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib,json,os,re,time,urllib.request
+          expected=json.loads(os.environ['EXPECTED_HASHES'])
+          assert len(expected)==3 and all(re.fullmatch(r'[a-zA-Z0-9_.-]+\.(?:mjs|js|html)',k) and re.fullmatch('[0-9a-f]{64}',v) for k,v in expected.items())
+          for name,digest in expected.items():
+              for attempt in range(12):
+                  try:
+                      url='https://shopadrop.co.za/'+name+'?verify-vehicle-price-limit-01='+os.environ['GITHUB_RUN_ID']+'-'+str(attempt)
+                      req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(req,timeout=20) as r: data=r.read(2000000)
+                      if hashlib.sha256(data).hexdigest()==digest:
+                          print('PASS:',name,'matches exact tested source');break
+                  except Exception as e:print(name,type(e).__name__)
+                  if attempt<11:time.sleep(10)
+              else:raise SystemExit('Published file mismatch: '+name)
+          PYTHON
