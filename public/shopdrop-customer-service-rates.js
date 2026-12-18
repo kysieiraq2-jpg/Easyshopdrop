@@ -73,6 +73,7 @@
         'available_until_time,' +
         'package_description',
       service_id: 'eq.' + serviceId,
+      retired_at: 'is.null',
       order: 'price_zar.asc',
       limit: '30'
     });

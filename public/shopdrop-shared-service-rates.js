@@ -221,7 +221,7 @@
     });
   }
 
-  function collect(id) {
+  function collect(id, primary=null) {
     const instance = instances.get(id);
 
     if (!instance) {
@@ -237,7 +237,7 @@
       const raw = input.value.trim();
       if (!raw) continue;
 
-      const amount = Number(raw);
+      const amount = window.ShopDropSpecialAdvertQuality04 ? window.ShopDropSpecialAdvertQuality04.amount(raw,999999999900) : Number(raw);
 
       if (
         !Number.isFinite(amount) ||
@@ -350,7 +350,8 @@
     const details =
       instance.packageText.value.trim();
 
-    return rates.map(rate => ({
+    const collected=primary&&instance.kind==='service'&&window.ShopDropSpecialAdvertQuality04?window.ShopDropSpecialAdvertQuality04.withPrimaryRate(rates,primary):rates;
+    return collected.map(rate => ({
       ...rate,
       availability_days: selectedDays,
       available_from_time: from,
@@ -390,9 +391,9 @@
       [parent]: advertisementId
     }));
 
-    const { error } = await client
-      .from('shopdrop_advert_service_rates')
-      .insert(records);
+    const query=client.from('shopdrop_advert_service_rates').insert(records);
+    const quality=window.ShopDropSpecialAdvertQuality04;
+    const {error,data}=await (quality?query.select('pricing_unit,price_zar,minimum_units,'+parent):query);
 
     if (error) {
       throw Error(
@@ -401,6 +402,7 @@
       );
     }
 
+    if(quality&&(!quality.verifyRates(records,data)||data.some(row=>row[parent]!==advertisementId)))throw Error('Saved prices could not be verified. Keep the advertisement reference and do not create a duplicate.');
     return records.length;
   }
 

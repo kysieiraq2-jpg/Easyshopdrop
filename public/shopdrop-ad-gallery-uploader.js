@@ -91,7 +91,8 @@
     kind,
     advertisementId,
     files,
-    screenedGallery=null
+    screenedGallery=null,
+    onProgress=()=>{}
   }){
     if(!client?.auth || !client?.storage ||
        !client?.from){
@@ -187,6 +188,7 @@
     const saved=[];
 
     for(let i=0;i<selected.length;i++){
+      onProgress(i+1,selected.length);
       const file=selected[i];
       const originalPhoto=prepared?.[i];
       const uploadBody=originalPhoto?.blob||file;
@@ -213,7 +215,7 @@
           'Photograph '+(i+1)+
           ' could not be uploaded. '+
           saved.length+
-          ' earlier photograph(s) were saved.'
+          ' earlier photograph(s) were saved. '+(window.ShopDropSpecialAdvertQuality04?.errorStage(uploadError)||'Keep the existing advertisement reference.')
         );
       }
 
@@ -247,7 +249,7 @@
         throw Error(
           'Photograph record failed. '+
           saved.length+
-          ' earlier photograph(s) were saved.'
+          ' earlier photograph(s) were saved. '+(window.ShopDropSpecialAdvertQuality04?.errorStage(recordError)||'Keep the existing advertisement reference.')
         );
       }
 

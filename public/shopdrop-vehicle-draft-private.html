@@ -219,9 +219,10 @@ button:disabled{opacity:.5}
 </section>
 </main>
 
+<script src="./shopdrop-special-advert-quality-04.js?v=04"></script>
 <script src="./shopdrop-shared-photo-reader.js"></script>
-<script src="./shopdrop-ad-gallery-uploader.js?v=admin2-photo-rate-01"></script>
-<script src="./shopdrop-shared-service-rates.js"></script>
+<script src="./shopdrop-ad-gallery-uploader.js?v=quality04"></script>
+<script src="./shopdrop-shared-service-rates.js?v=quality04"></script>
 <script src="./shopdrop-dispatch-equipment-fields.js"></script>
 <script type="module">
 import {createClient} from
@@ -262,74 +263,28 @@ function selectedPhotos(){
   ];
 }
 
+let vehiclePhotoSubmitting04=false;
+function vehiclePhotoLocked04(){return photosReading||vehicleSubmissionFinished01||vehiclePhotoSubmitting04;}
 function updatePhotoCount(){
-  const total=selectedPhotos().length;
-
-  photoCount.textContent=total
-    ?total+' of 6 photographs selected.'
-    :'No photographs selected yet.';
+ const total=selectedPhotos().length;
+ photoCount.textContent=total?total+' of 6 photographs selected.':'No photographs selected yet.';
+ for(const input of [cameraInput,galleryInput])input.disabled=vehiclePhotoLocked04();
+ window.ShopDropSpecialAdvertQuality04?.syncPreview(photoCount,[galleryPhotos,cameraPhotos],vehiclePhotoLocked04,updatePhotoCount);
 }
 
-async function preparePhotos(files){
-  const reader=
-    window.ShopDropSharedPhotoReader;
-
-  if(!reader?.readOriginal){
-    throw Error(
-      'Picture reader unavailable. Please try again.'
-    );
-  }
-
-  const prepared=await Promise.all(
-    files.map(file=>reader.readOriginal(file))
-  );
-
-  return prepared.map((photo,index)=>
-    new File(
-      [photo.blob],
-      'vehicle-photo-'+index+'.'+photo.extension,
-      {type:photo.mime}
-    )
-  );
-}
+async function preparePhotos(files){return window.ShopDropSpecialAdvertQuality04.selectFiles(files,6-selectedPhotos().length);}
 
 async function addPhotos(input,destination){
-  if(photosReading)return;
-
-  photosReading=true;
-  const submit=document.getElementById('submit');
-  const wasDisabled=submit.disabled;
-  submit.disabled=true;
-
-  try{
-    const files=Array.from(input.files||[]);
-
-    if(selectedPhotos().length+files.length>6){
-      throw Error(
-        'Maximum 6 pictures. Please choose fewer.'
-      );
-    }
-
-    if(!files.length)return;
-
-    photoCount.textContent=
-      'Preparing your pictures...';
-
-    const saved=await preparePhotos(files);
-
-    destination.push(...saved);
-    updatePhotoCount();
-    void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
-
-  }catch(error){
-    photoCount.textContent=
-      error?.message||
-      'Please choose your pictures again.';
-  }finally{
-    input.value='';
-    photosReading=false;
-    submit.disabled=wasDisabled;
-  }
+ if(vehiclePhotoLocked04()){input.value='';return;}
+ const files=Array.from(input.files||[]);if(!files.length)return;
+ photosReading=true;const submit=document.getElementById('submit');const wasDisabled=submit.disabled;submit.disabled=true;updatePhotoCount();
+ let errors=[];
+ try{
+  const outcome=await window.ShopDropSpecialAdvertQuality04.selectFiles(files,6-selectedPhotos().length,{progress:(i,n)=>{photoCount.textContent='Preparing photograph '+i+' of '+n+'…';}});
+  destination.push(...outcome.selected);errors=outcome.errors;
+  void window.ShopDropAdGalleryUploader?.precheckGallery?.(outcome.selected)?.catch(()=>{});
+ }catch(e){errors.push(e?.message||'Unable to prepare photographs.');}
+ finally{input.value='';photosReading=false;submit.disabled=wasDisabled;updatePhotoCount();if(errors.length)photoCount.textContent+=' '+errors.join(' ');}
 }
 
 galleryInput.addEventListener(
@@ -364,7 +319,7 @@ form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(button.disabled||vehicleSubmissionFinished01)return;
 
-  button.disabled=true;
+  button.disabled=true;vehiclePhotoSubmitting04=true;updatePhotoCount();
   result.textContent='Checking signed-in account...';
 
   try{
@@ -501,9 +456,11 @@ form.addEventListener('submit',async event=>{
           kind:'vehicle',
           advertisementId:data.id,
           files:photos,
+          onProgress:(i,n)=>{result.textContent='Uploading photograph '+i+' of '+n+'…';},
           screenedGallery
         });
 
+      if(uploaded?.advertisementId!==data.id||uploaded.kind!=='vehicle'||uploaded.savedCount!==photos.length)throw Error('Photograph upload could not be confirmed.');
       const {
         data:published,
         error:statusError
@@ -545,13 +502,13 @@ form.addEventListener('submit',async event=>{
     result.textContent=
       error?.message||'Draft creation failed.';
   }finally{
-    button.disabled=vehicleSubmissionFinished01;
+    vehiclePhotoSubmitting04=false;button.disabled=vehicleSubmissionFinished01;updatePhotoCount();
   }
 });
 </script>
 <script src="./shopdrop-dispatch-compact-rates.js?v=admin2-photo-rate-01"></script>
 <script defer src="./shopdrop-dispatch-rate-management.js"></script>
 <script src="./shopdrop-location-dropdowns-181.js"></script>
-<script defer src="./shopdrop-provider-location-184a.js"></script><script defer src="./shopdrop-advert-form-usability-02.js?v=admin2-photo-rate-01"></script>
+<script defer src="./shopdrop-provider-location-184a.js"></script><script defer src="./shopdrop-advert-form-usability-02.js?v=quality04"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@
   price.placeholder='Enter amount';price.setAttribute('inputmode','decimal');
   function update(){const name=unit.selectedOptions[0]?.textContent.trim()||'Per unit';setLabel(price,'Amount you want to receive — '+name.toLowerCase()+' (R)');}
   unit.addEventListener('change',update);update();
-  function updateExtras(){for(const c of cards.querySelectorAll('.sd-extra-rate01')){const h=c.querySelector('h4'),p=c.querySelector('input[type=number]');if(h&&p&&!c.dataset.sd02){setLabel(p,'Amount you want to receive — '+h.textContent.toLowerCase()+' (R)');p.placeholder='Enter amount';p.setAttribute('inputmode','decimal');c.dataset.sd02='ready';}}}
+  function updateExtras(){for(const c of cards.querySelectorAll('.sd-extra-rate01')){const h=c.querySelector('h4'),p=c.querySelector('input[data-sd-exact04]')||c.querySelector('input[aria-label$=" price"]')||c.querySelector('input[type=number]');if(h&&p&&!c.dataset.sd02){setLabel(p,'Amount you want to receive — '+h.textContent.toLowerCase()+' (R)');p.placeholder='Enter amount';p.setAttribute('inputmode','decimal');c.dataset.sd02='ready';}}}
   new MutationObserver(updateExtras).observe(cards,{childList:true});updateExtras();
   // Keep availability dates inside the same existing availability section, without changing their values.
   const from=$(d,'sfrom'),until=$(d,'sto');if(from&&until){const a=from.closest('label'),b=until.closest('label');if(a&&b&&a!==b){setLabel(from,'Available from (optional date & time)');setLabel(until,'Available until (optional date & time)');schedule.append(a,b);}}

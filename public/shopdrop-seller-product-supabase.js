@@ -511,133 +511,39 @@ function serviceSelectedPhotos(){
   ];
 }
 
+function servicePhotoLocked04(){return serviceGalleryBusy||serviceCameraBusy||serviceSubmissionBusy09b||serviceSubmissionFinished01;}
 function servicePhotoCount(){
   const count=serviceSelectedPhotos().length;
-  const label=document.getElementById(
-    'servicePhotoCount'
-  );
-
-  if(label){
-    label.textContent=count
-      ?count+' of 6 photographs selected.'
-      :'No photographs selected yet.';
-  }
+  const label=document.getElementById('servicePhotoCount');
+  if(label)label.textContent=count?count+' of 6 photographs selected.':'No photographs selected yet.';
+  for(const id of ['serviceGalleryPhotos','serviceCameraPhoto']){const input=document.getElementById(id);if(input)input.disabled=servicePhotoLocked04();}
+  window.ShopDropSpecialAdvertQuality04?.syncPreview(label,[serviceGalleryPhotos,serviceCameraPhotos],servicePhotoLocked04,servicePhotoCount);
 }
 
 async function preserveServicePhotos(files){
-  const reader=
-    window.ShopDropSharedPhotoReader;
-
-  if(!reader?.readOriginal){
-    throw Error(
-      'Picture reader unavailable. Please try again.'
-    );
-  }
-
-  const prepared=await Promise.all(
-    files.map(file=>reader.readOriginal(file))
-  );
-
-  return prepared.map((photo,index)=>
-    new File(
-      [photo.blob],
-      'service-photo-'+index+'.'+photo.extension,
-      {type:photo.mime}
-    )
-  );
+  // Original supported bytes and the established shared photo reader are retained.
+  return window.ShopDropSpecialAdvertQuality04.selectFiles(files,6-serviceSelectedPhotos().length);
 }
 
 function initServicePhotos(){
-  const gallery=document.getElementById(
-    'serviceGalleryPhotos'
-  );
-  const camera=document.getElementById(
-    'serviceCameraPhoto'
-  );
-
-  if(!gallery||!camera)return;
-
-  gallery.addEventListener('change',async()=>{
-    if(serviceGalleryBusy)return;
-    serviceGalleryBusy=true;
-
-    const label=document.getElementById(
-      'servicePhotoCount'
-    );
-
-    try{
-      const files=Array.from(gallery.files||[]);
-
-      if(
-        serviceSelectedPhotos().length+
-        files.length>6
-      ){
-        throw Error(
-          'Maximum 6 pictures. Please choose fewer.'
-        );
-      }
-
-      if(label){
-        label.textContent='Preparing your pictures...';
-      }
-
-      const saved=await preserveServicePhotos(files);
-      serviceGalleryPhotos.push(...saved);
-      servicePhotoCount();
-      void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
-
-    }catch(error){
-      if(label){
-        label.textContent=
-          error?.message||
-          'Please choose your pictures again.';
-      }
-    }finally{
-      gallery.value='';
-      serviceGalleryBusy=false;
-    }
-  });
-
-  camera.addEventListener('change',async()=>{
-    if(serviceCameraBusy)return;
-    serviceCameraBusy=true;
-
-    const label=document.getElementById(
-      'servicePhotoCount'
-    );
-
-    try{
-      const files=Array.from(camera.files||[]);
-
-      if(
-        serviceSelectedPhotos().length+
-        files.length>6
-      ){
-        throw Error(
-          'Maximum 6 pictures. Please choose fewer.'
-        );
-      }
-
-      if(label){
-        label.textContent='Preparing your picture...';
-      }
-
-      const saved=await preserveServicePhotos(files);
-      serviceCameraPhotos.push(...saved);
-      servicePhotoCount();
-      void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
-
-    }catch(error){
-      if(label){
-        label.textContent=
-          error?.message||
-          'Please try that picture again.';
-      }
-    }finally{
-      camera.value='';
-      serviceCameraBusy=false;
-    }
-  });
+ const gallery=document.getElementById('serviceGalleryPhotos'),camera=document.getElementById('serviceCameraPhoto');
+ if(!gallery||!camera)return;
+ async function choose(input,destination){
+  const label=document.getElementById('servicePhotoCount');
+  if(servicePhotoLocked04()){input.value='';return;}
+  const files=Array.from(input.files||[]);if(!files.length)return;
+  serviceGalleryBusy=input===gallery;serviceCameraBusy=input===camera;servicePhotoCount();
+  let errors=[];
+  try{
+   const result=await window.ShopDropSpecialAdvertQuality04.selectFiles(files,6-serviceSelectedPhotos().length,{progress:(i,n)=>{if(label)label.textContent='Preparing photograph '+i+' of '+n+'…';}});
+   destination.push(...result.selected);errors=result.errors;
+   void window.ShopDropAdGalleryUploader?.precheckGallery?.(result.selected)?.catch(()=>{});
+  }catch(e){errors.push(e?.message||'Unable to prepare photographs.');}
+  finally{input.value='';serviceGalleryBusy=false;serviceCameraBusy=false;servicePhotoCount();if(label&&errors.length)label.textContent+=' '+errors.join(' ');}
+ }
+ gallery.addEventListener('change',()=>choose(gallery,serviceGalleryPhotos));
+ camera.addEventListener('change',()=>choose(camera,serviceCameraPhotos));
+ servicePhotoCount();
 }
 
   // ACTIVATION-AUDIT-09B: publication is the final authenticated step.
@@ -771,7 +677,8 @@ function initServicePhotos(){
   async function submitService(){
     const status=el('serviceStatus');
     if(!status||serviceSubmissionBusy09b||serviceSubmissionFinished01)return;
-    serviceSubmissionBusy09b=true;
+    if(serviceGalleryBusy||serviceCameraBusy){status.hidden=false;status.textContent='Please wait for your pictures.';return;}
+    serviceSubmissionBusy09b=true;servicePhotoCount();
 
     status.hidden=false;
 
@@ -807,9 +714,7 @@ function initServicePhotos(){
       const subcategory=value('ssc');
       const description=value('sd');
 
-      const price=Math.round(
-        positive('sp','service amount')*100
-      )/100;
+      const price=window.ShopDropSpecialAdvertQuality04.amount(value('sp'));
 
       const minUnits=positive(
         'smin','minimum booking units'
@@ -925,7 +830,7 @@ function initServicePhotos(){
 
       const extraRates=
       window.ShopDropSharedServiceRates
-        ?.collect('shopdropExtraServiceRates');
+        ?.collect('shopdropExtraServiceRates',{pricing_unit:value('su')||'job',price_zar:price,minimum_units:minUnits});
 
     if(!Array.isArray(extraRates)||extraRates.length>30){
       throw Error('Additional rate form unavailable or too many rates.');
@@ -978,7 +883,7 @@ function initServicePhotos(){
 
       const {data,error}=await sb.from('services')
         .insert(payload)
-        .select('id,listing_status')
+        .select('id,listing_status,price,pricing_unit,minimum_booking_units')
         .single();
 
       if(error||!data||!servicePublicationUUID09b.test(String(data.id||''))||data.listing_status!=='pending'){
@@ -988,8 +893,9 @@ function initServicePhotos(){
         );
       }
 
+      if(window.ShopDropSpecialAdvertQuality04.minor(data.price)!==window.ShopDropSpecialAdvertQuality04.minor(price)||data.pricing_unit!==payload.pricing_unit||Number(data.minimum_booking_units)!==minUnits)throw Error('Saved service price could not be confirmed. Keep this reference: '+data.id+'. Do not create a duplicate.');
       status.textContent=
-      'Service saved. Uploading photographs...';
+        'Service saved. Uploading photographs...';
 
     const uploader=
       window.ShopDropAdGalleryUploader;
@@ -1007,6 +913,7 @@ function initServicePhotos(){
         kind:'service',
         advertisementId:data.id,
         files:servicePhotos,
+        onProgress:(i,n)=>{status.textContent='Uploading photograph '+i+' of '+n+'…';},
         screenedGallery
       });
       if(gallery?.advertisementId!==data.id||gallery.kind!=='service'||gallery.savedCount!==servicePhotos.length){
@@ -1022,7 +929,7 @@ function initServicePhotos(){
 
     if(extraRates.length){
       status.textContent=
-        'Saving additional service rates...';
+        'Saving advertised service rates...';
 
       try{
         const savedRates=await window.ShopDropSharedServiceRates.save(
@@ -1063,6 +970,7 @@ function initServicePhotos(){
     }finally{
       serviceSubmissionBusy09b=false;
       if(button)button.disabled=serviceSubmissionFinished01;
+      servicePhotoCount();
     }
   }
 

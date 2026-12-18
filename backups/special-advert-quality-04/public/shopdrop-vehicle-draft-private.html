@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+<title>Dispatching Services for Hire | Shop&Drop</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#f4f6f8;
+  color:#17202a;
+  font:16px Arial,sans-serif
+}
+header{
+  background:#101827;
+  color:white;
+  padding:18px
+}
+main{
+  max-width:760px;
+  margin:20px auto;
+  padding:16px
+}
+section{
+  background:white;
+  padding:20px;
+  border-radius:12px
+}
+label{display:block;margin:14px 0}
+input,select,textarea,button{
+  display:block;
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  font:inherit;
+  border-radius:7px;
+  border:1px solid #cbd5e1
+}
+button{
+  background:#0f766e;
+  color:white;
+  border:0
+}
+button:disabled{opacity:.5}
+.muted{color:#64748b}
+#result{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+
+#shopdropTransportNav189A{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 18px;
+  background:#101827;
+  padding:8px 18px 12px;
+  font-size:14px;
+  line-height:1.4
+}
+#shopdropTransportNav189A a{
+  color:#fff;
+  text-decoration:underline;
+  padding:4px 0
+}
+#shopdropTransportNav189A a:focus-visible{
+  outline:2px solid #fff;
+  outline-offset:3px
+}
+</style>
+<link rel="stylesheet" href="./shopdrop-payment-purpose-195a.css?v=195a">
+<style id="shopdrop-advert-form-usability-02">
+/* ADVERT-FORM-USABILITY-02: existing photographs, green theme and controls retained. */
+#list-service .sd02-group,#draftForm .sd02-group{box-sizing:border-box;min-width:0;max-width:100%;padding:12px;margin:12px 0;background:rgba(235,248,235,.88);color:#17202a;border:1px solid #a8cbb3;border-radius:10px;box-shadow:none;overflow-wrap:anywhere;}
+#list-service .sd02-group h3,#draftForm .sd02-group h3{font-size:18px;margin:0 0 10px;line-height:1.35;color:#17202a;}
+#list-service .sd02-group [hidden],#draftForm .sd02-group [hidden]{display:none!important;}
+#list-service .sd02-field,#draftForm .sd02-field,#list-service .sd02-location-grid>label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:7px 0;font-weight:600;line-height:1.35;}
+#list-service .sd02-group :is(input,select,textarea):not([type=checkbox]):not([type=hidden]),#draftForm .sd02-group :is(input,select,textarea):not([type=checkbox]):not([type=hidden]){box-sizing:border-box;width:100%;max-width:100%!important;min-height:44px;font:inherit;color:#17202a;background:#fff;border:1px solid #aac8b5;border-radius:8px;margin:4px 0;padding:10px;}
+#list-service .sd02-group input[type=checkbox],#draftForm .sd02-group input[type=checkbox]{display:inline-block!important;width:auto!important;min-height:0;}
+#list-service .sd02-group .pricing-row,#list-service .sd02-location-grid{grid-template-columns:minmax(0,1fr);gap:8px;margin:0;}
+@media(min-width:700px){#list-service .sd02-group .pricing-row{grid-template-columns:2fr 1fr;}#list-service .sd02-location-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+#list-service .sd02-coverage-picker,#list-service .sd02-location-grid>.sd02-note{grid-column:1/-1;min-width:0;}
+#list-service .sd02-group .sd02-note,#draftForm .sd02-group .muted,#list-service .sd02-group .helper{font-size:13px;line-height:1.45;color:#234235;background:rgba(235,248,235,.95);border-radius:6px;padding:7px;margin:6px 0;}
+#list-service .sd02-note:empty{display:none;}
+#list-service .sd02-area-list{padding:0;list-style:none;margin:8px 0;}
+#list-service .sd02-area-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0;border:1px solid #b8d6c2;border-radius:7px;padding:7px;margin:5px 0;background:#f5fbf6;}
+#list-service .sd02-area-list li span{min-width:0;overflow-wrap:anywhere;}
+#list-service :is(.sd02-button,.sd02-remove){min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid #075a49;background:#075a49;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer;}
+#list-service .sd02-button{width:100%;}#list-service .sd02-remove{background:#e5f3e8;color:#075a49;flex:0 0 auto;}#list-service .sd02-button:disabled{opacity:.55;cursor:default;}
+#list-service .sd02-group details>summary,#draftForm .sd02-group details>summary,.sd02-help>summary{cursor:pointer;min-height:40px;padding:9px 4px;font-weight:700;line-height:1.4;}
+#list-service #shopdropUnifiedServiceRates02 #shopdropExtraServiceRates .sd-rate-picker01{margin:6px 0;padding:0;background:transparent;border:0;}
+#list-service #shopdropUnifiedServiceRates02 #shopdropExtraServiceRates .sd-rate-picker-controls01{padding:8px;}
+#list-service .sd02-add-rate{background:#e5f3e8;border:1px solid #8bb69f;border-radius:8px;padding:5px 10px;}
+#list-service .sd02-add-rate>summary{color:#075a49;}
+#draftForm .sd02-schedule,.sd02-help{box-sizing:border-box;background:rgba(235,248,235,.9);color:#17202a;border:1px solid #a8cbb3;border-radius:8px;padding:8px;margin:10px 0;}
+#draftForm #shopdropCompactDispatchRates{padding:0!important;background:transparent!important;border:0!important;margin:0!important;}
+#draftForm #shopdropEquipmentFields174{max-width:100%;min-width:0;}
+#list-service #servicePhotoCount{font-size:14px;color:#17202a;background:rgba(235,248,235,.88);border-radius:6px;padding:8px;}
+#list-service .sd02-group :is(input,select,textarea,button,summary):focus-visible,#draftForm .sd02-group :is(input,select,textarea,button,summary):focus-visible{outline:2px solid #075a49;outline-offset:2px;}
+
+</style>
+</head>
+<body>
+<header>
+  <strong>Shop&Drop</strong>
+  <div>Dispatching Service Advertisement</div>
+</header>
+
+<nav id="shopdropTransportNav189A"
+     aria-label="Advertisement navigation">
+  <a href="./index.html">Home</a>
+  <a href="./dispatching.html">Back to Transport &amp; Equipment Hire</a>
+  <a href="./my-purchases-sales-198j.html?v=199a">My Account</a>
+</nav>
+<main>
+<section>
+<h1>Advertise your transport or equipment service</h1>
+<aside id="shopdrop-banking-guidance-01" aria-label="Buyer and advertiser banking guidance" style="background:#dcf0e1;color:#17202a;border:1px solid #a8cbb3;border-radius:10px;padding:12px;margin:12px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere;"><strong>Receiving payment for your advertisements</strong><p style="margin:8px 0 0">Advertising is free. You do not need to enter banking details in this advertisement. Before accepting paid sales or bookings, you will need one verified payout account for all your Shop&amp;Drop earnings. Register it securely through TradeSafe under <a style="color:#075a49;text-decoration:underline;font-weight:700" href="./my-banking-details-pay01a.html">My Account &rarr; My Payments &rarr; My Banking Details</a>. The banking page shows when secure setup is available.</p><p style="margin:8px 0 0">Never provide your banking password, card PIN, CVV or one-time banking password to Shop&amp;Drop for payout registration.</p></aside>
+
+<p class="muted">
+  This service advertisement form is not yet
+  connected to the complete booking and checkout journey.
+  Eligible advertisements publish automatically after successful photograph submission.
+</p>
+
+<form id="draftForm">
+  <label>
+    Transport or equipment service title
+    <select id="title" required>
+      <option value="">Choose transport or equipment service</option>
+      <option value="Cars and light vehicles">Cars and light vehicles</option>
+      <option value="Delivery and commercial vehicles">Delivery and commercial vehicles</option>
+      <option value="Heavy trucks and long-distance transport">Heavy trucks and long-distance transport</option>
+      <option value="Trailers and abnormal loads">Trailers and abnormal loads</option>
+      <option value="Cranes and lifting equipment">Cranes and lifting equipment</option>
+      <option value="Earthmoving and construction equipment">Earthmoving and construction equipment</option>
+      <option value="Agricultural equipment">Agricultural equipment</option>
+      <option value="Mining and industrial equipment">Mining and industrial equipment</option>
+      <option value="Municipal and specialist vehicles">Municipal and specialist vehicles</option>
+      <option value="Other transport or equipment">Other transport or equipment</option>
+    </select>
+  </label>
+
+  <label>
+    Vehicle or equipment used for the service
+    <select id="type">
+      <option value="">Choose type</option>
+      <option>Delivery vehicle / van</option>
+      <option>Light truck</option>
+      <option>Heavy truck</option>
+      <option>Extra-heavy transport</option>
+      <option>Other / specialist transport</option>
+    </select>
+  </label>
+
+  <label>
+    Description
+    <textarea id="description"
+              maxlength="2000"
+              rows="4"></textarea>
+  </label>
+
+  <label>
+    Service provider base province
+    <input id="province" maxlength="120">
+  </label>
+
+  <label>
+    Service provider base town
+    <input id="town" maxlength="120">
+  </label>
+
+  <label>
+    Service coverage
+    <select id="coverage">
+      <option value="">Not selected</option>
+      <option value="local">Local</option>
+      <option value="selected">Selected areas</option>
+      <option value="nationwide">
+        Anywhere in South Africa
+      </option>
+    </select>
+  </label>
+
+  <label>
+  Choose photographs from your phone or computer (up to 6)
+  <input id="vehiclePhotos"
+         type="file"
+         accept="image/*,.heic,.heif,.avif"
+         multiple>
+</label>
+<label for="vehicleCamera">
+  Or take a photograph with your phone
+  <input id="vehicleCamera"
+         type="file"
+         accept="image/*"
+         capture="environment">
+</label>
+<div id="shopdropDispatchRates"></div>
+<p id="vehiclePhotoCount" class="muted" role="status">
+  No photographs selected yet.
+</p>
+<p class="muted">
+  Maximum 10 MB per photograph.
+</p>
+<aside class="shopdrop-purpose-195a"><div class="purpose-note-195a"><strong>FOR PAYMENT PURPOSES</strong><p><strong>Transport Services &amp; Equipment Hire:</strong> Obtain the six-digit Completion PIN from the person who paid for your transport or equipment hire service, after completing the agreed task. It is your responsibility to obtain this PIN for payment purposes.</p><p>No reference number or PIN is needed to register or advertise. After pickup or completion, sign in and use Receive My Payment in My Account.</p></div></aside>
+<button id="submit" type="submit">
+    Submit dispatching service advertisement
+  </button>
+</form>
+
+<p id="result" role="status"
+   aria-live="polite">
+  No draft created.
+</p>
+<div id="shopdropNextVehicleAd01" hidden><a href="./shopdrop-vehicle-draft-private.html?new=1#draftForm" style="display:block;text-align:center;padding:15px 12px;margin:12px 0;background:#075a49;color:#fff;border:1px solid #06483b;border-radius:10px;font-weight:700;text-decoration:none;line-height:1.4">Advertise Another Transport or Equipment Service — FREE</a><p style="padding:8px;background:#e2f2e7;border-radius:8px;color:#173e32">Continue advertising with your existing signed-in account. A fresh advertisement form will open.</p></div>
+</section>
+</main>
+
+<script src="./shopdrop-shared-photo-reader.js"></script>
+<script src="./shopdrop-ad-gallery-uploader.js?v=admin2-photo-rate-01"></script>
+<script src="./shopdrop-shared-service-rates.js"></script>
+<script src="./shopdrop-dispatch-equipment-fields.js"></script>
+<script type="module">
+import {createClient} from
+  'https://esm.sh/@supabase/supabase-js@2';
+import {verifiedUser} from './shopdrop-auth-session-01.js?v=01';
+
+const client=createClient(
+  'https://dtkdvvxpwonywtsgqmdx.supabase.co',
+  'sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q',
+  {
+    auth:{
+      persistSession:true,
+      autoRefreshToken:true,
+      detectSessionInUrl:true
+    }
+  }
+);
+
+window.ShopDropSharedServiceRates
+    ?.mount('shopdropDispatchRates','dispatch');
+
+const cameraPhotos=[];
+const galleryPhotos=[];
+const cameraInput=
+  document.getElementById('vehicleCamera');
+const galleryInput=
+  document.getElementById('vehiclePhotos');
+const photoCount=
+  document.getElementById('vehiclePhotoCount');
+
+let photosReading=false;
+let vehicleSubmissionFinished01=false;
+
+function selectedPhotos(){
+  return [
+    ...galleryPhotos,
+    ...cameraPhotos
+  ];
+}
+
+function updatePhotoCount(){
+  const total=selectedPhotos().length;
+
+  photoCount.textContent=total
+    ?total+' of 6 photographs selected.'
+    :'No photographs selected yet.';
+}
+
+async function preparePhotos(files){
+  const reader=
+    window.ShopDropSharedPhotoReader;
+
+  if(!reader?.readOriginal){
+    throw Error(
+      'Picture reader unavailable. Please try again.'
+    );
+  }
+
+  const prepared=await Promise.all(
+    files.map(file=>reader.readOriginal(file))
+  );
+
+  return prepared.map((photo,index)=>
+    new File(
+      [photo.blob],
+      'vehicle-photo-'+index+'.'+photo.extension,
+      {type:photo.mime}
+    )
+  );
+}
+
+async function addPhotos(input,destination){
+  if(photosReading)return;
+
+  photosReading=true;
+  const submit=document.getElementById('submit');
+  const wasDisabled=submit.disabled;
+  submit.disabled=true;
+
+  try{
+    const files=Array.from(input.files||[]);
+
+    if(selectedPhotos().length+files.length>6){
+      throw Error(
+        'Maximum 6 pictures. Please choose fewer.'
+      );
+    }
+
+    if(!files.length)return;
+
+    photoCount.textContent=
+      'Preparing your pictures...';
+
+    const saved=await preparePhotos(files);
+
+    destination.push(...saved);
+    updatePhotoCount();
+    void window.ShopDropAdGalleryUploader?.precheckGallery?.(saved)?.catch(()=>{});
+
+  }catch(error){
+    photoCount.textContent=
+      error?.message||
+      'Please choose your pictures again.';
+  }finally{
+    input.value='';
+    photosReading=false;
+    submit.disabled=wasDisabled;
+  }
+}
+
+galleryInput.addEventListener(
+  'change',
+  ()=>addPhotos(galleryInput,galleryPhotos)
+);
+
+cameraInput.addEventListener(
+  'change',
+  ()=>addPhotos(cameraInput,cameraPhotos)
+);
+
+const form=document.getElementById('draftForm');
+const result=document.getElementById('result');
+const button=document.getElementById('submit');
+function showNextVehicleAdvertisement01(){
+  vehicleSubmissionFinished01=true;
+  const panel=document.getElementById('shopdropNextVehicleAd01');
+  if(!panel)return;
+  const link=panel.querySelector('a');
+  if(!link)return;
+  link.href='./shopdrop-vehicle-draft-private.html?new=1&start='+Date.now()+'#draftForm';
+  link.onclick=event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();window.location.replace(link.href);}};
+  panel.hidden=false;
+  link.scrollIntoView?.({block:'center',behavior:'auto'});
+}
+
+const value=id=>
+  document.getElementById(id).value.trim();
+
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(button.disabled||vehicleSubmissionFinished01)return;
+
+  button.disabled=true;
+  result.textContent='Checking signed-in account...';
+
+  try{
+    const {data:userData,error:userError}=
+      await verifiedUser(client);
+
+    if(userError?.shopdropTemporary)throw userError;
+    if(userError || !userData?.user?.id){
+      throw Error(
+        'Please sign in to Shop&Drop first.'
+      );
+    }
+
+    const title=value('title');
+
+    if(title.length<3 || title.length>120){
+      throw Error('Enter a valid vehicle title.');
+    }
+
+    if(photosReading){
+      throw Error('Please wait for your pictures.');
+    }
+
+    const photos=selectedPhotos();
+
+    if(photos.length<1||photos.length>6){
+      throw Error(
+        'Select between 1 and 6 photographs.'
+      );
+    }
+
+    const equipmentCollector=
+      window.ShopDropDispatchEquipment174;
+
+    if(!equipmentCollector?.collect){
+      throw Error(
+        'Equipment selection unavailable. Reload the page.'
+      );
+    }
+
+    const equipment=equipmentCollector.collect();
+
+    if(!value('type')||
+       !value('town')||
+       !value('province')||
+       !value('coverage')){
+      throw Error(
+        'Vehicle type, town, province and coverage are required.'
+      );
+    }
+
+    for(const photo of photos){
+      if(photo.size<1 || photo.size>10485760){
+        throw Error(
+          'Please choose a picture smaller than 10 MB.'
+        );
+      }
+    }
+
+    const offeredRates=
+      window.ShopDropSharedServiceRates
+        ?.collect('shopdropDispatchRates');
+
+    if(!Array.isArray(offeredRates)||
+       !offeredRates.length){
+      throw Error('Enter at least one valid rate.');
+    }
+
+    // SERVICE-PHOTO-SCREEN-01: check all selected photographs before saving.
+    const screeningUploader=window.ShopDropAdGalleryUploader;
+    if(!screeningUploader?.screenGallery)throw Error('Photograph screening unavailable. Refresh and try again.');
+    result.textContent='Checking photographs…';
+    const screenedGallery=await screeningUploader.screenGallery(photos,progress=>{
+      if(progress?.state==='scanning')result.textContent='Checking photograph '+progress.current+' of '+progress.total+'…';
+    });
+
+    const record={
+      provider_id:userData.user.id,
+      vehicle_title:title,
+      vehicle_description:value('description')||null,
+      vehicle_type:value('type')||null,
+      dispatch_category:equipment.dispatch_category,
+      dispatch_subtype:equipment.dispatch_subtype,
+      hire_arrangement:equipment.hire_arrangement,
+      equipment_specifications:
+        equipment.equipment_specifications,
+      base_town:value('town')||null,
+      base_province:value('province')||null,
+      coverage_mode:value('coverage')||null,
+      covered_areas:[],
+      listing_status:'draft'
+    };
+
+    const {data,error}=await client
+      .from('shopdrop_vehicle_adverts')
+      .insert(record)
+      .select('id,listing_status')
+      .single();
+
+    if(error)throw Error(
+      error.message||'Draft could not be saved.'
+    );
+
+    try{
+      await window.ShopDropSharedServiceRates.save(
+        client,'dispatch',data.id,offeredRates
+      );
+    }catch(rateError){
+      throw Error(
+        'Service advertisement saved. Reference: '+
+        data.id+
+        '. Rates need attention: '+
+        rateError.message
+      );
+    }
+
+    result.textContent=
+      'Vehicle saved. Uploading photographs...';
+
+    const uploader=
+      window.ShopDropAdGalleryUploader;
+
+    if(!uploader?.uploadGallery){
+      throw Error(
+        'Photograph uploader unavailable. '+
+        'Advertisement ID: '+data.id
+      );
+    }
+
+    try{
+      const uploaded=
+        await uploader.uploadGallery({
+          client,
+          kind:'vehicle',
+          advertisementId:data.id,
+          files:photos,
+          screenedGallery
+        });
+
+      const {
+        data:published,
+        error:statusError
+      }=await client
+        .from('shopdrop_vehicle_adverts')
+        .select('listing_status')
+        .eq('id',data.id)
+        .single();
+
+      if(statusError)throw statusError;
+
+      result.textContent=
+        uploaded.savedCount+
+        ' photograph(s) uploaded.\n'+
+        'Advertisement ID: '+data.id+'\n'+
+        'Status: '+published.listing_status;
+
+      if(published.listing_status==='approved'){
+        result.textContent+=
+          '\nAutomatically published in browsing.';
+      }
+
+      // Reset the original form and its in-memory photograph lists after a confirmed save.
+      form.reset();
+      galleryPhotos.length=0;
+      cameraPhotos.length=0;
+      updatePhotoCount();
+      showNextVehicleAdvertisement01();
+
+    }catch(uploadError){
+      result.textContent=
+        'Advertisement ID: '+data.id+
+        '\nPhotograph upload incomplete: '+
+        (uploadError?.message||'Unknown error')+
+        '\nKeep this ID. Do not create a duplicate.';
+    }
+
+  }catch(error){
+    result.textContent=
+      error?.message||'Draft creation failed.';
+  }finally{
+    button.disabled=vehicleSubmissionFinished01;
+  }
+});
+</script>
+<script src="./shopdrop-dispatch-compact-rates.js?v=admin2-photo-rate-01"></script>
+<script defer src="./shopdrop-dispatch-rate-management.js"></script>
+<script src="./shopdrop-location-dropdowns-181.js"></script>
+<script defer src="./shopdrop-provider-location-184a.js"></script><script defer src="./shopdrop-advert-form-usability-02.js?v=admin2-photo-rate-01"></script>
+</body>
+</html>

@@ -237,6 +237,7 @@ main details.sd-help01 input,main details.sd-help01 select,main details.sd-help0
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
 <link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
 <script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
+<script defer src="./shopdrop-service-gallery-display-04.js?v=04"></script>
 <script id="sdServiceAdvertMode02">
 (()=>{const id=new URLSearchParams(location.search).get('advert');if(window.ShopDropCompactCatalogue01?.validId(id))document.documentElement.classList.add('sdServiceAdvert02');})();
 </script>
@@ -845,7 +846,7 @@ if(window.ShopDropCompactCatalogue01?.validId(sdCompactServiceTarget01))search('
 </script>
 
 <script defer src="./shopdrop-public-advertiser-ui.js?v=59"></script>
-<script defer src="./shopdrop-customer-service-rates.js"></script>
+<script defer src="./shopdrop-customer-service-rates.js?v=special-quality-04"></script>
 <script defer src="./shopdrop-payment-preview.js?v=59"></script>
 <script id="shopdrop-open-help-01">(function(){function openTarget(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch(_){return;}if(!id)return;const target=document.getElementById(id);if(!target)return;let details=target.closest('details.sd-help01,details.sd-seller-help01');while(details){details.open=true;details=details.parentElement?.closest('details.sd-help01,details.sd-seller-help01');}}window.addEventListener('hashchange',openTarget);openTarget();})();</script>
 </body>
