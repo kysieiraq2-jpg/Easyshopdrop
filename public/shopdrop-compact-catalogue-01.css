@@ -1,8 +1,8 @@
 /* COMPACT-CATALOGUE-01: only public preview grids/tiles, never details or forms. */
-:is(#products #productGrid.grid,#featuredGallery,#shopdropPublicProductResults,#shopdropCombinedServices,#shopdropVehicleBrowseResults,#results,#transportResults,#shopdropCompactDispatchResults01).sdcompact-grid{
+:is(#products #productGrid.grid,#featuredGallery,#shopdropPublicProductResults,#shopdropCombinedServices,#shopdropVehicleBrowseResults,#results,#transportResults,#shopdropCompactDispatchResults01,.sdcompact-division-grid).sdcompact-grid{
  display:grid!important;grid-template-columns:none!important;grid-template-rows:repeat(2,auto)!important;grid-auto-flow:column!important;grid-auto-columns:clamp(120px,calc((100% - 8px)/2),168px)!important;align-items:stretch!important;gap:8px!important;min-width:0!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:4px 0 8px!important;box-sizing:border-box;
 }
-@media(min-width:540px){:is(#products #productGrid.grid,#featuredGallery,#shopdropPublicProductResults,#shopdropCombinedServices,#shopdropVehicleBrowseResults,#results,#transportResults,#shopdropCompactDispatchResults01).sdcompact-grid{grid-auto-columns:clamp(142px,calc((100% - 24px)/4),180px)!important;}}
+@media(min-width:540px){:is(#products #productGrid.grid,#featuredGallery,#shopdropPublicProductResults,#shopdropCombinedServices,#shopdropVehicleBrowseResults,#results,#transportResults,#shopdropCompactDispatchResults01,.sdcompact-division-grid).sdcompact-grid{grid-auto-columns:clamp(142px,calc((100% - 24px)/4),180px)!important;}}
 .sdcompact-grid>.sdcompact-tile{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:0!important;align-items:stretch!important;min-width:0!important;max-width:100%!important;width:100%!important;margin:0!important;padding:0!important;border:1px solid rgba(255,255,255,.94)!important;border-radius:9px!important;background:rgba(223,241,226,.90)!important;color:#172b23!important;box-shadow:none!important;text-decoration:none!important;overflow:hidden;scroll-snap-align:start;touch-action:pan-x pan-y;}
 .sdcompact-tile>.sdcompact-photo{position:relative!important;width:100%!important;aspect-ratio:4/3!important;display:grid!important;place-items:center;overflow:hidden!important;min-height:0!important;height:auto!important;background:rgba(244,249,244,.85)!important;border-radius:0!important;}
 .sdcompact-photo>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;min-height:0!important;object-fit:contain!important;display:block!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:rgba(244,249,244,.97)!important;}
@@ -16,3 +16,42 @@
 #results:not(.sdcompact-grid)>article.result,#transportResults:not(.sdcompact-grid)>article{width:100%;min-width:0;}
 #results:not(.sdcompact-grid),#transportResults:not(.sdcompact-grid){grid-template-columns:minmax(0,1fr);}
 @media(forced-colors:active){.sdcompact-grid>.sdcompact-tile{background:Canvas!important;color:CanvasText!important;border-color:ButtonText!important;}.sdcompact-price,.sdcompact-meta{color:CanvasText!important;}}
+
+/* NAVIGATION-02: restore the familiar Browse All Items route. Only explicit views are scoped. */
+html.sdBrowseDivisions02 main > :not(#browse-all-items),html.sdBrowseDivisions02 #browse-all-items > :not(#shopdropDivisionBrowse02){display:none!important}
+#shopdropDivisionBrowse02 .sdDivisionSection02{min-width:0;margin:14px 0;padding:10px;border:1px solid rgba(255,255,255,.95);border-radius:12px;background:transparent;scroll-margin-top:12px}
+#shopdropDivisionBrowse02 .sdDivisionSection02 > :is(h2,p){background:rgba(235,248,235,.9);color:#17202a;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px;line-height:1.35}
+#shopdropDivisionBrowse02 .sdDivisionSection02 > h2{font-size:19px;font-weight:700}
+#shopdropDivisionBrowse02 .sdDivisionNav02,#shopdropDivisionBrowse02 .sdDivisionActions02{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#shopdropDivisionBrowse02 :is(.sdDivisionNav02,.sdDivisionActions02) > a{flex:1 1 140px;display:flex;align-items:center;justify-content:center;min-height:42px;padding:9px;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+#shopdropDivisionBrowse02 .sdDivisionSection02 > .btn{margin:8px 0 0;display:block;width:100%;box-sizing:border-box;text-align:center}
+#shopdropDivisionBrowse02 .sdcompact-division-grid:empty{padding:0!important}
+html.sdServiceAdvert02 main > :not(#shopdropServiceSearch193b),html.sdServiceAdvert02 :is(#v26ServiceExtension,.v26DraftControls,.v26AvailabilityLink,.v26ReportListing){display:none!important}
+html.sdServiceAdvert02 #shopdropServiceSearch193b > :not(#sdServiceAdvertBack02,#msg,#results,#shopdropServiceLocationPanel){display:none!important}
+#sdServiceAdvertBack02{display:none}html.sdServiceAdvert02 #sdServiceAdvertBack02{display:block;margin:0 0 8px}
+html.sdServiceAdvert02 #results article.result{display:flex!important;flex-direction:column!important;gap:8px;min-width:0;width:100%;box-sizing:border-box}
+html.sdServiceAdvert02 #results article.result > .sdDetailPhoto02{order:-10}
+html.sdServiceAdvert02 #results article.result > .shopdrop-public-identity{order:-8}
+html.sdServiceAdvert02 #results article.result > h3{order:-9}
+html.sdServiceAdvert02 #shopdropServiceLocationPanel button{display:none!important}
+html.sdServiceAdvert02 #shopdropServiceLocationPanel{margin:8px 0;padding:10px;background:rgba(235,248,235,.92);color:#17202a;min-width:0}
+.sdDetailPhoto02{display:block;width:100%;min-width:0;scroll-margin-top:8px;box-sizing:border-box;overflow:hidden;border-radius:9px;background:rgba(235,248,235,.92);color:#41584b;}
+.sdDetailPhoto02 figure{margin:0;min-width:0;aspect-ratio:4/3;position:relative;display:grid;place-items:center;overflow:hidden;background:rgba(244,249,244,.96)}
+.sdDetailPhoto02 figure img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:contain!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;}
+.sdDetailPhoto02 figure a{position:absolute;inset:0;display:block}
+.sdDetailPhoto02 figure span{padding:10px;text-align:center;font-size:14px}
+.sdDetailPhoto02 .sdDetailGallery02{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px}
+.sdDetailPhoto02 .sdDetailGallery02 figure{scroll-snap-align:start}
+html.sdTransportAdvert02 #transportResults article{padding:8px!important;background:rgba(235,248,235,.78)!important;box-sizing:border-box;width:100%;min-width:0}
+html.sdTransportAdvert02 #transportResults article .sd-full-ad-details02{min-width:0;display:block}
+html.sdTransportAdvert02 #sdTransportChangeSearch02{display:none!important}
+html.sdTransportAdvert02 #sdTransportPageTitle02{font-size:20px;margin:4px 0 8px}
+html.sdTransportAdvert02 #sdTransportAdvertBack02{display:block}
+#sdTransportAdvertBack02{display:none}
+
+/* Keep photograph entry stable even as reference/rate information arrives. */
+.sdDetailPhoto02 figure a:focus-visible{outline:3px solid #075849;outline-offset:-4px}
+html.sdServiceAdvert02 #results,html.sdTransportAdvert02 #transportResults{display:block!important;overflow:visible!important;min-width:0;max-width:100%}
+html.sdServiceAdvert02 #shopdropServiceSearch193b,html.sdTransportAdvert02 main > .panel{padding:8px!important;min-width:0}
+html.sdServiceAdvert02 #results article.result{padding:10px!important;background:rgba(235,248,235,.88)!important;}
+html.sdServiceAdvert02 #results .shopdrop-service-booking :is(input,select),html.sdTransportAdvert02 #transportResults :is(input,select){max-width:100%;box-sizing:border-box}

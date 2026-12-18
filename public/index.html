@@ -276,8 +276,8 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 </style>
 
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
-<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
-<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
+<script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
@@ -297,7 +297,7 @@ body #help aside[aria-label="Minimum product purchase"] strong {
           <a href="./index.html">Home</a>
           <div class="menu-heading198k">Shopping &amp; selling</div>
           <a href="./product-shopping-194a.html?v=198j">Shop Products</a>
-          <a href="./categories.html#browse-all-items">Browse All Items</a>
+          <a href="./categories.html?entry=divisions#browse-all-items">Browse All Items</a>
           <button class="shopdrop-menu-link shopdrop-products-toggle" id="productsCategoriesButton" type="button" aria-expanded="false" aria-controls="productsCategoriesPanel">Products &amp; Categories</button>
           <section class="shopdrop-menu-categories" id="productsCategoriesPanel" aria-label="Product categories" hidden>
             <a class="category-direct198k" href="./categories.html?entry=categories&amp;v=198d">Browse Product Categories</a>
@@ -333,7 +333,7 @@ body #help aside[aria-label="Minimum product purchase"] strong {
         <a class="btn light navbtn shopdrop-header-account" href="./sign-in.html">Sign In / Create Account</a>
       </div>
       <div class="shopdrop-browse-bag-row">
-        <a class="btn shopdrop-header-browse" href="./categories.html#browse-all-items">
+        <a class="btn shopdrop-header-browse" href="./categories.html?entry=divisions#browse-all-items">
           <strong>Browse All Items</strong>
           <small>No registration needed</small>
         </a>
@@ -348,7 +348,7 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <section id="v264Homepage" aria-label="Shop&Drop marketplace">
   <!-- V26_8_HOMEPAGE_PRESENTATION_REPAIR -->
 
-  <div class="shopdrop-browse-all-entry" style="text-align:center;margin:18px 0;"><a class="btn" href="./categories.html#browse-all-items" style="display:inline-block;padding:15px 25px;font-weight:bold;">Browse All Items</a><p>Explore available products and photographs without registering.</p></div>
+  <div class="shopdrop-browse-all-entry" style="text-align:center;margin:18px 0;"><a class="btn" href="./categories.html?entry=divisions#browse-all-items" style="display:inline-block;padding:15px 25px;font-weight:bold;">Browse All Items</a><p>Explore available products and photographs without registering.</p></div>
 <section class="v264EntranceGrid" aria-label="Marketplace areas">
     <a class="v264Card" href="./product-shopping-194a.html?v=198j"><h2>Shop Products</h2><p>New, handmade & second-hand</p></a>
     <a class="v264Card" href="./services.html"><h2>Other Services</h2><p>Everyday services & professionals</p></a>
@@ -377,6 +377,10 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <div class="grid" id="productGrid" tabindex="0" role="region" aria-label="New and featured advertisements — scroll horizontally" aria-describedby="shopdropFeaturedSwipeHint01"></div>
 <button type="button" class="btn" id="shopdropHomeMore01" hidden>Load more advertisements</button>
 <a data-shopdrop-featured-gallery-all="1" class="btn" href="./shopdrop-featured-gallery.html" style="display:block;width:100%;margin-top:12px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box">View all new &amp; featured advertisements</a>
+<div id="sdBrowseAllItems02" class="shopdrop-browse-all-entry" style="text-align:center;margin:14px 0 4px">
+<a class="btn" href="./categories.html?entry=divisions#browse-all-items" style="display:block;width:100%;box-sizing:border-box;padding:12px 10px;text-align:center;white-space:normal;font-weight:700;text-decoration:none">Browse All Items</a>
+<p style="margin:7px 0;font-size:14px">Browse advertisements by division.</p>
+</div>
 </section>
 <section class="section" id="contactAdmin" aria-labelledby="contactAdminTitle">
 <h2 id="contactAdminTitle">Contact Shop&Drop Admin</h2>
@@ -814,7 +818,7 @@ window.ShopDropPublicContact = Object.freeze({
 })();
 </script>
 
-<script src="v26-homepage-layout.js?v=198m"></script>
+<script src="v26-homepage-layout.js?v=198m-nav02"></script>
 <script id="shopdrop-divisions-02">
 /* DIVISIONS-02: extend the existing four green blocks, without altering their layout code. */
 (function(){

@@ -78,8 +78,11 @@ select,input,button{max-width:100%;box-sizing:border-box}
 <script defer src="./shopdrop-category-search-198d.js?v=198d"></script>
 
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
-<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
-<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
+<script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
+<script id="sdBrowseDivisionsMode02">
+if(new URLSearchParams(location.search).get('entry')==='divisions')document.documentElement.classList.add('sdBrowseDivisions02');
+</script>
 </head>
 <body>
 <header>
@@ -111,7 +114,7 @@ select,input,button{max-width:100%;box-sizing:border-box}
 <section class="panel">
 <h2>What are you looking for?</h2>
 <div class="grid">
-<a class="card" href="./categories.html#browse-all-items"><b>BROWSE ALL ITEMS</b><p>Explore all available products with photographs, across every category.</p></a>
+<a class="card" href="./categories.html?entry=divisions#browse-all-items"><b>BROWSE ALL ITEMS</b><p>Explore all available products with photographs, across every category.</p></a>
 <a class="card" href="./categories.html?view=new"><b>New Products</b><p>Browse new products across Shop&Drop departments.</p></a>
 <a class="card" href="./categories.html?view=preowned"><b>Second-Hand & Pre-Owned</b><p>Used, like-new and refurbished products across the same catalogue.</p></a>
 <a class="card" href="./services.html"><b>Other Services</b><p>Independent service providers who list on Shop&Drop for FREE.</p></a>
@@ -119,6 +122,7 @@ select,input,button{max-width:100%;box-sizing:border-box}
 </div>
 </section>
 <section class="panel" id="browse-all-items">
+<div id="shopdropDivisionBrowse02" hidden><p>Loading advertisements by division…</p></div>
 <h2>Available advertisements</h2>
 <p id="shopdropCurrentSelection" class="muted" aria-live="polite"></p>
 <div id="shopdropPublicProductResults" class="grid" aria-live="polite"></div>
@@ -327,6 +331,7 @@ function browseCard(p,imageInfo){
 }
 
 async function browsePublicProducts(filters={},append=false){
+ if(document.documentElement.classList.contains('sdBrowseDivisions02'))return;
  const request=++browseRequest;
  if(!append){
   browseFilters={...filters};
@@ -520,9 +525,9 @@ browseQuery.onkeydown=e=>{
 };
 browseMore.onclick=()=>browsePublicProducts(browseFilters,true);
 
-loadCats();
-if(!new URLSearchParams(location.search).get('category')){
- browsePublicProducts({view:browseView});
+if(!document.documentElement.classList.contains('sdBrowseDivisions02')){
+ loadCats();
+ if(!new URLSearchParams(location.search).get('category'))browsePublicProducts({view:browseView});
 }
 
 const country=document.getElementById('buyerCountry');
@@ -536,7 +541,7 @@ currencyHint.textContent='South African marketplace — prices shown in the list
 /* Fix79: navigation only; existing product
    retrieval and photo code remains unchanged. */
 (function(){
-  if(location.hash!=='#browse-all-items')return;
+  if(location.hash!=='#browse-all-items'||document.documentElement.classList.contains('sdBrowseDivisions02'))return;
 
   const section=document.getElementById(
     'browse-all-items'
@@ -596,7 +601,7 @@ currencyHint.textContent='South African marketplace — prices shown in the list
     'shopdropCombinedServicesStatus'
   );
 
-  if(!container||!status)return;
+  if(!container||!status||document.documentElement.classList.contains('sdBrowseDivisions02'))return;
 
   if(window.ShopDropCompactCatalogue01){window.ShopDropCompactCatalogue01.mount({container,status,kinds:['service']});return;}
   const component=window.ShopDropCombinedServiceCards;
@@ -629,7 +634,7 @@ currencyHint.textContent='South African marketplace — prices shown in the list
   const status=document.getElementById(
     'shopdropVehicleBrowseStatus'
   );
-  if(!results||!status)return;
+  if(!results||!status||document.documentElement.classList.contains('sdBrowseDivisions02'))return;
   if(window.ShopDropCompactCatalogue01){window.ShopDropCompactCatalogue01.mount({container:results,status,kinds:['transport']});return;}
 
   try{
@@ -806,5 +811,16 @@ currencyHint.textContent='South African marketplace — prices shown in the list
 
 <script defer src="shopdrop-buyer-language.js"></script>
 <script defer src="./shopdrop-public-advertiser-ui.js?v=59"></script>
+<script id="sdDivisionBrowseStart02">
+(()=>{
+ if(!document.documentElement.classList.contains('sdBrowseDivisions02'))return;
+ const host=document.getElementById('shopdropDivisionBrowse02');if(!host)return;
+ const C=window.ShopDropCompactCatalogue01;
+ if(!C?.mountDivisions){document.documentElement.classList.remove('sdBrowseDivisions02');location.replace('./categories.html#browse-all-items');return;}
+ host.hidden=false;C.mountDivisions(host);
+ const target=location.hash==='#browse-all-items'?host:document.getElementById(location.hash.slice(1));
+ if(target)requestAnimationFrame(()=>target.scrollIntoView({block:'start',behavior:'auto'}));
+})();
+</script>
 </body>
 </html>

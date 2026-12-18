@@ -235,8 +235,11 @@ main details.sd-help01 input,main details.sd-help01 select,main details.sd-help0
 </style>
 
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
-<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
-<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
+<script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
+<script id="sdServiceAdvertMode02">
+(()=>{const id=new URLSearchParams(location.search).get('advert');if(window.ShopDropCompactCatalogue01?.validId(id))document.documentElement.classList.add('sdServiceAdvert02');})();
+</script>
 </head>
 <body>
 <header>
@@ -301,6 +304,7 @@ Provider contact and banking details remain private.
 </section>
 
 <section class="panel" id="shopdropServiceSearch193b">
+<a id="sdServiceAdvertBack02" class="btn" href="./categories.html?entry=divisions#sdDivision-service">Back to browsing advertisements</a>
 <a class="shopdrop-service-menu-193b" href="./services.html?view=home">Back to Other Services</a>
 <h1>Other Services</h1>
 <p>Find independent service providers who have listed their services on Shop&Drop. Browse services by hour, day, kilometre, gig/event, job or treatment. Providers describe what is included, set availability and keep direct contact details private.</p>
@@ -433,7 +437,24 @@ const previewListings=[
  {title:'Example Cleaning Service',category:'Cleaning Services',description:'Approved Shop&Drop provider listing preview.',pricing_unit:'job',unit_price_cents:54000,currency_code:'ZAR',minimum_units:1,service_area:'Example service area'}
 ];
 
+// NAVIGATION-02: selected advertisement only; keep the original booking controls.
+function sdServiceDetailLayout02(){
+ if(!document.documentElement.classList.contains('sdServiceAdvert02'))return;
+ const card=serviceResults.querySelector('article.result[data-service-id]');
+ const locationPanel=document.getElementById('shopdropServiceLocationPanel');
+ if(!card||!locationPanel)return;
+ if(locationPanel.parentElement!==card){
+  const target=card.querySelector('.shopdrop-service-price-preview,.shopdrop-service-booking,.shopdrop-approved-rates');
+  if(target)target.before(locationPanel);else card.append(locationPanel);
+  const heading=locationPanel.querySelector('h2');if(heading)heading.textContent='Where do you need this service?';
+  const explanation=locationPanel.querySelector('p');if(explanation)explanation.textContent='Choose the province and town for this booking. The existing booking checks confirm coverage and availability.';
+ }
+}
+document.addEventListener('DOMContentLoaded',sdServiceDetailLayout02,{once:true});
+
 function render(list,term='',detailView=false){
+ const locationPanel=document.getElementById('shopdropServiceLocationPanel');
+ if(locationPanel&&serviceResults.contains(locationPanel))serviceResults.before(locationPanel);
  serviceResults.replaceChildren();
  serviceResults.classList.remove('sdcompact-grid');
  const compact=window.ShopDropCompactCatalogue01;
@@ -479,8 +500,15 @@ function render(list,term='',detailView=false){
 
 
 
+  if(detailView){
+   const back=document.getElementById('sdServiceAdvertBack02');if(back)back.href='./categories.html?entry=divisions#sdDivision-'+window.ShopDropCompactCatalogue01.groupFor('service',x);
+   const frame=document.createElement('div');frame.className='sdDetailPhoto02';frame.id='sdServiceAdvertPhoto02';
+   const figure=document.createElement('figure');const unavailable=document.createElement('span');unavailable.textContent='Photograph unavailable';figure.append(unavailable);
+   if(imageValid){const link=document.createElement('a');link.href=photo.src;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.setAttribute('aria-label','Open full photograph');photo.loading='eager';photo.addEventListener('error',()=>link.remove(),{once:true});link.append(photo);figure.append(link);}
+   frame.append(figure);el.append(frame);
+  }
   el.append(heading);
-  if(imageValid)el.append(photo);
+  if(imageValid&&!detailView)el.append(photo);
   el.append(area,description,price);
 
   // Read-only customer preview. No booking or payment.
@@ -563,9 +591,12 @@ function render(list,term='',detailView=false){
   }
   serviceResults.append(el);
  });
+ if(detailView)sdServiceDetailLayout02();
 }
 
 async function search(term,category=serviceCategory193a.value,subcategory=serviceSubcategory193a.value,advertId=''){
+ const selected=new URLSearchParams(location.search).get('advert');
+ if(document.documentElement.classList.contains('sdServiceAdvert02')&&window.ShopDropCompactCatalogue01?.validId(selected)){advertId=selected;term='';category='';subcategory='';}
  const sequence=++serviceSearchSequence;
  term=String(term||'').trim();
  serviceMessage.textContent='Loading approved Shop&Drop services…';
@@ -574,12 +605,12 @@ async function search(term,category=serviceCategory193a.value,subcategory=servic
   const list=await window.ShopDropServicesConnector.search(term,advertId?{town:'',province:''}:{}, {category,subcategory,id:advertId});
   if(sequence!==serviceSearchSequence)return;
 
-  const filtered=list.filter(x=>(!category||x.category===category)&&(!subcategory||x.subcategory===subcategory));
+  const filtered=list.filter(x=>(!advertId||x.id===advertId)&&(!category||x.category===category)&&(!subcategory||x.subcategory===subcategory));
 
   serviceMessage.textContent=
    filtered.length+(filtered.length===1 ? ' service found.' : ' services found.');
   render(filtered,term,Boolean(advertId));
-  if(advertId){requestAnimationFrame(()=>serviceResults.scrollIntoView({block:'start'}));}
+  if(advertId){requestAnimationFrame(()=>{const photo=document.getElementById('sdServiceAdvertPhoto02');(photo||serviceResults).scrollIntoView({block:'start',behavior:'auto'});});}
  }catch(e){
   if(sequence!==serviceSearchSequence)return;
   serviceResults.replaceChildren();

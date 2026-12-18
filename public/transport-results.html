@@ -20,16 +20,20 @@
 </style>
 
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
-<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
-<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
+<script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
+<script id="sdTransportAdvertMode02">
+(()=>{const id=new URLSearchParams(location.search).get('advert_id');if(window.ShopDropCompactCatalogue01?.validId(id))document.documentElement.classList.add('sdTransportAdvert02');})();
+</script>
 </head><body><header>
 <a href="./index.html">Home</a>
 <a href="./dispatching.html">Back to Transport</a>
 <a href="./my-purchases-sales-198j.html?v=199a">My Account</a>
 <a href="./dispatch-bag-192dc.html">My Transport Bag</a>
 <a href="./checkout.html">Product Bag</a>
-</header><main><section class="panel"><h1>Transport &amp; Equipment Hire Results</h1>
-<a class="btn" href="./transport-search.html">Change Search</a>
+</header><main><section class="panel"><h1 id="sdTransportPageTitle02">Transport &amp; Equipment Hire Results</h1>
+<a class="btn" id="sdTransportChangeSearch02" href="./transport-search.html">Change Search</a>
+<a class="btn" id="sdTransportAdvertBack02" href="./categories.html?entry=divisions#sdDivision-transport">Back to browsing advertisements</a>
 <p id="resultsStatus" role="status" aria-live="polite">Loading advertisements...</p>
 <div class="grid" id="transportResults"></div>
-<button id="nextPage" type="button" hidden>Load More Advertisements</button></section></main><script src="./shopdrop-reference-display-199dc.js?v=199dc"></script><script src="./shopdrop-dispatch-bag-192dc.js?v=199dc"></script><script src="./shopdrop-transport-results-192b.js?v=compact01"></script></body></html>
+<button id="nextPage" type="button" hidden>Load More Advertisements</button></section></main><script src="./shopdrop-reference-display-199dc.js?v=199dc"></script><script src="./shopdrop-dispatch-bag-192dc.js?v=199dc"></script><script src="./shopdrop-transport-results-192b.js?v=compact-nav02"></script></body></html>

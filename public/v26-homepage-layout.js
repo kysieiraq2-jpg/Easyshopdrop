@@ -129,7 +129,7 @@
       "Shop by Category"
     ]);
 
-    const featured=firstExisting([
+    const featured=document.getElementById("products")||firstExisting([
       "New & featured products",
       "New & Featured Products"
     ]);

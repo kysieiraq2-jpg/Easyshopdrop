@@ -12,6 +12,7 @@
   let offset = 0;
   const limit = 40;
   if(compact&&!selectedAdvert)compact.setupGrid(results);
+  if(selectedAdvert){const title=document.getElementById('sdTransportPageTitle02');if(title)title.textContent='Transport / equipment advertisement';}
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -65,19 +66,32 @@
     const card = node('article');
     const photos = Array.isArray(advert.photos) ? advert.photos : [];
     const rates = Array.isArray(advert.rates) ? advert.rates : [];
-    if (photos.length) card.append(photoElement(photos[0]));
+    if(selectedAdvert){
+      const back=document.getElementById('sdTransportAdvertBack02');if(back)back.href='./categories.html?entry=divisions#sdDivision-'+compact.groupFor('transport',advert);
+      const frame=node('div',null,'sdDetailPhoto02');frame.id='sdTransportAdvertPhotos02';
+      const strip=node('div',null,'sdDetailGallery02');
+      if(!photos.length){const figure=node('figure');figure.append(node('span','Photograph unavailable'));strip.append(figure);}
+      for(const photo of photos){
+       const figure=node('figure');figure.append(node('span','Photograph unavailable'));strip.append(figure);
+       const link=node('a');link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.setAttribute('aria-label','Open full photograph');
+       const image=node('img');image.alt='Transport advertisement photograph';image.loading='eager';image.decoding='async';
+       // Load only the signed URL belonging to this exact advertisement photo.
+       compact.signTransportPhoto(photo).then(url=>{link.href=url;image.addEventListener('error',()=>link.remove(),{once:true});link.append(image);image.src=url;figure.append(link);}).catch(()=>{});
+      }
+      frame.append(strip);card.append(frame);
+      if(photos.length>1)card.append(node('p','Swipe left or right to see all photographs.','muted'));
+    }else if(photos.length)card.append(photoElement(photos[0]));
     card.append(node('h2',advert.vehicle_title || 'Transport advertisement'));
     card.append(node('p','Advertisement reference: '+(advert.advertisement_reference||'Not available'),'muted'));
     card.append(node('p',[advert.dispatch_category,advert.dispatch_subtype].filter(Boolean).join(' — ')));
     card.append(node('p',[advert.base_town,advert.base_province].filter(Boolean).join(', '),'muted'));
     if (rates.length) card.append(node('p','From '+money(rates[0].price_zar)+' / '+rates[0].pricing_unit.replaceAll('_',' ')));
-    const details = node('details');
-    if(selectedAdvert)details.open=true;
-    details.append(node('summary','View Details & Photographs'));
+    const details = selectedAdvert?node('div',null,'sd-full-ad-details02'):node('details');
+    if(!selectedAdvert)details.append(node('summary','View Details & Photographs'));
     details.append(node('p',advert.vehicle_description || ''));
-    const gallery = node('div',null,'gallery');
+    if(!selectedAdvert){const gallery = node('div',null,'gallery');
     for (const photo of photos) gallery.append(photoElement(photo));
-    details.append(gallery);
+    details.append(gallery);}
     for (const rate of rates) details.append(node('p',money(rate.price_zar)+' / '+rate.pricing_unit.replaceAll('_',' ')+' — Minimum: '+rate.minimum_units));
       if (advert.hire_arrangement) details.append(node('p','Arrangement: '+advert.hire_arrangement.replaceAll('_',' ')));
       if (advert.coverage_mode) details.append(node('p','Coverage: '+advert.coverage_mode.replaceAll('_',' ')));
@@ -188,7 +202,7 @@
       for (const key of ['category','subtype','arrangement','province','town']) {
         if (params.get(key)) body['p_'+key] = params.get(key);
       }
-      const adverts = await rpc(body);
+      const adverts = (await rpc(body)).filter(a=>!selectedAdvert||a.id===selectedAdvert);
       // Listing identity is public for approved transport adverts only. No contacts are read.
       try {
         const p_ids=adverts.map(a=>a.id).filter(id=>typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id));
@@ -207,7 +221,7 @@
         return;
       }
       for (const advert of adverts) render(advert);
-      if(selectedAdvert&&offset===0)requestAnimationFrame(()=>results.scrollIntoView({block:'start'}));
+      if(selectedAdvert&&offset===0)requestAnimationFrame(()=>{(document.getElementById('sdTransportAdvertPhotos02')||results).scrollIntoView({block:'start',behavior:'auto'});});
       offset += adverts.length;
       status.textContent = offset+' advertisement(s) displayed.';
       next.textContent = 'Load More Advertisements';

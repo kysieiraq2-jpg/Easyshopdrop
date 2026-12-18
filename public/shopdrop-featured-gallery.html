@@ -41,17 +41,19 @@ h1{font-size:clamp(21px,4.9vw,33px);margin:0 0 6px;line-height:1.15}
 document.addEventListener('DOMContentLoaded',()=>{
  const C=window.ShopDropCompactCatalogue01;
  if(!C){const script=document.createElement('script');script.src='./shopdrop-featured-gallery.js?v=photo-entry-01';document.head.append(script);return;}
- const division=new URLSearchParams(location.search).get('division');
- const kinds=['product','service','transport'].includes(division)?[division]:undefined;
+ const params=new URLSearchParams(location.search),division=params.get('division');
+ const group=C.divisionGroups.find(g=>g.kind&&g.id===params.get('group'));
+ const kinds=group?[group.kind]:['product','service','transport'].includes(division)?[division]:undefined;
  const title=document.getElementById('galleryTitle');
- if(kinds)title.textContent=({product:'Product advertisements',service:'Other Services advertisements',transport:'Transport & Equipment Hire advertisements'})[division];
- C.mount({container:document.getElementById('featuredGallery'),status:document.getElementById('galleryStatus'),more:document.getElementById('galleryMore'),kinds});
+ if(group)title.textContent=group.label+' advertisements';
+ else if(kinds)title.textContent=({product:'Product advertisements',service:'Other Services advertisements',transport:'Transport & Equipment Hire advertisements'})[division];
+ C.mount({container:document.getElementById('featuredGallery'),status:document.getElementById('galleryStatus'),more:document.getElementById('galleryMore'),kinds,group:group?.id||''});
 },{once:true});
 </script>
 
 <!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
-<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
-<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
+<script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
 </head>
 <body>
 <header><a class="brand" href="./index.html">Shop&amp;Drop</a><a href="./index.html#products">Back to homepage</a></header>
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <section class="intro" aria-labelledby="galleryTitle"><h1 id="galleryTitle">New &amp; featured advertisements</h1><p>Browse available published advertisements, newest first. Swipe left or right through two compact rows. Tap an advertisement to open its full details and photographs.</p></section>
 <section id="featuredGallery" tabindex="0" role="region" aria-label="Advertisement gallery — two rows, scroll horizontally" aria-busy="false"></section>
 <p id="galleryStatus" role="status" aria-live="polite">Loading available advertisements…</p>
-<div id="galleryControls"><button id="galleryMore" type="button" hidden>Load more advertisements</button><a href="./categories.html?entry=categories&amp;v=198d">Browse all divisions and categories</a></div>
+<div id="galleryControls"><button id="galleryMore" type="button" hidden>Load more advertisements</button><a href="./categories.html?entry=divisions#browse-all-items">Browse all divisions and categories</a></div>
 <noscript><p class="intro">JavaScript is needed to browse the gallery. Please enable it and reload this page.</p></noscript>
 </main>
 </body>
