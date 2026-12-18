@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New &amp; featured products | Shop&amp;Drop</title>
+<title>New &amp; featured advertisements | Shop&amp;Drop</title>
 <link rel="preconnect" href="https://dtkdvvxpwonywtsgqmdx.supabase.co" crossorigin>
 <style>
 *{box-sizing:border-box}
@@ -37,15 +37,29 @@ h1{font-size:clamp(21px,4.9vw,33px);margin:0 0 6px;line-height:1.15}
 #galleryControls button:disabled{opacity:.7;cursor:default}
 #galleryControls a{color:#143c31;background:rgba(235,248,235,.90);padding:9px 12px;border-radius:8px;text-align:center;font-size:13px}
 </style>
-<script defer src="./shopdrop-featured-gallery.js?v=photo-entry-01"></script>
+<script id="sdcompact-gallery-start01">
+document.addEventListener('DOMContentLoaded',()=>{
+ const C=window.ShopDropCompactCatalogue01;
+ if(!C){const script=document.createElement('script');script.src='./shopdrop-featured-gallery.js?v=photo-entry-01';document.head.append(script);return;}
+ const division=new URLSearchParams(location.search).get('division');
+ const kinds=['product','service','transport'].includes(division)?[division]:undefined;
+ const title=document.getElementById('galleryTitle');
+ if(kinds)title.textContent=({product:'Product advertisements',service:'Other Services advertisements',transport:'Transport & Equipment Hire advertisements'})[division];
+ C.mount({container:document.getElementById('featuredGallery'),status:document.getElementById('galleryStatus'),more:document.getElementById('galleryMore'),kinds});
+},{once:true});
+</script>
+
+<!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
+<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
 </head>
 <body>
 <header><a class="brand" href="./index.html">Shop&amp;Drop</a><a href="./index.html#products">Back to homepage</a></header>
 <main>
-<section class="intro" aria-labelledby="galleryTitle"><h1 id="galleryTitle">New &amp; featured products</h1><p>Browse all available product advertisements, newest first. Swipe left or right through the two rows. On a computer, use the horizontal scrollbar or arrow keys. Tap any photograph, product name or price to open the complete advertisement.</p></section>
-<section id="featuredGallery" tabindex="0" role="region" aria-label="Product photograph gallery — two rows, scroll horizontally" aria-busy="false"></section>
+<section class="intro" aria-labelledby="galleryTitle"><h1 id="galleryTitle">New &amp; featured advertisements</h1><p>Browse available published advertisements, newest first. Swipe left or right through two compact rows. Tap an advertisement to open its full details and photographs.</p></section>
+<section id="featuredGallery" tabindex="0" role="region" aria-label="Advertisement gallery — two rows, scroll horizontally" aria-busy="false"></section>
 <p id="galleryStatus" role="status" aria-live="polite">Loading available advertisements…</p>
-<div id="galleryControls"><button id="galleryMore" type="button" hidden>Load more products</button><a href="./categories.html?entry=categories&amp;v=198d">Browse products by category</a></div>
+<div id="galleryControls"><button id="galleryMore" type="button" hidden>Load more advertisements</button><a href="./categories.html?entry=categories&amp;v=198d">Browse all divisions and categories</a></div>
 <noscript><p class="intro">JavaScript is needed to browse the gallery. Please enable it and reload this page.</p></noscript>
 </main>
 </body>

@@ -76,6 +76,10 @@ select,input,button{max-width:100%;box-sizing:border-box}
 <link rel="stylesheet" href="./shopdrop-unified-cards.css?v=59">
 <link rel="stylesheet" href="./shopdrop-category-search-198d.css?v=198d">
 <script defer src="./shopdrop-category-search-198d.js?v=198d"></script>
+
+<!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
+<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
 </head>
 <body>
 <header>
@@ -129,7 +133,7 @@ Loading approved services...
 <div id="shopdropCombinedServices"
      class="grid" aria-live="polite"></div>
 <p>
-<a class="btn" href="./services.html">
+<a class="btn" href="./shopdrop-featured-gallery.html?division=service">
 Browse all Other Services
 </a>
 </p>
@@ -143,9 +147,15 @@ Loading vehicle advertisements...
 </p>
 <div id="shopdropVehicleBrowseResults"
      class="grid" aria-live="polite"></div>
-<p><a class="btn" href="./dispatching.html">
+<p><a class="btn" href="./transport-results.html#transportResults">
 Browse Transport Services &amp; Equipment Hire
 </a></p>
+</div>
+<div class="sdcompact-division-links01" style="margin-top:16px">
+<h2>Pets &amp; Livestock / Vehicle Sales</h2>
+<p class="muted">Public listings from these divisions will be included once publication is enabled. Private drafts are not displayed.</p>
+<p><a class="btn" href="./pets-livestock.html#animalTypes">Browse Pets &amp; Livestock categories</a></p>
+<p><a class="btn" href="./affordable-vehicles.html#vehicleTypes">Browse Vehicle Sales categories</a></p>
 </div>
 </section>
 <section class="panel" id="shopdropCategoryList198b" aria-labelledby="shopdropCategoryHeading198b">
@@ -271,6 +281,7 @@ async function browseProductImages(products){
 }
 
 function browseCard(p,imageInfo){
+ if(window.ShopDropCompactCatalogue01){window.ShopDropCompactCatalogue01.setupGrid(browseResults);return window.ShopDropCompactCatalogue01.productCard(p,imageInfo?.url);}
  const card=document.createElement('a');
  card.className='card';
  card.href='./product.html?id='+encodeURIComponent(p.id);
@@ -587,6 +598,7 @@ currencyHint.textContent='South African marketplace — prices shown in the list
 
   if(!container||!status)return;
 
+  if(window.ShopDropCompactCatalogue01){window.ShopDropCompactCatalogue01.mount({container,status,kinds:['service']});return;}
   const component=window.ShopDropCombinedServiceCards;
 
   if(!component||typeof component.render!=='function'){
@@ -618,6 +630,7 @@ currencyHint.textContent='South African marketplace — prices shown in the list
     'shopdropVehicleBrowseStatus'
   );
   if(!results||!status)return;
+  if(window.ShopDropCompactCatalogue01){window.ShopDropCompactCatalogue01.mount({container:results,status,kinds:['transport']});return;}
 
   try{
     const endpoint=

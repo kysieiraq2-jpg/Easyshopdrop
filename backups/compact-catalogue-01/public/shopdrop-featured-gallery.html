@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New &amp; featured products | Shop&amp;Drop</title>
+<link rel="preconnect" href="https://dtkdvvxpwonywtsgqmdx.supabase.co" crossorigin>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#182722;background:#edf4eb;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(248,255,247,.25),rgba(248,255,247,.25)),url("./shopdrop-visual-subcategory-v1.webp") center/cover no-repeat}
+header{background:rgba(12,50,43,.96);padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #b1caba}
+header a{color:white;text-decoration:none;font-weight:700;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border:1px solid #b1caba;border-radius:9px}
+header .brand{font-size:20px;border:0;padding-left:0}
+main{max-width:1200px;margin:0 auto;padding:10px 7px 28px}
+.intro{background:rgba(235,248,235,.88);border:1px solid rgba(255,255,255,.95);border-radius:12px;padding:12px;margin-bottom:10px}
+h1{font-size:clamp(21px,4.9vw,33px);margin:0 0 6px;line-height:1.15}
+.intro p{margin:5px 0;font-size:14px;line-height:1.45}
+/* HORIZONTAL-BROWSE-01: exactly two rows, with new columns extending to the right. */
+#featuredGallery{display:grid;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:clamp(92px,calc((100% - 14px)/3),220px);gap:7px;align-items:stretch;min-width:0;max-width:100%;width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:8px}
+#featuredGallery>.featured-tile{scroll-snap-align:start}
+#featuredGallery:focus-visible{outline:2px solid #075849;outline-offset:2px}
+@media(min-width:480px){#featuredGallery{grid-auto-columns:clamp(110px,calc((100% - 30px)/4),230px);gap:10px}}
+.featured-tile{min-width:0;display:flex;flex-direction:column;overflow:hidden;background:rgba(235,248,235,.78);border:1px solid rgba(255,255,255,.95);border-radius:9px;text-decoration:none;color:#182722;box-shadow:0 2px 8px #183b2621}
+.featured-photo{width:100%;aspect-ratio:1/1;background:rgba(248,251,248,.86);position:relative;overflow:hidden;display:grid;place-items:center}
+.featured-photo img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.featured-photo span{color:#415b4b;font-size:11px;text-align:center;padding:5px;overflow-wrap:anywhere}
+.featured-info{padding:6px 5px 8px;display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.featured-name{font-size:clamp(11px,2.85vw,15px);font-weight:700;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.featured-price{margin-top:auto;font-size:clamp(12px,3.1vw,18px);font-weight:800;color:#075849;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.featured-tile:focus-visible,header a:focus-visible,button:focus-visible{outline:3px solid #152b1f;outline-offset:2px}
+#galleryStatus{background:rgba(235,248,235,.88);padding:10px;border-radius:9px;font-size:14px;text-align:center;line-height:1.45;margin:12px 0 6px}
+#galleryControls{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0}
+#gallerySentinel{width:100%;height:2px}
+#galleryControls button{background:#0f766e;color:white;font:700 14px Arial,sans-serif;min-height:46px;padding:12px 18px;border:1px solid #d4e8d4;border-radius:9px;cursor:pointer;max-width:100%}
+#galleryControls button:disabled{opacity:.7;cursor:default}
+#galleryControls a{color:#143c31;background:rgba(235,248,235,.90);padding:9px 12px;border-radius:8px;text-align:center;font-size:13px}
+</style>
+<script defer src="./shopdrop-featured-gallery.js?v=photo-entry-01"></script>
+</head>
+<body>
+<header><a class="brand" href="./index.html">Shop&amp;Drop</a><a href="./index.html#products">Back to homepage</a></header>
+<main>
+<section class="intro" aria-labelledby="galleryTitle"><h1 id="galleryTitle">New &amp; featured products</h1><p>Browse all available product advertisements, newest first. Swipe left or right through the two rows. On a computer, use the horizontal scrollbar or arrow keys. Tap any photograph, product name or price to open the complete advertisement.</p></section>
+<section id="featuredGallery" tabindex="0" role="region" aria-label="Product photograph gallery — two rows, scroll horizontally" aria-busy="false"></section>
+<p id="galleryStatus" role="status" aria-live="polite">Loading available advertisements…</p>
+<div id="galleryControls"><button id="galleryMore" type="button" hidden>Load more products</button><a href="./categories.html?entry=categories&amp;v=198d">Browse products by category</a></div>
+<noscript><p class="intro">JavaScript is needed to browse the gallery. Please enable it and reload this page.</p></noscript>
+</main>
+</body>
+</html>

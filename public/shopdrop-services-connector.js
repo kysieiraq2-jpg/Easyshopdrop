@@ -114,6 +114,7 @@
     query.set('listing_status', 'eq.approved');
     query.set('order', 'created_at.desc,id.asc');
     query.set('limit', '50');
+    if(filters.id){if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(filters.id))throw Error('Invalid advertisement reference');query.set('id','eq.'+filters.id);query.set('limit','1');}
     if (filters.category) query.set('category', 'eq.' + filters.category);
     if (filters.subcategory) query.set('subcategory', 'eq.' + filters.subcategory);
 

@@ -233,6 +233,10 @@ main details.sd-help01 input,main details.sd-help01 select,main details.sd-help0
  body > section.v26DraftControls > button:not(:disabled):hover {background:rgba(0,48,38,.94);}
 }
 </style>
+
+<!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
+<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
 </head>
 <body>
 <header>
@@ -386,7 +390,7 @@ Provider contact and banking details remain private.
 <script src="./v26-consolidated.js"></script>
 <script src="./geo.js"></script>
 <script src="./service-taxonomy.js"></script>
-<script src="./shopdrop-services-connector.js?v=193a"></script>
+<script src="./shopdrop-services-connector.js?v=compact01"></script>
 <script src="./shopdrop-reference-display-199dc.js?v=199dc"></script><script src="./shopdrop-service-bag-193c.js?v=199dc"></script>
 <script src="./shopdrop-service-booking-ui.js?v=193c"></script>
 
@@ -429,8 +433,11 @@ const previewListings=[
  {title:'Example Cleaning Service',category:'Cleaning Services',description:'Approved Shop&Drop provider listing preview.',pricing_unit:'job',unit_price_cents:54000,currency_code:'ZAR',minimum_units:1,service_area:'Example service area'}
 ];
 
-function render(list,term=''){
+function render(list,term='',detailView=false){
  serviceResults.replaceChildren();
+ serviceResults.classList.remove('sdcompact-grid');
+ const compact=window.ShopDropCompactCatalogue01;
+ if(compact&&!detailView&&list.length){compact.setupGrid(serviceResults);for(const x of list){if(compact.validId(x.id))serviceResults.append(compact.serviceCard(x));}return;}
 
  if(!list.length){
   const empty=document.createElement('div');
@@ -466,7 +473,7 @@ function render(list,term=''){
   const price=document.createElement('p');
   price.className='price';
   price.textContent=
-   ShopDrop.money(x.unit_price_cents,x.currency_code)+
+   ShopDrop.money(x.provider_amount_cents??x.unit_price_cents,x.currency_code)+
    ' per '+(x.pricing_unit||'service')+
    ' · minimum '+(x.minimum_units||1)+' unit(s)';
 
@@ -477,7 +484,7 @@ function render(list,term=''){
   el.append(area,description,price);
 
   // Read-only customer preview. No booking or payment.
-  const cents=Number(x.unit_price_cents);
+  const cents=Number(x.provider_amount_cents??x.unit_price_cents);
   const minimum=Number(x.minimum_units)||1;
 
   if(
@@ -558,20 +565,21 @@ function render(list,term=''){
  });
 }
 
-async function search(term,category=serviceCategory193a.value,subcategory=serviceSubcategory193a.value){
+async function search(term,category=serviceCategory193a.value,subcategory=serviceSubcategory193a.value,advertId=''){
  const sequence=++serviceSearchSequence;
  term=String(term||'').trim();
  serviceMessage.textContent='Loading approved Shop&Drop services…';
 
  try{
-  const list=await window.ShopDropServicesConnector.search(term,{}, {category,subcategory});
+  const list=await window.ShopDropServicesConnector.search(term,advertId?{town:'',province:''}:{}, {category,subcategory,id:advertId});
   if(sequence!==serviceSearchSequence)return;
 
   const filtered=list.filter(x=>(!category||x.category===category)&&(!subcategory||x.subcategory===subcategory));
 
   serviceMessage.textContent=
    filtered.length+(filtered.length===1 ? ' service found.' : ' services found.');
-  render(filtered,term);
+  render(filtered,term,Boolean(advertId));
+  if(advertId){requestAnimationFrame(()=>serviceResults.scrollIntoView({block:'start'}));}
  }catch(e){
   if(sequence!==serviceSearchSequence)return;
   serviceResults.replaceChildren();
@@ -702,8 +710,9 @@ if(typeof serviceCountryFilter!=='undefined'){
  serviceCountryFilter.innerHTML=ShopDropGeo.countryOptions('ZA');
 }
 
-// Automatically display available approved services to visitors.
-search('');
+// Automatically display approved services or the exact advertisement selected from a preview.
+const sdCompactServiceTarget01=new URLSearchParams(location.search).get('advert');
+if(window.ShopDropCompactCatalogue01?.validId(sdCompactServiceTarget01))search('','','',sdCompactServiceTarget01);else search('');
 </script>
 
 <script src="v26-bridge.js"></script>

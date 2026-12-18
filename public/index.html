@@ -274,6 +274,10 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 #shopdropHomePets02>img.sd-division-photo01{object-position:center center}
 #shopdropHomeVehicles02>img.sd-division-photo01{object-position:35% 51%}
 </style>
+
+<!-- COMPACT-CATALOGUE-01: scoped public advertisement cards -->
+<link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=01">
+<script src="./shopdrop-compact-catalogue-01.js?v=01"></script>
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
@@ -367,12 +371,12 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 
 </section>
 <section class="section" id="products">
-<h2><a data-shopdrop-featured-gallery="1" href="./shopdrop-featured-gallery.html" style="display:block;color:inherit;text-decoration:underline;text-underline-offset:3px">New & featured products</a></h2>
+<h2><a data-shopdrop-featured-gallery="1" href="./shopdrop-featured-gallery.html" style="display:block;color:inherit;text-decoration:underline;text-underline-offset:3px">New &amp; featured advertisements</a></h2>
 <div id="status" class="message" hidden></div>
-<p id="shopdropFeaturedSwipeHint01">Swipe left or right to browse more advertisements. On a computer, use the horizontal scrollbar or arrow keys.</p>
+<p id="shopdropFeaturedSwipeHint01">Swipe left or right through two rows of advertisements. Tap any photograph to open the full advertisement.</p>
 <div class="grid" id="productGrid" tabindex="0" role="region" aria-label="New and featured advertisements — scroll horizontally" aria-describedby="shopdropFeaturedSwipeHint01"></div>
 <button type="button" class="btn" id="shopdropHomeMore01" hidden>Load more advertisements</button>
-<a data-shopdrop-featured-gallery-all="1" class="btn" href="./shopdrop-featured-gallery.html" style="display:block;width:100%;margin-top:12px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box">View all new &amp; featured products</a>
+<a data-shopdrop-featured-gallery-all="1" class="btn" href="./shopdrop-featured-gallery.html" style="display:block;width:100%;margin-top:12px;white-space:normal;text-align:center;text-decoration:none;box-sizing:border-box">View all new &amp; featured advertisements</a>
 </section>
 <section class="section" id="contactAdmin" aria-labelledby="contactAdminTitle">
 <h2 id="contactAdminTitle">Contact Shop&Drop Admin</h2>
@@ -765,11 +769,15 @@ if(featuredProductsSection){
  }
 }
 if(ShopDrop.isStatic)preview.hidden=false;
+if(window.ShopDropCompactCatalogue01){
+ window.ShopDropCompactCatalogue01.mount({container:document.getElementById('productGrid'),status:document.getElementById('status'),more:homeMore01});
+}else{
 homeMore01.addEventListener('click',()=>loadProducts(false,Boolean(homeBrowse01.cursor)));
 productGrid.addEventListener('scroll',()=>{
  if(!homeBrowse01.loading&&!homeBrowse01.done&&!homeBrowse01.failed&&homeNearEnd01(productGrid))loadProducts(false,true);
 },{passive:true});
 loadProducts(false);
+}
 </script>
 <script src="v26-bridge.js"></script>
 

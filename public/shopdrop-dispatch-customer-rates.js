@@ -195,6 +195,15 @@
   async function start(){
     const main=document.querySelector('main');
     if(!main)return;
+    const C=window.ShopDropCompactCatalogue01;
+    if(C){
+      const section=node('section');section.className='panel';section.id='shopdropCompactDispatch01';
+      const heading=node('h2','Available Transport & Equipment Hire');
+      const status=node('p','Loading advertisements…');status.setAttribute('role','status');
+      const results=node('div');results.id='shopdropCompactDispatchResults01';
+      const all=node('a','Browse all transport & equipment advertisements');all.className='btn';all.href='./transport-results.html#transportResults';
+      section.append(heading,status,results,all);main.append(section);C.mount({container:results,status,kinds:['transport']});return;
+    }
 
     const section=node('section');
     section.className='panel';

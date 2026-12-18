@@ -4,11 +4,14 @@
   const KEY = 'sb_publishable_yHOcyzuuSWDzshhcAF9N8Q_7JiGFq2q';
   const headers = {apikey: KEY, 'Content-Type': 'application/json'};
   const params = new URLSearchParams(location.search);
+  const compact=window.ShopDropCompactCatalogue01;
+  const selectedAdvert=compact?.validId(params.get('advert_id'))?params.get('advert_id'):null;
   const results = document.getElementById('transportResults');
   const status = document.getElementById('resultsStatus');
   const next = document.getElementById('nextPage');
   let offset = 0;
   const limit = 40;
+  if(compact&&!selectedAdvert)compact.setupGrid(results);
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text != null) element.textContent = text;
@@ -31,6 +34,7 @@
     try {
       if (photo.bucket !== 'shopdrop-vehicle-ad-gallery') throw Error('Invalid gallery');
       const path = String(photo.path || '').split('/').map(encodeURIComponent).join('/');
+      if(compact){img.src=await compact.signTransportPhoto(photo);img.hidden=false;return;}
       const response = await fetch(BASE + '/storage/v1/object/sign/' + photo.bucket + '/' + path, {
         method:'POST', headers, body:JSON.stringify({expiresIn:3600})
       });
@@ -52,10 +56,12 @@
     img.alt = 'Transport advertisement photograph';
     img.loading = 'lazy';
     img.hidden = true;
+    img.addEventListener('error',()=>img.replaceWith(node('p','Photograph temporarily unavailable.','muted')),{once:true});
     loadPhoto(photo,img);
     return img;
   }
   function render(advert) {
+    if(compact&&!selectedAdvert){results.append(compact.transportCard(advert));return;}
     const card = node('article');
     const photos = Array.isArray(advert.photos) ? advert.photos : [];
     const rates = Array.isArray(advert.rates) ? advert.rates : [];
@@ -66,6 +72,7 @@
     card.append(node('p',[advert.base_town,advert.base_province].filter(Boolean).join(', '),'muted'));
     if (rates.length) card.append(node('p','From '+money(rates[0].price_zar)+' / '+rates[0].pricing_unit.replaceAll('_',' ')));
     const details = node('details');
+    if(selectedAdvert)details.open=true;
     details.append(node('summary','View Details & Photographs'));
     details.append(node('p',advert.vehicle_description || ''));
     const gallery = node('div',null,'gallery');
@@ -94,7 +101,7 @@
           const n = Number(quantity.value);
           if (!Number.isSafeInteger(n) || n < minimum || n > 100000) { summary.textContent = 'Enter a valid quantity of at least '+minimum+'.'; return; }
           const amount = Math.round(Number(rate.price_zar)*n*100)/100;
-          summary.textContent = 'Provider price: '+money(amount)+' (before Shop&Drop fee). Booking and availability not yet confirmed.';
+          summary.textContent = 'Provider price: '+money(amount)+'. Booking and availability not yet confirmed.';
           if (rate.available_from_time && rate.available_until_time) summary.textContent += ' Advertised hours: '+rate.available_from_time.slice(0,5)+'–'+rate.available_until_time.slice(0,5)+'.';
           if (rate.package_description) summary.textContent += ' '+rate.package_description;
         }
@@ -177,6 +184,7 @@
     status.textContent = 'Searching advertisements...';
     try {
       const body = {p_limit:limit,p_offset:offset};
+      if(selectedAdvert)body.p_advert_id=selectedAdvert;
       for (const key of ['category','subtype','arrangement','province','town']) {
         if (params.get(key)) body['p_'+key] = params.get(key);
       }
@@ -199,10 +207,11 @@
         return;
       }
       for (const advert of adverts) render(advert);
+      if(selectedAdvert&&offset===0)requestAnimationFrame(()=>results.scrollIntoView({block:'start'}));
       offset += adverts.length;
       status.textContent = offset+' advertisement(s) displayed.';
       next.textContent = 'Load More Advertisements';
-      next.hidden = adverts.length < limit;
+      next.hidden = Boolean(selectedAdvert)||adverts.length < limit;
     } catch (_) {
       status.textContent = 'Unable to load advertisements. Please try again.';
       next.hidden = false;
