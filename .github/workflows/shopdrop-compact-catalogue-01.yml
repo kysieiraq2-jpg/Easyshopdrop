@@ -219,7 +219,17 @@ jobs:
                 elif p.exists():subprocess.run(['git','rm','--',str(p)],check=True)
             assert set(git('diff','--cached','--name-only').splitlines())<=allowed
             assert not git('diff','--name-only') and not git('ls-files','--others','--exclude-standard')
-            subprocess.run(['git','diff','--cached','--check'],check=True)
+            # Exact backup bytes must not be altered to satisfy a whitespace lint.
+            for name,original,patched in plans:
+                p=Path('public')/name;b=BACKUP/name
+                assert git('rev-parse',':'+str(b))==blob(original),'Backup staging mismatch: '+name
+                assert git('rev-parse',':'+str(p))==blob(patched if mode=='install' else original),'Website staging mismatch: '+name
+            if mode=='install':
+                for name,data in ASSETS.items():
+                    assert git('rev-parse',':public/'+name)==blob(data),'Asset staging mismatch: '+name
+                # Only new website changes are linted. Original backup files retain their exact bytes.
+                subprocess.run(['git','diff','--cached','--check','--','public/'],check=True)
+            # Rollback is verified by exact original blob hashes above, not whitespace normalization.
             with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('hashes='+json.dumps(hashes,separators=(',',':')),file=f)
             print('PASS: exact reviewed-source guards, original-file backup, scoped public catalogue, syntax and mocked catalogue regression checks.')
 
