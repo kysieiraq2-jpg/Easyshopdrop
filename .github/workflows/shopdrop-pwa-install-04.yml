@@ -1,0 +1,164 @@
+name: ShopDrop PWA-INSTALL-04 - simpler direct app installation
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install improvement or restore previous exact source
+        type: choice
+        required: true
+        default: install
+        options:
+        - install
+        - rollback
+  push:
+    branches:
+    - shopdrop-phase6-integration
+    paths:
+    - .github/workflows/shopdrop-pwa-install-04.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-pwa-install-04
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.install.outputs.hashes }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: shopdrop-phase6-integration
+        fetch-depth: 1
+    - name: Guard source and improve only PWA installation handling
+      id: install
+      env:
+        MODE: ${{ inputs.mode || 'install' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/shopdrop-pwa-install-04.py" <<'PYTHON'
+        from pathlib import Path
+        import hashlib,json,os,subprocess,tempfile,time,urllib.request
+        PUBLIC=Path('public')
+        BACKUP=Path('backups/pwa-install-04/public')
+        BRANCH='shopdrop-phase6-integration'
+        ORIGINAL={'index.html':'b538547fec4716669ff6b509d5d7a42525b014e7','shopdrop-pwa-01.js':'76698382e6938bc4374f600153bbbbbdb3e17c38'}
+        KEEP={'shopdrop-pwa-01.css':'d04baf454fc4c802efb6d687b096bfaaa365c88d','shopdrop-pwa-01.webmanifest':'c0c4ba1f71d53e65dd43ee7a6e2d261f70d3ad98'}
+        HEAD=b'<!-- SHOPDROP-PWA-INSTALL-04: capture the browser prompt before deferred scripts run. -->\n<script id="sd-pwa-capture-04">\n(function(){\n  \'use strict\';\n  var pending=null;\n  function remember(event){\n    if(typeof event.prompt!==\'function\')return;\n    if((window.matchMedia&&window.matchMedia(\'(display-mode: standalone)\').matches)||navigator.standalone===true)return;\n    event.preventDefault();pending=event;\n  }\n  window.addEventListener(\'beforeinstallprompt\',remember);\n  window.__sdPwa04TakeEarlyPrompt=function(){\n    window.removeEventListener(\'beforeinstallprompt\',remember);\n    var result=pending;pending=null;return result;\n  };\n})();\n</script>\n'
+        A=b'  if(installed){panel.hidden=true;return;}\n'
+        B=b"  /* SHOPDROP-PWA-INSTALL-04: progressive enhancement; the existing prompt handler remains intact. */\n  if(typeof window.__sdPwa04TakeEarlyPrompt==='function'){\n    deferred=window.__sdPwa04TakeEarlyPrompt();\n    delete window.__sdPwa04TakeEarlyPrompt;\n  }\n  var modernInstall=typeof navigator.install==='function';\n  var summary=manual.querySelector('summary');\n  if(summary)summary.textContent='App installation help \xe2\x80\x94 FREE';\n  var agent=navigator.userAgent||'';\n  var platform=navigator.platform||'';\n  var device=/Android/i.test(agent)?0:\n    /iPhone|iPad|iPod/i.test(agent)||(/Mac/i.test(platform)&&navigator.maxTouchPoints>1)?1:\n    /Windows/i.test(agent)?2:/Macintosh|Mac OS X/i.test(agent)?3:-1;\n  var items=manual.querySelectorAll('.sd-pwa-help-01 li');\n  if(device>=0&&items.length===4){\n    var shortHelp=[\n      'In Chrome, choose Install app or Add to Home screen from the browser menu.',\n      'In Safari, tap Share, then Add to Home Screen. Enable Open as Web App if offered.',\n      'In Chrome or Edge, use the install icon or the Apps / Install option in the browser menu.',\n      'In Safari, choose File > Add to Dock, or use the install option in Chrome.'\n    ];\n    Array.prototype.forEach.call(items,function(item,i){item.hidden=i!==device;});\n    items[device].textContent=shortHelp[device];\n  }\n  var intro=manual.querySelector('.sd-pwa-help-01 > p:first-child');\n  if(intro)intro.textContent='If Shop&Drop is already installed, open it from your home screen or apps list. Otherwise, follow this device\xe2\x80\x99s installation option.';\n  var outro=manual.querySelector('.sd-pwa-help-01 > p:last-child');\n  if(outro)outro.textContent='If installation is not offered, you can keep using Shop&Drop here as normal.';\n  if(deferred||modernInstall){button.hidden=false;manual.hidden=true;}\n"
+        C=b'    var prompt=deferred;deferred=null;button.disabled=true;\n'
+        D=b"    /* SHOPDROP-PWA-INSTALL-04: use an available modern browser install method only if no saved prompt exists. */\n    if(!prompt&&modernInstall){\n      try{\n        await navigator.install();\n        installed=true;panel.hidden=true;\n      }catch(error){\n        if(!installed){\n          if(error&&error.name==='AbortError'){\n            button.hidden=false;manual.hidden=false;manual.open=true;\n          }else{modernInstall=false;fallback(true);}\n        }\n      }finally{button.disabled=false;}\n      return;\n    }\n"
+        E=b'    event.preventDefault();deferred=event;button.hidden=false;manual.hidden=true;\n'
+        F=b'    manual.open=false;\n'
+        TEST=b"const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');\nconst earlyCode=fs.readFileSync(process.argv[2],'utf8'),code=fs.readFileSync(process.argv[3],'utf8');\nfunction scenario({installed=false,modern=null,agent='Android',early=null}={}){\n  const handlers=new Map();const buttons={};const panel={hidden:false};\n  const button={hidden:true,disabled:false,addEventListener:(n,f)=>buttons[n]=f};\n  const summary={textContent:'Install Shop&Drop App \xe2\x80\x94 FREE'},intro={},outro={},items=Array.from({length:4},()=>({hidden:false}));\n  const manual={hidden:false,open:false,querySelector:s=>s==='summary'?summary:s.includes('first-child')?intro:outro,querySelectorAll:()=>items};\n  const window={matchMedia:()=>({matches:installed}),addEventListener:(n,f)=>{if(!handlers.has(n))handlers.set(n,new Set());handlers.get(n).add(f)},removeEventListener:(n,f)=>handlers.get(n)?.delete(f)};\n  const navigator={userAgent:agent,standalone:false};if(modern)navigator.install=modern;\n  const document={getElementById:id=>({'sd-pwa-install-01':panel,'sd-pwa-native-01':button,'sd-pwa-manual-01':manual}[id])};\n  const emit=(n,e={})=>{for(const f of [...(handlers.get(n)||[])])f(e)};\n  const ctx=vm.createContext({window,navigator,document});vm.runInContext(earlyCode,ctx);if(early)emit('beforeinstallprompt',early);vm.runInContext(code,ctx);\n  return {panel,button,manual,summary,items,intro,outro,emit,click:()=>buttons.click()};\n}\nfunction prompt(outcome='accepted'){const x={prevented:0,calls:0,preventDefault(){this.prevented++},prompt(){this.calls++;return Promise.resolve()},userChoice:Promise.resolve({outcome})};return x;}\n(async()=>{\n  let p=prompt(),s=scenario({early:p});assert.equal(p.prevented,1);assert.equal(s.button.hidden,false);assert.equal(s.manual.hidden,true);await s.click();assert.equal(p.calls,1);assert.equal(s.panel.hidden,true);\n  s=scenario();assert.equal(s.button.hidden,true);assert.equal(s.manual.hidden,false);assert.match(s.summary.textContent,/help/);assert.deepEqual(s.items.map(x=>x.hidden),[false,true,true,true]);p=prompt();s.manual.open=true;s.emit('beforeinstallprompt',p);assert.equal(s.manual.open,false);assert.equal(s.button.hidden,false);await s.click();assert.equal(p.calls,1);assert.equal(s.panel.hidden,true);\n  s=scenario({agent:'iPhone'});assert.deepEqual(s.items.map(x=>x.hidden),[true,false,true,true]);assert.match(s.items[1].textContent,/Share/);\n  s=scenario({agent:'Windows NT'});assert.deepEqual(s.items.map(x=>x.hidden),[true,true,false,true]);\n  s=scenario({agent:'unknown'});assert.deepEqual(s.items.map(x=>x.hidden),[false,false,false,false]);\n  let modernCalls=0;s=scenario({modern:async()=>{modernCalls++}});assert.equal(s.button.hidden,false);await s.click();assert.equal(modernCalls,1);assert.equal(s.panel.hidden,true);\n  p=prompt();s=scenario({early:p,modern:async()=>{modernCalls++}});await s.click();assert.equal(p.calls,1);assert.equal(modernCalls,1);\n  s=scenario({modern:async()=>{throw Object.assign(new Error(),{name:'AbortError'})}});await s.click();assert.equal(s.button.hidden,false);assert.equal(s.manual.open,true);assert.equal(s.panel.hidden,false);assert.equal(s.button.disabled,false);\n  s=scenario({modern:async()=>{throw Object.assign(new Error(),{name:'DataError'})}});await s.click();assert.equal(s.button.hidden,true);assert.equal(s.manual.open,true);assert.equal(s.panel.hidden,false);\n  p=prompt('dismissed');s=scenario({early:p});await s.click();assert.equal(p.calls,1);assert.equal(s.manual.open,true);assert.equal(s.panel.hidden,false);\n  s=scenario({installed:true});assert.equal(s.panel.hidden,true);\n  s=scenario();s.emit('appinstalled');assert.equal(s.panel.hidden,true);\n  console.log('PASS: 12 isolated mock installation scenarios (not physical-device tests)');\n})().catch(e=>{console.error(e);process.exit(1)});\n"
+
+        OLD_REF=b'/shopdrop-pwa-01.js"'
+        NEW_REF=b'/shopdrop-pwa-01.js?v=install04"'
+        HEAD_ANCHOR=b'<!-- SHOPDROP-PWA-01 HEAD START -->'
+        def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+        def sha(b):return hashlib.sha256(b).hexdigest()
+        def insert(data,anchor,extra):
+            assert data.count(anchor)==1,'Unexpected insertion anchor'
+            return data.replace(anchor,anchor+extra,1)
+        def patch_index(data):
+            assert data.count(HEAD_ANCHOR)==1 and data.count(OLD_REF)==1 and HEAD not in data
+            result=data.replace(HEAD_ANCHOR,HEAD+HEAD_ANCHOR,1).replace(OLD_REF,NEW_REF,1)
+            assert result.replace(HEAD,b'',1).replace(NEW_REF,OLD_REF,1)==data
+            return result
+        def patch_js(data):
+            result=insert(insert(insert(data,A,B),C,D),E,F)
+            assert result.replace(B,b'',1).replace(D,b'',1).replace(F,b'',1)==data
+            return result
+        def live_matches(name,allowed):
+            for i in range(4):
+                try:
+                    url='https://shopadrop.co.za/'+name+'?verify-install04='+os.environ['GITHUB_RUN_ID']+'-'+str(i)
+                    req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                    with urllib.request.urlopen(req,timeout=20) as r:data=r.read(2000000)
+                    if blob(data) in allowed:return
+                    print('Unexpected live blob:',name,blob(data))
+                except Exception as e:print(name,type(e).__name__)
+                if i<3:time.sleep(5)
+            raise SystemExit('STOP: live source mismatch for '+name)
+        def tests(index,js):
+            assert b'PWA-01 UI START' in index and b'Install Shop&amp;Drop App' in index
+            with tempfile.TemporaryDirectory() as tmp:
+                t=Path(tmp);(t/'capture.js').write_bytes(HEAD.split(b'<script id="sd-pwa-capture-04">\n',1)[1].split(b'</script>')[0]);(t/'app.js').write_bytes(js);(t/'test.cjs').write_bytes(TEST)
+                subprocess.run(['node','--check',str(t/'app.js')],check=True)
+                subprocess.run(['node',str(t/'test.cjs'),str(t/'capture.js'),str(t/'app.js')],check=True)
+        def main():
+            assert os.environ['GITHUB_REF_NAME']==BRANCH
+            assert os.environ['GITHUB_REPOSITORY'].lower()=='kysieiraq2-jpg/easyshopdrop'
+            mode=os.environ['MODE'];assert mode in ('install','rollback')
+            current={n:(PUBLIC/n).read_bytes() for n in ORIGINAL}
+            existing=[(BACKUP/n).is_file() for n in ORIGINAL];assert all(existing) or not any(existing),'Incomplete backup'
+            orig={n:(BACKUP/n).read_bytes() if all(existing) else current[n] for n in ORIGINAL}
+            assert all(blob(orig[n])==digest for n,digest in ORIGINAL.items()),'Source changed since audit'
+            patched={'index.html':patch_index(orig['index.html']),'shopdrop-pwa-01.js':patch_js(orig['shopdrop-pwa-01.js'])}
+            assert current==orig or current==patched,'Unexpected partial or modified install state'
+            assert current==orig or all(existing),'Backup missing'
+            preserved={n:(PUBLIC/n).read_bytes() for n in KEEP};assert all(blob(preserved[n])==digest for n,digest in KEEP.items()),'Existing PWA branding changed; review first'
+            tests(patched['index.html'],patched['shopdrop-pwa-01.js'])
+            for n in ORIGINAL:live_matches(n,{blob(orig[n]),blob(patched[n])})
+            for n in KEEP:live_matches(n,{KEEP[n]})
+            target=patched if mode=='install' else orig
+            if current!=target:
+                if not all(existing):
+                    BACKUP.mkdir(parents=True,exist_ok=True)
+                    for n in ORIGINAL:(BACKUP/n).write_bytes(orig[n])
+                for n in ORIGINAL:(PUBLIC/n).write_bytes(target[n])
+            assert all((PUBLIC/n).read_bytes()==preserved[n] for n in KEEP)
+            paths=[str(PUBLIC/n) for n in ORIGINAL]+[str(BACKUP/n) for n in ORIGINAL if (BACKUP/n).exists()]
+            subprocess.run(['git','add','--']+paths,check=True)
+            changed=subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines();assert set(changed)<=set(paths)
+            expected={n:sha(b) for n,b in {**target,**preserved}.items()}
+            with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('hashes='+json.dumps(expected,separators=(',',':'))+'\n')
+            print('PASS: exact source guards, reversible additions, isolated files, preserved pink styling and manifest')
+        if __name__=='__main__':main()
+
+        PYTHON
+        python3 "$RUNNER_TEMP/shopdrop-pwa-install-04.py"
+        if git diff --cached --quiet; then echo "Already in requested state"; exit 0; fi
+        git config user.name "ShopDrop Integration"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -m "PWA-INSTALL-04: $MODE direct install prompt improvements"
+        git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs:
+    - install
+    - deploy
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Verify live installation source and preserved branding
+      env:
+        EXPECTED_HASHES: ${{ needs.install.outputs.hashes }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 - <<'PYTHON'
+        import hashlib,json,os,time,urllib.request
+        expected=json.loads(os.environ['EXPECTED_HASHES']);assert set(expected)=={'index.html','shopdrop-pwa-01.js','shopdrop-pwa-01.css','shopdrop-pwa-01.webmanifest'}
+        for name,digest in expected.items():
+            for i in range(12):
+                try:
+                    req=urllib.request.Request('https://shopadrop.co.za/'+name+'?verify-install04='+os.environ['GITHUB_RUN_ID']+'-'+str(i),headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                    with urllib.request.urlopen(req,timeout=20) as r:data=r.read(2000000)
+                    if hashlib.sha256(data).hexdigest()==digest:print('PASS:',name);break
+                except Exception as e:print(name,type(e).__name__)
+                if i<11:time.sleep(10)
+            else:raise SystemExit('Live mismatch: '+name)
+        PYTHON
