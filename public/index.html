@@ -279,12 +279,29 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
 <script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
 <script defer src="./shopdrop-service-gallery-display-04.js?v=04"></script>
+<!-- SHOPDROP-PWA-INSTALL-04: capture the browser prompt before deferred scripts run. -->
+<script id="sd-pwa-capture-04">
+(function(){
+  'use strict';
+  var pending=null;
+  function remember(event){
+    if(typeof event.prompt!=='function')return;
+    if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)return;
+    event.preventDefault();pending=event;
+  }
+  window.addEventListener('beforeinstallprompt',remember);
+  window.__sdPwa04TakeEarlyPrompt=function(){
+    window.removeEventListener('beforeinstallprompt',remember);
+    var result=pending;pending=null;return result;
+  };
+})();
+</script>
 <!-- SHOPDROP-PWA-01 HEAD START -->
 <link rel="manifest" href="/shopdrop-pwa-01.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="/shopdrop-pwa-apple-180.png">
 <meta name="theme-color" content="#0f766e">
 <link rel="stylesheet" href="/shopdrop-pwa-01.css">
-<script defer src="/shopdrop-pwa-01.js"></script>
+<script defer src="/shopdrop-pwa-01.js?v=install04"></script>
 <!-- SHOPDROP-PWA-01 HEAD END -->
 </head>
 <body>
