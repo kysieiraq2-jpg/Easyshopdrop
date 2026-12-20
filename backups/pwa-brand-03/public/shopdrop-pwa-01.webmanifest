@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Shop&Drop",
+  "short_name": "Shop&Drop",
+  "description": "South African marketplace for products, services, transport and equipment hire.",
+  "lang": "en-ZA",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/shopdrop-pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shopdrop-pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shopdrop-pwa-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
