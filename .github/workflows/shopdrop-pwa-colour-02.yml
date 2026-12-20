@@ -1,0 +1,187 @@
+name: ShopDrop PWA-COLOUR-02 - rose pink installation button
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Install rose pink or restore original green
+        required: true
+        type: choice
+        default: install
+        options:
+          - install
+          - rollback
+  push:
+    branches:
+      - shopdrop-phase6-integration
+    paths:
+      - .github/workflows/shopdrop-pwa-colour-02.yml
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: shopdrop-pwa-colour-02
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.colour.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shopdrop-phase6-integration
+      - name: Verify live source and append approved colour-only override
+        id: colour
+        env:
+          MODE: ${{ inputs.mode || 'install' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/shopdrop-pwa-colour-02.py" <<'PYTHON'
+          from pathlib import Path
+          import hashlib, os, subprocess, sys, tempfile, time, urllib.request
+
+          CSS=Path('public/shopdrop-pwa-01.css')
+          BACKUP=Path('backups/pwa-colour-02/public/shopdrop-pwa-01.css')
+          ORIGINAL_SHA='e12e69cbb481999b18e9fb80ac1c57c0aa19c9e3b3750b66881a29caf3f04a0a'
+          UPDATED_SHA='e72d6242d6a468b8e42258143fd1c4755a82fd8255bf2baf4c31617add24edca'
+          ADDITION=b'\n/* SHOPDROP-PWA-COLOUR-02: approved translucent rose pink; colours only. */\n#sd-pwa-install-01 button,#sd-pwa-install-01 summary{\n  background-color:rgba(255,194,209,0.86);\n  color:#404449;\n  border-color:#c88b9c;\n}\n'
+
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+          def require(ok,message):
+              if not ok: raise RuntimeError(message)
+
+          def validate(root):
+              css=root/CSS; backup=root/BACKUP
+              require(css.is_file() and not css.is_symlink(), 'Missing or unsafe PWA stylesheet')
+              require(not backup.is_symlink(), 'Unsafe backup path')
+              original_or_updated=css.read_bytes()
+              state=digest(original_or_updated)
+              require(state in (ORIGINAL_SHA, UPDATED_SHA), 'Unexpected stylesheet version: no changes applied')
+              if backup.exists():
+                  require(backup.is_file() and digest(backup.read_bytes())==ORIGINAL_SHA, 'Existing backup does not match reviewed source')
+              if state==UPDATED_SHA:
+                  require(backup.is_file(), 'Missing original backup; no changes applied')
+                  require(original_or_updated==backup.read_bytes()+ADDITION, 'Updated stylesheet differs from exact additive version')
+              return state,original_or_updated
+
+          def apply(root,mode):
+              require(mode in ('install','rollback'), 'Unknown operation')
+              state,current=validate(root)
+              css=root/CSS; backup=root/BACKUP
+              if mode=='install':
+                  if state==ORIGINAL_SHA:
+                      target=current+ADDITION
+                      require(digest(target)==UPDATED_SHA, 'Unexpected additive output')
+                      if not backup.exists():
+                          backup.parent.mkdir(parents=True,exist_ok=True)
+                          backup.write_bytes(current)
+                      css.write_bytes(target)
+              elif state==UPDATED_SHA:
+                  css.write_bytes(backup.read_bytes())
+              expected=UPDATED_SHA if mode=='install' else ORIGINAL_SHA
+              require(digest(css.read_bytes())==expected, 'Result verification failed')
+              if mode=='install':
+                  require(css.read_bytes()==backup.read_bytes()+ADDITION, 'Original coding preservation failed')
+              return expected
+
+          def check_live(allowed,attempts=6):
+              for attempt in range(attempts):
+                  try:
+                      url='https://shopadrop.co.za/shopdrop-pwa-01.css?verify-pwa-colour-02='+str(time.time_ns())
+                      request=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                      with urllib.request.urlopen(request,timeout=20) as response:
+                          require(response.geturl().startswith('https://shopadrop.co.za/'),'Unexpected live redirect')
+                          actual=digest(response.read(65536))
+                      if actual in allowed:
+                          print('PASS: Live PWA stylesheet matches reviewed bytes:',actual)
+                          return
+                      print('Live PWA stylesheet hash mismatch:',actual)
+                  except Exception as e:
+                      print('Live verification attempt failed:',type(e).__name__)
+                  if attempt+1<attempts: time.sleep(10)
+              raise RuntimeError('Live PWA stylesheet could not be verified; stop')
+
+          def main():
+              require(os.environ.get('GITHUB_REF_NAME')=='shopdrop-phase6-integration','Wrong branch')
+              require(subprocess.check_output(['git','branch','--show-current'],text=True).strip()=='shopdrop-phase6-integration','Wrong checked-out branch')
+              require(not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'Working tree is not clean')
+              root=Path('.')
+              mode=os.environ['MODE']
+              require(mode in ('install','rollback'),'Unknown operation')
+              homepage=Path('public/index.html').read_bytes()
+              require(b'href="/shopdrop-pwa-01.css"' in homepage and b'id="sd-pwa-install-01"' in homepage,'PWA homepage reference missing')
+              state,current=validate(root)
+              # Normal install requires exact live original. A repeat or recovery may see
+              # the preceding known state while a failed deployment is being retried.
+              allowed={state}
+              if state==UPDATED_SHA or (root/BACKUP).is_file(): allowed.update((ORIGINAL_SHA,UPDATED_SHA))
+              check_live(allowed)
+              expected=apply(root,mode)
+              require(Path('public/index.html').read_bytes()==homepage,'Homepage changed unexpectedly')
+              subprocess.run(['git','add','--',str(CSS)],check=True)
+              if (root/BACKUP).is_file(): subprocess.run(['git','add','--',str(BACKUP)],check=True)
+              staged=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+              require(staged.issubset({str(CSS),str(BACKUP)}),'Unexpected staged file; stop')
+              require(not subprocess.check_output(['git','diff','--name-only'],text=True).strip(),'Unstaged changes; stop')
+              if mode=='install':
+                  for line in subprocess.check_output(['git','diff','--cached','--numstat'],text=True).splitlines():
+                      require(line.split('\t')[1]=='0','Existing source lines would be deleted; stop')
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('sha256='+expected+'\n')
+              print('PASS: isolated colour change; original source preserved; exact output:',expected)
+
+          if __name__=='__main__': main()
+          PYTHON
+          python3 "$RUNNER_TEMP/shopdrop-pwa-colour-02.py"
+          if git diff --cached --quiet; then
+            echo 'Already in requested state; verified.'
+            exit 0
+          fi
+          git config user.name 'ShopDrop Integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "PWA-COLOUR-02: $MODE isolated rose pink button colour"
+          git push origin HEAD:refs/heads/shopdrop-phase6-integration
+  deploy:
+    needs: install
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/shopdrop-integration-pages.yml
+  verify_live:
+    needs: [install, deploy]
+    if: github.ref_name == 'shopdrop-phase6-integration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact deployed PWA stylesheet
+        env:
+          EXPECTED: ${{ needs.install.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import hashlib, os, re, time, urllib.request
+          expected=os.environ['EXPECTED']
+          if not re.fullmatch('[0-9a-f]{64}',expected): raise SystemExit('Missing expected stylesheet hash')
+          for attempt in range(12):
+              try:
+                  url='https://shopadrop.co.za/shopdrop-pwa-01.css?verify-pwa-colour-02='+str(time.time_ns())
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'ShopDrop-Deployment-Verification'})
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      actual=hashlib.sha256(r.read(65536)).hexdigest()
+                      valid_origin=r.geturl().startswith('https://shopadrop.co.za/')
+                  if valid_origin and actual==expected:
+                      print('PASS: live PWA stylesheet exactly matches approved source')
+                      break
+                  print('Live stylesheet hash:',actual)
+              except Exception as e: print(type(e).__name__)
+              if attempt<11: time.sleep(10)
+          else: raise SystemExit('Live stylesheet verification failed')
+          PYTHON
