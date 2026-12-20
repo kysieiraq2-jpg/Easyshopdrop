@@ -279,6 +279,13 @@ body #help aside[aria-label="Minimum product purchase"] strong {
 <link rel="stylesheet" href="./shopdrop-compact-catalogue-01.css?v=02">
 <script src="./shopdrop-compact-catalogue-01.js?v=02"></script>
 <script defer src="./shopdrop-service-gallery-display-04.js?v=04"></script>
+<!-- SHOPDROP-PWA-01 HEAD START -->
+<link rel="manifest" href="/shopdrop-pwa-01.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/shopdrop-pwa-apple-180.png">
+<meta name="theme-color" content="#0f766e">
+<link rel="stylesheet" href="/shopdrop-pwa-01.css">
+<script defer src="/shopdrop-pwa-01.js"></script>
+<!-- SHOPDROP-PWA-01 HEAD END -->
 </head>
 <body>
 <header class="shopdrop-header" id="shopdropHeader">
@@ -344,6 +351,25 @@ body #help aside[aria-label="Minimum product purchase"] strong {
   </div>
 </header>
 <main class="wrap">
+<!-- SHOPDROP-PWA-01 UI START -->
+<div id="sd-pwa-install-01" aria-label="Install the Shop&amp;Drop app">
+  <button id="sd-pwa-native-01" type="button" hidden>Install Shop&amp;Drop App &mdash; FREE</button>
+  <details id="sd-pwa-manual-01">
+    <summary>Install Shop&amp;Drop App &mdash; FREE</summary>
+    <div class="sd-pwa-help-01">
+      <p><strong>Install the same Shop&amp;Drop marketplace on your device.</strong></p>
+      <ul>
+        <li><strong>Android phones and tablets:</strong> Open this website in Chrome. Tap the browser menu (three dots), then Install app or Add to Home screen.</li>
+        <li><strong>iPhone and iPad:</strong> Open in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if offered, then tap Add.</li>
+        <li><strong>Windows computers:</strong> Open in Chrome or Edge. Use the install icon in the address bar, or look for Install Shop&amp;Drop / Apps in the browser menu.</li>
+        <li><strong>Mac computers:</strong> In supported Safari versions, choose File &gt; Add to Dock. Chrome also supports app installation.</li>
+      </ul>
+      <p>Menu names vary by browser and version. If installation is unavailable, continue using this website normally. The app is free to install and requires internet access for marketplace activities.</p>
+    </div>
+  </details>
+</div>
+<!-- SHOPDROP-PWA-01 UI END -->
+
 <div id="searchFeedback" class="message" hidden></div>
 <div id="preview" class="notice preview" hidden><b>Preview site:</b> browsing and layout can be tested here. Live accounts, products, payments, delivery quotes and orders require the Shop&Drop backend.</div>
 <section id="v264Homepage" aria-label="Shop&Drop marketplace">
